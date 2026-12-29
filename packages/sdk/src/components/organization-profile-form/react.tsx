@@ -3,21 +3,21 @@ import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useId } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Button } from "../../react-ui/button.js";
+import { Field, FieldError, FieldLabel } from "../../react-ui/field.js";
+import { Input } from "../../react-ui/input.js";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { EditingLocaleSwitcher } from "@krak-stack/registry/editing-locale-switcher";
+} from "../../react-ui/select.js";
+import { EditingLocaleSwitcher } from "@krak-stack/registry/editing-locale-switcher/react";
 import { contactPhoneDraft } from "../contact-methods/phone.js";
 import { ContactPhoneField } from "../contact-methods/phone.react.js";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
-import { FileInput } from "@krak-stack/registry/file-input";
+import { FileInput } from "@krak-stack/registry/file-input/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { SocialPlatform } from "../../schema.js";
 import { useAuth, useStandaloneAuthQueries } from "../auth-provider/view.js";

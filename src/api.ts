@@ -8,14 +8,8 @@ import { AdminApiGroup } from "@/services/admin/api.group";
 import { AuditApiGroup } from "@/services/audit/api.group";
 import { AdminProjectWebhooksApiGroup } from "@/services/webhooks/api.group";
 import { AdminProjectMcpApiGroup } from "@/services/project-mcp/api.group";
-import {
-  AdminOAuthClientsApiGroup,
-  PublicOAuthClientsApiGroup,
-} from "@/services/oauth/api.group";
-import {
-  AdminProjectsApiGroup,
-  PublicProjectsApiGroup,
-} from "@/services/projects/api.group";
+import { AdminOAuthClientsApiGroup, PublicOAuthClientsApiGroup } from "@/services/oauth/api.group";
+import { AdminProjectsApiGroup, PublicProjectsApiGroup } from "@/services/projects/api.group";
 
 export const AdminApi = HttpApi.make("AdminApi")
   .annotateMerge(
@@ -38,8 +32,7 @@ export const FrontendApi = HttpApi.make("FrontendApi")
     OpenApi.annotations({
       title: "KrakStack Auth API",
       version: "1.0.0",
-      description:
-        "Frontend API for KrakStack user authentication and browser-facing auth flows.",
+      description: "Frontend API for KrakStack user authentication and browser-facing auth flows.",
     }),
   )
   .add(ExtraApiGroup)
@@ -47,5 +40,7 @@ export const FrontendApi = HttpApi.make("FrontendApi")
   .add(PublicProjectsApiGroup)
   .middleware(LocaleMiddleware)
   .add(HealthApiGroup)
-  .add(DocsApiGroup)
   .prefix("/api");
+
+// Documentation requests carry an explicit locale in their query.
+export const DocsApi = HttpApi.make("DocsApi").add(DocsApiGroup).prefix("/api");

@@ -1,0 +1,253 @@
+import { table, editActions, confirmDelete } from "@/components/registry-table";
+import { Option, Redacted, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { CopyButton } from "@krak-stack/registry/copy-button/html";
+import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
+import { Scope } from "@/api-client";
+import { Button } from "@/components/effectcn/button";
+import { field, failed, loading, Status, submit, toggle } from "@/components/fields";
+import { m } from "@/paraglide/messages";
+import { parseApiKeyReferrers } from "@/services/auth/api-key-referrers";
+import {
+  CreateServiceKey,
+  DeleteApiKey,
+  DisableApiKeyRateLimit,
+  EnableApiKeyRateLimit,
+  KeySecret,
+  ListApiKeys,
+  ResetApiKeyRateLimit,
+  UpdateApiKey,
+} from "..";
+
+const Draft = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  enabled: Schema.Boolean,
+  rateLimitEnabled: Schema.Boolean,
+  max: Schema.String,
+  minutes: Schema.String,
+  referrers: Schema.String,
+});
+const Action = Schema.Literals(["delete", "reset", "enable", "disable"]);
+const Message = UiSchema.TaggedEnum({
+  Change: { draft: Draft },
+  Edit: { id: Schema.String },
+  Save: {},
+  Created: { secret: KeySecret },
+  Done: {},
+  Failed: {},
+  Confirm: { id: Schema.String },
+  Run: { id: Schema.String, action: Action },
+});
+const finish = { onSuccess: () => Message.Done(), onFailure: () => Message.Failed() };
+const positive = Schema.decodeUnknownOption(
+  Schema.NumberFromString.check(Schema.isFinite(), Schema.isGreaterThan(0)),
+);
+export const Keys = Html.component({
+  name: "ServiceKeys",
+  props: Scope,
+  restore: false,
+  message: Message,
+  model: Schema.Struct({
+    draft: Schema.optional(Draft),
+    secret: Schema.optional(KeySecret),
+    confirm: Schema.String,
+    status: Status,
+  }),
+  queries: {
+    keys: { query: ListApiKeys, args: ({ props }) => props, restore: false, dropPrevious: true },
+  },
+}).make({
+  init: () => ({ confirm: "", status: "idle" }),
+  update: {
+    Edit: ($, { id }) => {
+      const row = AsyncResult.getOrElse($.queries.keys, () => []).find((item) => item.id === id);
+      return $.evolve({
+        status: "idle",
+        draft: {
+          id,
+          name: row?.name ?? "",
+          enabled: row?.enabled ?? true,
+          rateLimitEnabled: row?.rateLimitEnabled ?? true,
+          max: row ? String(row.rateLimitMax ?? "") : "10000",
+          minutes: row
+            ? row.rateLimitTimeWindow
+              ? String(row.rateLimitTimeWindow / 60000)
+              : ""
+            : "1440",
+          referrers: row?.referrers.join("\n") ?? "",
+        },
+      });
+    },
+    Change: ($, { draft }) => $.evolve({ draft, status: "idle" }),
+    Save: ($) => {
+      const d = $.model.draft;
+      if (!d) return $.model;
+      const max = d.max ? positive(d.max) : Option.some(null);
+      const minutes = d.minutes ? positive(d.minutes) : Option.some(null);
+      const refs = Option.liftThrowable(() =>
+        parseApiKeyReferrers(
+          d.referrers,
+          m.admin_api_key_referrer_error({ referrer: "{referrer}" }),
+        ),
+      )();
+      if (Option.isNone(max) || Option.isNone(minutes) || Option.isNone(refs))
+        return $.evolve({ status: "failed" });
+      const payload = {
+        name: d.name.trim() || null,
+        enabled: d.enabled,
+        rateLimitEnabled: d.rateLimitEnabled,
+        rateLimitMax: max.value,
+        rateLimitTimeWindow: minutes.value && minutes.value * 60000,
+        referrers: refs.value,
+      };
+      return $.evolve({ status: "saving" }).run(
+        d.id
+          ? UpdateApiKey.make({ ...$.props, id: d.id, payload }).pipe(Command.match(finish))
+          : CreateServiceKey.make({ payload }).pipe(
+              Command.match({ ...finish, onSuccess: (secret) => Message.Created({ secret }) }),
+            ),
+      );
+    },
+    Confirm: ($, { id }) => $.evolve({ confirm: id }),
+    Run: ($, { id, action }) => {
+      const args = { ...$.props, id };
+      const request =
+        action === "delete"
+          ? DeleteApiKey.make(args).pipe(Command.match(finish))
+          : action === "reset"
+            ? ResetApiKeyRateLimit.make(args).pipe(Command.match(finish))
+            : action === "enable"
+              ? EnableApiKeyRateLimit.make(args).pipe(Command.match(finish))
+              : DisableApiKeyRateLimit.make(args).pipe(Command.match(finish));
+      return $.evolve({ status: "saving" }).run(request);
+    },
+    Created: ($, { secret }) => $.evolve({ secret, status: "saved", draft: undefined }),
+    Done: ($) => $.evolve({ status: "idle", draft: undefined, secret: undefined, confirm: "" }),
+    Failed: ($) => $.evolve({ status: "failed" }),
+  },
+  view: (h, model) => {
+    const result = h.queries.keys;
+    if (AsyncResult.isInitial(result)) return loading(h);
+    if (AsyncResult.isFailure(result)) return failed(h, m.admin_api_keys_load_error());
+    const { draft: d, secret } = model;
+    const action = (label: string, onPress: typeof Message.Type) =>
+      Button(h, {
+        variant: "outline",
+        props: { type: "button", disabled: model.status === "saving" },
+        onPress,
+      }).children(label);
+    return h.section.class("grid gap-5").children(
+      SidebarPageHeader(h, {
+        props: { title: m.admin_api_keys_title(), description: m.admin_api_keys_description() },
+        slots: {
+          actions: !d && !secret && action(m.admin_create_api_key(), Message.Edit({ id: "" })),
+        },
+      }),
+      secret &&
+        h.div
+          .class("grid gap-3 rounded border p-4")
+          .children(
+            m.admin_api_key_created_title(),
+            h.p.children(m.admin_api_key_warning()),
+            h.code.class("break-all").children(Redacted.value(secret)),
+            CopyButton(h, { props: { value: secret } }),
+            action(m.actions_cancel(), Message.Done()),
+          ),
+      d
+        ? h.form.on("submit", Message.Save()).children(
+            h.fieldset
+              .class("max-w-xl grid gap-3")
+              .disabled(model.status === "saving")
+              .children(
+                field(h, m.admin_api_key_name(), d.name, (name) =>
+                  Message.Change({ draft: { ...d, name } }),
+                ),
+                toggle(
+                  h,
+                  m.admin_api_key_enabled(),
+                  d.enabled,
+                  Message.Change({ draft: { ...d, enabled: !d.enabled } }),
+                ),
+                toggle(
+                  h,
+                  m.admin_api_key_rate_limit_enabled(),
+                  d.rateLimitEnabled,
+                  Message.Change({ draft: { ...d, rateLimitEnabled: !d.rateLimitEnabled } }),
+                ),
+                field(h, m.admin_api_key_max_requests(), d.max, (max) =>
+                  Message.Change({ draft: { ...d, max } }),
+                ),
+                field(h, m.admin_api_key_window_minutes_label(), d.minutes, (minutes) =>
+                  Message.Change({ draft: { ...d, minutes } }),
+                ),
+                field(
+                  h,
+                  m.admin_api_key_referrers(),
+                  d.referrers,
+                  (referrers) => Message.Change({ draft: { ...d, referrers } }),
+                  { multiline: true },
+                ),
+                h.small.children(m.admin_api_key_referrers_description()),
+                submit(h, d.id ? m.project_email_save() : m.admin_create_api_key(), model.status),
+                action(m.actions_cancel(), Message.Done()),
+              ),
+          )
+        : model.status === "failed" && failed(h, m.admin_api_key_update_error()),
+      model.confirm &&
+        confirmDelete(
+          h,
+          result.value.find((row) => row.id === model.confirm)?.name ?? model.confirm,
+          Message.Run({ id: model.confirm, action: "delete" }),
+          Message.Confirm({ id: "" }),
+        ),
+      table(
+        h,
+        "api-keys",
+        m.admin_api_keys_title(),
+        {
+          name: m.admin_api_key_name(),
+          type: m.admin_api_key_type(),
+          status: m.admin_column_status(),
+          usage: m.admin_api_key_usage(),
+          permissions: m.admin_api_key_permissions(),
+          referrers: m.admin_api_key_referrers(),
+          used: m.admin_api_key_last_used(),
+          created: m.admin_column_created(),
+        },
+        result.value.map((row) => ({
+          id: row.id,
+          label: row.name ?? row.id,
+          cells: {
+            name: `${row.name ?? m.admin_api_key_unnamed()} · ${row.start ?? m.admin_api_key_hidden()}`,
+            type: row.configId,
+            status: row.enabled ? m.admin_api_key_enabled() : m.admin_api_key_disabled(),
+            usage: `${row.requestCount} / ${row.rateLimitMax ?? m.admin_api_key_unlimited()}`,
+            permissions:
+              Object.entries(row.permissions)
+                .map(([k, v]) => `${k}: ${v.join(", ")}`)
+                .join("; ") || m.admin_api_key_permissions_none(),
+            referrers: row.referrers.join(", ") || m.admin_api_key_referrers_any(),
+            used: row.lastRequest?.toLocaleString() ?? m.admin_api_key_never(),
+            created: row.createdAt.toLocaleDateString(),
+          },
+          actions: [
+            { id: "reset", name: m.admin_api_key_rate_limit_reset() },
+            row.rateLimitEnabled
+              ? { id: "disable", name: m.admin_api_key_rate_limit_disable() }
+              : { id: "enable", name: m.admin_api_key_rate_limit_enable() },
+            ...editActions(),
+          ],
+        })),
+        (id, action) =>
+          action === "delete"
+            ? Message.Confirm({ id })
+            : Schema.is(Action)(action)
+              ? Message.Run({ id, action })
+              : Message.Edit({ id }),
+      ),
+    );
+  },
+});

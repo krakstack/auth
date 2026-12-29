@@ -1,7 +1,7 @@
 import { CopyButton } from "@krak-stack/registry/copy-button/react";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../../react-ui/button.js";
 import { Redacted } from "effect";
 import { Component } from "effect/ui";
 import { Plus } from "lucide-react";
@@ -146,5 +146,5 @@ const ScopedPanel = ({ inDialog, ...props }: Props) => {
 /** Supply an authorized target. The panel does not grant access or switch auth context. */
 export const ApiKeyManagementPanel = (props: Props) => {
   const locale = useKrakstackLocale(props.locale);
-  return <ScopedPanel {...props} locale={locale} key={apiKeyTargetKey(props)} />;
+  return <ScopedPanel key={apiKeyTargetKey(props)} {...props} locale={locale} />;
 };

@@ -1,3 +1,4 @@
+import { Layer } from "effect";
 import { it } from "@effect/vitest";
 import { Effect, Redacted, Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
@@ -33,7 +34,7 @@ const Page = Html.component({
             open &&
               UserProfileForm(h, {
                 props: {},
-                onEmit: (event) => event._tag === "Submit" ? Message.Close() : undefined,
+                onEmit: (event) => (event._tag === "Submit" ? Message.Close() : undefined),
               }),
             !open && UserSecuritySettings(h, { props: {} }),
             h.props.impersonating && UserSecuritySettings(h, { props: {} }),
@@ -42,7 +43,10 @@ const Page = Html.component({
   })
   .pipe(
     Component.provide([
-      ...authProviderLayers.filter((layer) => layer !== GetAuthSession.live),
+      Layer.mergeAll(
+        Layer.empty,
+        ...authProviderLayers.filter((layer) => layer !== GetAuthSession.live),
+      ),
       GetAuthSession.toLayer(({ baseUrl }) => {
         const data = previewSession("fr");
         return Effect.succeed(

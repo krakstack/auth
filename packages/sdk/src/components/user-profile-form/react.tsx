@@ -4,19 +4,19 @@ import { Plus, X } from "lucide-react";
 import { useEffect, useId } from "react";
 
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
-import { EditingLocaleSwitcher } from "@krak-stack/registry/editing-locale-switcher";
-import { FileInput } from "@krak-stack/registry/file-input";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import { EditingLocaleSwitcher } from "@krak-stack/registry/editing-locale-switcher/react";
+import { FileInput } from "@krak-stack/registry/file-input/react";
+import { Button } from "../../react-ui/button.js";
+import { Field, FieldError, FieldLabel } from "../../react-ui/field.js";
+import { Input } from "../../react-ui/input.js";
+import { Separator } from "../../react-ui/separator.js";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../../react-ui/select.js";
 import { ContactMethodsGroup, ContactMethodsSection } from "../contact-methods/react.js";
 import { contactMethodsClasses } from "../contact-methods/classes.js";
 import { contactPhoneDraft } from "../contact-methods/phone.js";

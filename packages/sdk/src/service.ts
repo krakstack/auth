@@ -11,6 +11,11 @@ import type { OAuthResourceOptions } from "./oauth/schema.js";
 
 type ExtraVerifiedApiKeyType = typeof ExtraVerifiedApiKey.Type;
 
+type SessionReadOptions = {
+  /** Bypass the request-local cookie lookup after a session mutation. */
+  readonly fresh?: boolean;
+};
+
 export type AuthSession = {
   readonly session: Session;
   readonly user: User | undefined;
@@ -143,20 +148,18 @@ export class AuthService extends Context.Service<AuthService>()(
           "x-organization-id",
         )?.trim();
 
-        const lookupCookieSession = api.auth
-          .getSession({ query: {} })
-          .pipe(
-            Effect.mapError(serviceUnavailable),
-            Effect.map((authSession) =>
-              authSession
-                ? ({
-                    ...authSession,
-                    isSuperAdminImpersonation: false as const,
-                    authMethod: { type: "cookie" as const },
-                  } satisfies AuthSession)
-                : null,
-            ),
-          );
+        const lookupCookieSession = api.auth.getSession({ query: {} }).pipe(
+          Effect.mapError(serviceUnavailable),
+          Effect.map((authSession) =>
+            authSession
+              ? ({
+                  ...authSession,
+                  isSuperAdminImpersonation: false as const,
+                  authMethod: { type: "cookie" as const },
+                } satisfies AuthSession)
+              : null,
+          ),
+        );
         // The same cookie can resolve to a different organization on the next request.
         const cookieSession = options.memoizeCookieSessionForRequest
           ? yield* Effect.cached(lookupCookieSession)
@@ -288,7 +291,9 @@ export class AuthService extends Context.Service<AuthService>()(
             } satisfies AuthSession;
           });
 
-        const getSession = (): Effect.Effect<
+        const getSession = (
+          read?: SessionReadOptions,
+        ): Effect.Effect<
           AuthSession | null,
           | HttpApiError.Unauthorized
           | HttpApiError.Forbidden
@@ -298,28 +303,34 @@ export class AuthService extends Context.Service<AuthService>()(
             ? getOAuthSession()
             : apiKey
               ? getApiKeySession(apiKey)
-              : cookieSession;
+              : read?.fresh
+                ? lookupCookieSession
+                : cookieSession;
 
-        const requireSession = (): Effect.Effect<
+        const requireSession = (
+          read?: SessionReadOptions,
+        ): Effect.Effect<
           AuthSession,
           | HttpApiError.Unauthorized
           | HttpApiError.Forbidden
           | HttpApiError.ServiceUnavailable
         > =>
-          getSession().pipe(
+          getSession(read).pipe(
             Effect.filterOrFail(
               (authSession) => authSession !== null,
               () => unauthorized(),
             ),
           );
 
-        const requireUser = (): Effect.Effect<
+        const requireUser = (
+          read?: SessionReadOptions,
+        ): Effect.Effect<
           AuthSessionWithUser,
           | HttpApiError.Unauthorized
           | HttpApiError.Forbidden
           | HttpApiError.ServiceUnavailable
         > =>
-          requireSession().pipe(
+          requireSession(read).pipe(
             Effect.flatMap((authSession) =>
               authSession.user
                 ? Effect.succeed({ ...authSession, user: authSession.user })
@@ -327,19 +338,24 @@ export class AuthService extends Context.Service<AuthService>()(
             ),
           );
 
-        const requireOrganization = (): Effect.Effect<
+        const requireOrganization = (
+          read?: SessionReadOptions,
+        ): Effect.Effect<
           AuthSessionWithOrganization,
           | HttpApiError.Unauthorized
           | HttpApiError.Forbidden
           | HttpApiError.ServiceUnavailable
-        > => requireSession().pipe(Effect.flatMap(withRequiredOrganization));
+        > =>
+          requireSession(read).pipe(Effect.flatMap(withRequiredOrganization));
 
-        const requireUserOrganization = (): Effect.Effect<
+        const requireUserOrganization = (
+          read?: SessionReadOptions,
+        ): Effect.Effect<
           AuthSessionWithUserAndOrganization,
           | HttpApiError.Unauthorized
           | HttpApiError.Forbidden
           | HttpApiError.ServiceUnavailable
-        > => requireUser().pipe(Effect.flatMap(withRequiredOrganization));
+        > => requireUser(read).pipe(Effect.flatMap(withRequiredOrganization));
 
         const getActiveMemberRole = (input: {
           readonly organizationId: string;

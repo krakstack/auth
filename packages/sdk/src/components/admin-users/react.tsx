@@ -1,6 +1,6 @@
-import type { DataTableColDef } from "@krak-stack/registry/data-table";
-import { FieldError } from "@/components/ui/field";
-import { AlertDialog, AlertDialogCancel } from "@/components/ui/alert-dialog";
+import type { DataTableColDef } from "@krak-stack/registry/data-table/react";
+import { FieldError } from "../../react-ui/field.js";
+import { AlertDialog, AlertDialogCancel } from "../../react-ui/alert-dialog.js";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { Query, type QueryType } from "@krak-stack/registry/query";

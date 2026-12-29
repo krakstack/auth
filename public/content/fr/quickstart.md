@@ -2,7 +2,7 @@
 slug: quickstart
 path: /docs/quickstart
 title: Démarrage rapide d'une application
-description: Connectez une application TanStack Start à une instance Krakstack Auth existante avec le proxy de même origine recommandé.
+description: Connectez une application Effect UI à une instance Krakstack Auth existante avec le proxy de même origine recommandé.
 icon: lucide:terminal
 order: 2
 locale: fr
@@ -17,7 +17,7 @@ Ce tutoriel vérifie la frontière entre l'application et le service auth avant 
 ## Prérequis
 
 - Une origine Krakstack Auth comme `https://auth.example.com`
-- Une application TanStack Start
+- Une application Effect UI
 - Bun et un stockage sûr pour les variables serveur
 - Un ID de projet facultatif pour une marque ou des méthodes de connexion propres au projet
 
@@ -29,7 +29,7 @@ Le conteneur publié actuel est construit pour l'instance officielle et contient
 bun add @krak-stack/auth effect
 ```
 
-Ce démarrage utilise uniquement l'export serveur du proxy. La distribution des composants React possède des exigences supplémentaires décrites dans [Composants React et CSS](/docs/components).
+Ce démarrage utilise uniquement l'export serveur du proxy. La distribution des composants Effect UI possède des exigences supplémentaires décrites dans [Composants Effect UI et CSS](/docs/components).
 
 ## Configurer le service amont
 
@@ -41,30 +41,20 @@ KRAKSTACK_AUTH_URL=https://auth.example.com
 
 ## Ajouter le proxy auth
 
-Créez `src/routes/api/auth.$.tsx` :
+Transmettez toutes les méthodes sous `/api/auth/*` depuis le gestionnaire de requêtes du serveur :
 
-```tsx
+```ts
 import { proxyAuthRequest } from "@krak-stack/auth/server";
-import { createFileRoute } from "@tanstack/react-router";
 
 const authUrl = process.env.KRAKSTACK_AUTH_URL;
 if (!authUrl) throw new Error("KRAKSTACK_AUTH_URL is required");
 
-const proxyAuth = (request: Request) => proxyAuthRequest(request, authUrl);
-
-export const Route = createFileRoute("/api/auth/$")({
-  server: {
-    handlers: {
-      GET: ({ request }) => proxyAuth(request),
-      HEAD: ({ request }) => proxyAuth(request),
-      POST: ({ request }) => proxyAuth(request),
-      PUT: ({ request }) => proxyAuth(request),
-      PATCH: ({ request }) => proxyAuth(request),
-      DELETE: ({ request }) => proxyAuth(request),
-      OPTIONS: ({ request }) => proxyAuth(request),
-    },
-  },
-});
+export function handle(request: Request) {
+  if (new URL(request.url).pathname.startsWith("/api/auth/")) {
+    return proxyAuthRequest(request, authUrl);
+  }
+  return new Response(null, { status: 404 });
+}
 ```
 
 La cible provient uniquement de la configuration serveur de confiance. Ne transformez jamais cette route en proxy ouvert contrôlé par l'appelant.

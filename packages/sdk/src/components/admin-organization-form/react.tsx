@@ -4,17 +4,17 @@ import { Component } from "effect/ui";
 import { useId } from "react";
 
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
-import { FileInput } from "@krak-stack/registry/file-input";
+import { FileInput } from "@krak-stack/registry/file-input/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
-import { VirtualizedCombobox } from "@krak-stack/registry/virtualized-combobox";
-import { Button } from "@/components/ui/button";
+import { VirtualizedCombobox } from "@krak-stack/registry/virtualized-combobox/react";
+import { Button } from "../../react-ui/button.js";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+} from "../../react-ui/field.js";
+import { Input } from "../../react-ui/input.js";
 import type { AdminOrganization } from "../../admin/schema.js";
 import { useAuthUIStyles } from "../appearance.js";
 import { useAuth } from "../auth-provider/react.js";

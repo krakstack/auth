@@ -6,11 +6,7 @@ import {
   type OrganizationSsoConnection,
 } from "../packages/sdk/src/auth/schema";
 
-const mockOrganizationSession = async (
-  page: Page,
-  role = "owner",
-  impersonated = false,
-) => {
+const mockOrganizationSession = async (page: Page, role = "owner", impersonated = false) => {
   const date = "2026-01-01T00:00:00.000Z";
   const user = {
     id: "test-user",
@@ -49,8 +45,7 @@ const mockOrganizationSession = async (
           },
         },
       });
-    if (path.endsWith("/organization/list"))
-      return route.fulfill({ json: [organization] });
+    if (path.endsWith("/organization/list")) return route.fulfill({ json: [organization] });
     if (path.endsWith("/organization/get-full-organization"))
       return route.fulfill({
         json: {
@@ -80,9 +75,7 @@ const mockOrganizationSession = async (
 const openSecurity = async (page: Page) => {
   await page.getByRole("button", { name: /Acme/ }).click();
   await page.getByRole("menuitem", { name: "Security", exact: true }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Security", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Security", exact: true })).toBeVisible();
 };
 
 test("configures an organization connection, verifies ownership, rolls back a rejected enable and removes it", async ({
@@ -99,9 +92,7 @@ test("configures an organization connection, verifies ownership, rolls back a re
     const path = new URL(request.url()).pathname;
     if (request.method() === "GET") {
       settingsReads++;
-      expect(new URL(request.url()).searchParams.get("organizationId")).toBe(
-        "test-organization",
-      );
+      expect(new URL(request.url()).searchParams.get("organizationId")).toBe("test-organization");
       return route.fulfill({ json: stored });
     }
     if (path.endsWith("/verify")) {
@@ -119,9 +110,7 @@ test("configures an organization connection, verifies ownership, rolls back a re
           verificationToken: undefined,
         };
     } else if (path.endsWith("/enabled")) {
-      const payload = Schema.decodeUnknownSync(OrganizationSsoEnabled)(
-        request.postDataJSON(),
-      );
+      const payload = Schema.decodeUnknownSync(OrganizationSsoEnabled)(request.postDataJSON());
       if (rejectEnable) {
         rejectEnable = false;
         return route.fulfill({
@@ -141,28 +130,21 @@ test("configures an organization connection, verifies ownership, rolls back a re
       stored = null;
       return route.fulfill({ json: { success: true } });
     } else {
-      const payload = Schema.decodeUnknownSync(
-        Schema.toCodecJson(OrganizationSsoSettings),
-      )(request.postDataJSON());
-      expect(payload.clientSecret).toBe(
-        stored ? undefined : "entered-test-secret",
+      const payload = Schema.decodeUnknownSync(Schema.toCodecJson(OrganizationSsoSettings))(
+        request.postDataJSON(),
       );
+      expect(payload.clientSecret).toBe(stored ? undefined : "entered-test-secret");
       stored = {
         organizationId: payload.organizationId,
         providerId: "test-sso-provider",
-        callbackURL:
-          "http://127.0.0.1:4179/api/auth/sso/callback/test-sso-provider",
+        callbackURL: "http://127.0.0.1:4179/api/auth/sso/callback/test-sso-provider",
         issuer: payload.issuer,
         domain: payload.domain,
         clientId: payload.clientId,
-        enabled: Boolean(
-          stored?.enabled && stored.clientId === payload.clientId,
-        ),
+        enabled: Boolean(stored?.enabled && stored.clientId === payload.clientId),
         domainVerified: stored?.domainVerified ?? false,
         verificationName: "_krakstack-sso-test-sso-provider.acme.example",
-        verificationToken: stored?.domainVerified
-          ? undefined
-          : "dns-proof-token",
+        verificationToken: stored?.domainVerified ? undefined : "dns-proof-token",
       };
     }
     return route.fulfill({ json: stored });
@@ -182,27 +164,21 @@ test("configures an organization connection, verifies ownership, rolls back a re
   const secret = page.getByLabel("Client secret", { exact: true });
   await issuer.fill("https://acme.okta.com/oauth2/default");
   await domain.fill("acme.example");
-  await page
-    .getByRole("textbox", { name: "Client ID", exact: true })
-    .fill("client-id");
+  await page.getByRole("textbox", { name: "Client ID", exact: true }).fill("client-id");
   await secret.fill("entered-test-secret");
-  await page
-    .getByRole("button", { name: "Save connection", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Save connection", exact: true }).click();
   await expect(issuer).toBeHidden();
   await expect(secret).toBeHidden();
   await page.getByText("Identity provider", { exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Edit credentials", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit credentials", exact: true })).toHaveCount(0);
   await expect(issuer).toBeDisabled();
   await expect(domain).toBeDisabled();
   await expect(secret).toHaveValue("");
   await page.getByText("Identity provider", { exact: true }).click();
   await expect(secret).toBeHidden();
-  const callbackUrl = page.getByLabel(
-    "Callback URL to register with your identity provider",
-  );
+  const callbackUrl = page.getByLabel("Callback URL to register with your identity provider", {
+    exact: true,
+  });
   const callbackSection = page.getByText("Callback URL", { exact: true });
   await expect(callbackUrl).toBeVisible();
   await expect(callbackUrl).toHaveValue(
@@ -219,17 +195,13 @@ test("configures an organization connection, verifies ownership, rolls back a re
   await expect(enable).toBeDisabled();
   await verify.click();
   await expect(enable).toBeEnabled();
-  await expect(
-    page.getByText("Domain verified", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Domain verified", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("group").filter({
       has: page.getByText("Domain verification", { exact: true }),
     }),
   ).toHaveCount(0);
-  await expect(
-    page.getByText("dns-proof-token", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByText("dns-proof-token", { exact: true })).toHaveCount(0);
   await expect(verify).toHaveCount(0);
   await enable.click();
   await expect(page.getByRole("alert")).toBeVisible();
@@ -248,68 +220,38 @@ test("configures an organization connection, verifies ownership, rolls back a re
   await expect(callbackUrl).toBeHidden();
   await page.reload();
   await openSecurity(page);
-  await expect(
-    page.getByRole("button", { name: "Disable SSO", exact: true }),
-  ).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Disable SSO", exact: true })).toBeEnabled();
   await expect(secret).toBeHidden();
   await page.getByText("Identity provider", { exact: true }).click();
   await expect(secret).toHaveValue("");
-  await expect(
-    page.getByRole("button", { name: "Save connection", exact: true }),
-  ).toBeDisabled();
-  await page
-    .getByRole("textbox", { name: "Client ID", exact: true })
-    .fill(" client-id ");
-  await page
-    .getByRole("button", { name: "Save connection", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Disable SSO", exact: true }),
-  ).toBeEnabled();
-  await page
-    .getByRole("textbox", { name: "Client ID", exact: true })
-    .fill(" updated-client-id ");
-  await page
-    .getByRole("button", { name: "Save connection", exact: true })
-    .click();
+  await expect(page.getByRole("button", { name: "Save connection", exact: true })).toBeDisabled();
+  await page.getByRole("textbox", { name: "Client ID", exact: true }).fill(" client-id ");
+  await page.getByRole("button", { name: "Save connection", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Disable SSO", exact: true })).toBeEnabled();
+  await page.getByRole("textbox", { name: "Client ID", exact: true }).fill(" updated-client-id ");
+  await page.getByRole("button", { name: "Save connection", exact: true }).click();
   await expect(secret).toHaveValue("");
   await expect(enable).toBeEnabled();
   await enable.click();
-  await expect(
-    page.getByRole("button", { name: "Disable SSO", exact: true }),
-  ).toBeEnabled();
-  await page
-    .getByRole("button", { name: "Remove connection", exact: true })
-    .click();
+  await expect(page.getByRole("button", { name: "Disable SSO", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Remove connection", exact: true }).click();
   const removalDialog = page.getByRole("region", {
     name: "Remove SSO connection?",
     exact: true,
   });
   await expect(removalDialog).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(1);
-  await expect(
-    page.getByRole("button", { name: "Disable SSO", exact: true }),
-  ).toBeHidden();
-  await removalDialog
-    .getByRole("button", { name: "Cancel", exact: true })
-    .click();
+  await expect(page.getByRole("button", { name: "Disable SSO", exact: true })).toBeHidden();
+  await removalDialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(removalDialog).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Remove SSO connection", exact: true }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Remove connection", exact: true }),
-  ).toBeFocused();
-  await page
-    .getByRole("button", { name: "Remove connection", exact: true })
-    .click();
-  await removalDialog
-    .getByRole("button", { name: "Remove SSO connection", exact: true })
-    .click();
+  await expect(page.getByRole("button", { name: "Remove connection", exact: true })).toBeFocused();
+  await page.getByRole("button", { name: "Remove connection", exact: true }).click();
+  await removalDialog.getByRole("button", { name: "Remove SSO connection", exact: true }).click();
   await expect(removalDialog.getByRole("alert")).toBeVisible();
-  await removalDialog
-    .getByRole("button", { name: "Remove SSO connection", exact: true })
-    .click();
+  await removalDialog.getByRole("button", { name: "Remove SSO connection", exact: true }).click();
   await expect(removalDialog).toBeHidden();
   await expect(issuer).toBeEnabled();
   await expect(issuer).toHaveValue("");
@@ -319,9 +261,7 @@ for (const scenario of [
   { name: "ordinary members", role: "member", impersonated: false },
   { name: "impersonated owners", role: "owner", impersonated: true },
 ]) {
-  test(`does not expose organization security to ${scenario.name}`, async ({
-    page,
-  }) => {
+  test(`does not expose organization security to ${scenario.name}`, async ({ page }) => {
     await mockOrganizationSession(page, scenario.role, scenario.impersonated);
     let settingsReads = 0;
     await page.route("**/api/auth/organization/sso**", async (route) => {
@@ -331,12 +271,8 @@ for (const scenario of [
     await page.goto("/e2e/fixtures/sso-settings.html");
     await page.getByRole("button", { name: /Acme/ }).click();
     await expect(page.getByRole("menu")).toBeVisible();
-    await expect(
-      page.getByRole("menuitem", { name: "Security", exact: true }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("dialog", { name: "Security", exact: true }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Security", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Security", exact: true })).toHaveCount(0);
     expect(settingsReads).toBe(0);
   });
 }

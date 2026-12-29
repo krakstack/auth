@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Check, Loader2 } from "lucide-react";
 import { useCallback, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../../react-ui/button.js";
 import {
   runRefreshAuthSession,
   useAuth,

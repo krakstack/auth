@@ -14,6 +14,7 @@ import { SsoOidcJson } from "./schema";
 import { encryptSsoConfig } from "./settings";
 
 const origin = "https://localhost:3001";
+const decodeRedirect = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }));
 const cookieFrom = (response: Response) =>
   response.headers
     .getSetCookie()
@@ -307,7 +308,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               }));
               expect(start?.status).toBe(200);
               const projectCookie = cookieFrom(start!);
-              const { url } = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))(await start?.json());
+              const { url } = decodeRedirect(await start?.json());
               const redirect = await handle(new Request(url));
               expect(redirect?.status).toBe(303);
               const authorize = new URL(redirect?.headers.get("location") ?? "");

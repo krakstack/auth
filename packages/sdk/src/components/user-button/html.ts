@@ -113,7 +113,7 @@ export const UserButton = Html.component({
   ...userButtonOptions,
   slots: ["unauthenticated", "triggerBadge", "menuActions"],
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     localeConfig: krakstackLocaleRead,
   },
   queries: {
@@ -249,6 +249,7 @@ export const UserButton = Html.component({
                   permissions:
                     h.props.apiKeyPermissions ??
                     provider?.access?.apiKeyPermissions.user,
+                  permissionLabels: provider?.accessLabels,
                   messages: h.props.messages,
                 },
               }),

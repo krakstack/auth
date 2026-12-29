@@ -398,7 +398,7 @@ export const OrganizationProfileForm = Html.component({
   events: OrganizationFormEvent,
   message: OrganizationFormEvent,
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     locale: krakstackLocaleRead,
   },
   queries: {

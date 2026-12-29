@@ -3,10 +3,10 @@ import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { Building2, Pencil, Trash2, UserCog } from "lucide-react";
-import { type DataTableColDef } from "@krak-stack/registry/data-table";
+import { type DataTableColDef } from "@krak-stack/registry/data-table/react";
 import { Query, type QueryType } from "@krak-stack/registry/query";
-import { FieldError } from "@/components/ui/field";
-import { Dialog } from "@/components/ui/dialog";
+import { FieldError } from "../../react-ui/field.js";
+import { Dialog } from "../../react-ui/dialog.js";
 import {
   AppBrand,
   DataTable,
@@ -25,7 +25,7 @@ import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
-} from "@/components/ui/alert-dialog";
+} from "../../react-ui/alert-dialog.js";
 import type { AdminOrganization } from "../../admin/schema.js";
 import { AdminOrganizationForm } from "../admin-organization-form/react.js";
 import { organizationFormCopy } from "../admin-organization-form/index.js";

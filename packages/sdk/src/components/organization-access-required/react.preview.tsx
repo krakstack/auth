@@ -1,6 +1,6 @@
 import { AuthPreview, type AuthPreviewProps } from "../auth-preview.fixture.js";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../../react-ui/button.js";
 import { OrganizationAccessRequiredView } from "./view.js";
 import { organizationAccessScenario } from "./index.preview.js";
 

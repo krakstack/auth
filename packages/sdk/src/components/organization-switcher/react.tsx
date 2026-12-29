@@ -60,15 +60,15 @@ import {
   useState,
 } from "react";
 
-import { type DataTableColDef } from "@krak-stack/registry/data-table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { AlertDialog } from "@/components/ui/alert-dialog";
-import { Dialog } from "@/components/ui/dialog";
+import { type DataTableColDef } from "@krak-stack/registry/data-table/react";
+import { Badge } from "../../react-ui/badge.js";
+import { Button } from "../../react-ui/button.js";
+import { AlertDialog } from "../../react-ui/alert-dialog.js";
+import { Dialog } from "../../react-ui/dialog.js";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "../../react-ui/dropdown-menu.js";
 import { normalizeOrganizationRole } from "../../roles.js";
 
 import { authHttpClient } from "../auth-client-api.js";

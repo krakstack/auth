@@ -4,15 +4,15 @@ import {
   type ComponentType,
   type ComponentProps,
 } from "react";
-import * as Menu from "@/components/ui/dropdown-menu";
-import * as Dialog from "@/components/ui/dialog";
-import * as Alert from "@/components/ui/alert-dialog";
-import * as Select from "@/components/ui/select";
-import { AppBrand as RegistryAppBrand } from "@krak-stack/registry/app-brand";
+import * as Menu from "../react-ui/dropdown-menu.js";
+import * as Dialog from "../react-ui/dialog.js";
+import * as Alert from "../react-ui/alert-dialog.js";
+import * as Select from "../react-ui/select.js";
+import { AppBrand as RegistryAppBrand } from "@krak-stack/registry/app-brand/react";
 import {
   DataTable as RegistryDataTable,
   type DataTableProps,
-} from "@krak-stack/registry/data-table";
+} from "@krak-stack/registry/data-table/react";
 import { cn } from "./utils.js";
 
 type Slots<Key extends string> = Partial<Record<Key, string>>;

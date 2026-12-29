@@ -2,16 +2,16 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Effect, Redacted, Schema } from "effect";
 import { Component } from "effect/ui";
 import { useId } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../../react-ui/button.js";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+} from "../../react-ui/card.js";
+import { Field, FieldError, FieldLabel } from "../../react-ui/field.js";
+import { Input } from "../../react-ui/input.js";
 import { AuthCodeInput } from "../auth-code-input/react.js";
 import { BackButton } from "../back-button/react.js";
 import { useRefreshAuthSession } from "../auth-provider/view.js";

@@ -87,7 +87,7 @@ export const OrganizationMembersTable = Html.component({
   events: OrganizationMembersTableEvent,
   restore: false,
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     locale: krakstackLocaleRead,
   },
 }).make({

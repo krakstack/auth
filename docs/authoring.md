@@ -17,8 +17,9 @@ legacySlugs: [old-example]
 Write SDK component pages beside their implementations as `description.en.md`
 and `description.fr.md`. These source files also declare a `slug`. The
 `docs:build` script copies them into the indexed Markdown catalog and records
-their source paths so the site can attach the matching React and Effect UI HTML
-previews. Both `bun run dev` and `bun run build` run this step.
+their source paths so the site can mount the matching Effect UI HTML preview.
+The catalog includes SDK usage examples. Both `bun run dev`
+and `bun run build` run this step.
 
 Use H2 and H3 headings with unique text. The renderer supplies the visible
 article title. Use canonical `/docs/...` links, and preserve renamed paths with

@@ -63,7 +63,7 @@ export const fetchMemberAccess = Effect.fn("fetchMemberAccess")(function* ({
             error.reason._tag === "StatusCodeError" &&
             error.reason.response.status === 401)
         )
-          return Effect.succeed(undefined);
+          return Effect.void;
         return Effect.fail(error);
       }),
     );
@@ -190,11 +190,11 @@ export class AcceptMemberInvitation extends Command.Service<AcceptMemberInvitati
   "auth/AcceptMemberInvitation",
   { args: AcceptArgs.fields, success: MemberRequiredMessage },
 ) {
-  static layer = <R>(
+  static layer = <R, A, E>(
     reconcile: Effect.Effect<
       (
         scope: MemberAccessScope,
-      ) => Effect.Effect<unknown, unknown, Command.FrameworkService>,
+      ) => Effect.Effect<A, E, Command.FrameworkService>,
       never,
       R
     >,

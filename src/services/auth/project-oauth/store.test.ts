@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Option } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";
 import { sqlTestLayer } from "@/services/database";
 import { ProjectOAuthStore } from "./store";
@@ -62,6 +62,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Project OAuth persistence", () 
         }).pipe(
           Effect.ensuring(sql`DELETE FROM project_oauth_flow WHERE id = ${id}`.pipe(Effect.orDie)),
         );
-      }).pipe(Effect.provide(ProjectOAuthStore.layer), Effect.provide(sqlTestLayer)),
+      }).pipe(Effect.provide(ProjectOAuthStore.layer.pipe(Layer.provideMerge(sqlTestLayer)))),
   );
 });

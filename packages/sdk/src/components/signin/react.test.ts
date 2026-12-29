@@ -426,7 +426,9 @@ describe("navigateTarget", () => {
       origin: "http://localhost",
     });
     const root = createRootRoute({
-      search: { middlewares: [retainSearchParams(["locale"])] },
+      validateSearch: (search): { locale?: string } =>
+        typeof search.locale === "string" ? { locale: search.locale } : {},
+      search: { middlewares: [retainSearchParams<{ locale?: string }>(["locale"])] },
     });
     const history = createMemoryHistory({
       initialEntries: [

@@ -2,7 +2,7 @@
 slug: quickstart
 path: /docs/quickstart
 title: Application quickstart
-description: Connect a TanStack Start application to an existing Krakstack Auth instance through the recommended same-origin proxy.
+description: Connect an Effect UI application to an existing Krakstack Auth instance through the recommended same-origin proxy.
 icon: lucide:terminal
 order: 2
 locale: en
@@ -17,7 +17,7 @@ This tutorial verifies the application-to-auth boundary before adding sign-in pa
 ## Prerequisites
 
 - A Krakstack Auth origin such as `https://auth.example.com`
-- A TanStack Start application
+- An Effect UI application
 - Bun and a server environment variable store
 - An optional project ID when project-specific branding or sign-in methods are required
 
@@ -29,7 +29,7 @@ The current published container is built for the official instance and embeds bu
 bun add @krak-stack/auth effect
 ```
 
-This quickstart uses the server-only proxy export. The React component distribution has additional integration requirements documented in [React components and CSS](/docs/components).
+This quickstart uses the server-only proxy export. The Effect UI component distribution has additional integration requirements documented in [Effect UI components and CSS](/docs/components).
 
 ## Configure the upstream
 
@@ -41,30 +41,20 @@ KRAKSTACK_AUTH_URL=https://auth.example.com
 
 ## Add the auth proxy
 
-Create `src/routes/api/auth.$.tsx`:
+Forward every method under `/api/auth/*` from your server request handler:
 
-```tsx
+```ts
 import { proxyAuthRequest } from "@krak-stack/auth/server";
-import { createFileRoute } from "@tanstack/react-router";
 
 const authUrl = process.env.KRAKSTACK_AUTH_URL;
 if (!authUrl) throw new Error("KRAKSTACK_AUTH_URL is required");
 
-const proxyAuth = (request: Request) => proxyAuthRequest(request, authUrl);
-
-export const Route = createFileRoute("/api/auth/$")({
-  server: {
-    handlers: {
-      GET: ({ request }) => proxyAuth(request),
-      HEAD: ({ request }) => proxyAuth(request),
-      POST: ({ request }) => proxyAuth(request),
-      PUT: ({ request }) => proxyAuth(request),
-      PATCH: ({ request }) => proxyAuth(request),
-      DELETE: ({ request }) => proxyAuth(request),
-      OPTIONS: ({ request }) => proxyAuth(request),
-    },
-  },
-});
+export function handle(request: Request) {
+  if (new URL(request.url).pathname.startsWith("/api/auth/")) {
+    return proxyAuthRequest(request, authUrl);
+  }
+  return new Response(null, { status: 404 });
+}
 ```
 
 The target comes only from trusted server configuration. Never turn this route into a caller-controlled open proxy.

@@ -397,4 +397,4 @@ export const adminOrganizationsLayers = [
   ListAdminOrganizations.live,
   DeleteAdminOrganization.live,
   ImpersonateOrganizationMember.live,
-];
+] as const;

@@ -161,7 +161,7 @@ export const Signin = Html.component({
   ...signinOptions,
   reads: {
     localeConfig: krakstackLocaleRead,
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
   },
   queries: {
     session: {

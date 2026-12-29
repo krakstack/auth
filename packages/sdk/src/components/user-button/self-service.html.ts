@@ -10,7 +10,7 @@ import { selfServiceIdentity, selfServiceProvider, type SelfServiceProps } from 
 import { resolveUserButtonLocale } from "./messages.js";
 
 export const selfServiceReads = {
-  auth: { owner: AuthProviderState, optional: true },
+  auth: { provider: AuthProviderState, optional: true },
   locale: krakstackLocaleRead,
 } as const;
 

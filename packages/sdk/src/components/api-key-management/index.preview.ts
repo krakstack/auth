@@ -52,7 +52,7 @@ export const apiKeyPreview = (locale: "en" | "fr", example: string): ApiKeyPanel
             const { name, enabled, permissions, referrers } = await request.json();
             const id = pathname.split("/").at(-1);
             keys = keys.map((row) => row.id === id
-              ? { ...row, name, enabled, permissions, metadata: { allowedOrigins: referrers } }
+              ? { ...row, name, enabled, permissions, metadata: withApiKeyReferrers(row.metadata, referrers) }
               : row);
             return Response.json({ ok: true });
           }
@@ -63,3 +63,4 @@ export const apiKeyPreview = (locale: "en" | "fr", example: string): ApiKeyPanel
   ));
   return { baseUrl, locale, scope: "user", ownerId: key.referenceId, permissions: key.permissions };
 };
+import { withApiKeyReferrers } from "../api-key.js";

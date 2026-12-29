@@ -262,6 +262,21 @@ describe("AuthService cookie session freshness", () => {
       expect(current.session.activeOrganizationId).toBe("org-2");
     }),
   );
+
+  it.effect("can read the current organization after a mutation within a request", () =>
+    Effect.gen(function* () {
+      let organization = "org-1";
+      const auth = yield* makeAuth(
+        (request) => Effect.succeed(response(request, 200, session(organization))),
+        cookie,
+        true,
+      );
+      expect((yield* auth.requireSession()).session.activeOrganizationId).toBe("org-1");
+      organization = "org-2";
+      const current = yield* auth.requireUserOrganization({ fresh: true });
+      expect(current.session.activeOrganizationId).toBe("org-2");
+    }),
+  );
 });
 
 describe("AuthService session lookup failures", () => {

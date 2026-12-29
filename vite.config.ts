@@ -1,23 +1,34 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import { fileURLToPath } from "node:url";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-
-import viteReact from "@vitejs/plugin-react";
+import { plugin as effectUi } from "effect/ui/html/HtmlServerVite";
 import tailwindcss from "@tailwindcss/vite";
 
 const config = defineConfig({
-  // Better Auth is bundled by Start; keep its transitive imports inside the
-  // bundle so Bun's isolated install doesn't have to resolve them from /dist.
-  ssr: {
-    noExternal: ["better-call", "zod", "@krak-stack/registry"],
-  },
+  build: { outDir: "dist/client" },
+  ssr: { noExternal: ["@krak-stack/registry"] },
   optimizeDeps: {
-    // Prebundle CommonJS shims reached through the excluded registry's client graph.
+    // Prebundle the registry's icon barrel and keep all Effect clients on one runtime.
     include: [
-      "@base-ui/react > @base-ui/utils > use-sync-external-store/shim",
-      "@base-ui/react > @base-ui/utils > use-sync-external-store/shim/with-selector",
+      "@krak-stack/registry > lucide",
+      "@effect/ui-devtools",
+      "@tanstack/highlight",
+      "@tanstack/highlight/core",
+      "@tanstack/highlight/theme",
+      "@tanstack/highlight/themes/github-dark",
+      "@tanstack/highlight/themes/github-light",
+      "effect",
+      "effect/Data",
+      "effect/crypto",
+      "effect/encoding",
+      "effect/http",
+      "effect/http-api",
+      "effect/observability",
+      "effect/reactivity",
+      "effect/ui",
+      "effect/ui/html",
+      "effect/ui/kit",
     ],
     exclude: [
       "@aws-sdk/credential-provider-web-identity",
@@ -27,18 +38,15 @@ const config = defineConfig({
     ],
   },
   resolve: {
+    dedupe: ["effect", "@krak-stack/registry"],
     alias: [
       {
         find: /^@krak-stack\/auth$/,
-        replacement: fileURLToPath(
-          new URL("./packages/sdk/src/index.ts", import.meta.url),
-        ),
+        replacement: fileURLToPath(new URL("./packages/sdk/src/index.ts", import.meta.url)),
       },
       {
         find: /^@krak-stack\/auth\/schema$/,
-        replacement: fileURLToPath(
-          new URL("./packages/sdk/src/schema.ts", import.meta.url),
-        ),
+        replacement: fileURLToPath(new URL("./packages/sdk/src/schema.ts", import.meta.url)),
       },
       {
         find: /^@krak-stack\/auth\/admin$/,
@@ -60,21 +68,11 @@ const config = defineConfig({
       },
       {
         find: /^@krak-stack\/auth\/api$/,
-        replacement: fileURLToPath(
-          new URL("./packages/sdk/src/api.ts", import.meta.url),
-        ),
-      },
-      {
-        find: /^@krak-stack\/auth\/query$/,
-        replacement: fileURLToPath(
-          new URL("./packages/sdk/src/query.ts", import.meta.url),
-        ),
+        replacement: fileURLToPath(new URL("./packages/sdk/src/api.ts", import.meta.url)),
       },
       {
         find: /^@krak-stack\/auth\/server$/,
-        replacement: fileURLToPath(
-          new URL("./packages/sdk/src/server/index.ts", import.meta.url),
-        ),
+        replacement: fileURLToPath(new URL("./packages/sdk/src/server/index.ts", import.meta.url)),
       },
       {
         find: "@",
@@ -90,6 +88,16 @@ const config = defineConfig({
     cors: false,
   },
   plugins: [
+    {
+      name: "auth-dev-env",
+      configureServer({ config }) {
+        // The Vite CLI can run without Bun's automatic .env loading. Keep
+        // server settings in process.env and leave Vite's client prefix intact.
+        for (const [key, value] of Object.entries(loadEnv(config.mode, config.envDir, ""))) {
+          process.env[key] ??= value;
+        }
+      },
+    },
     paraglideVitePlugin({
       project: "./project.inlang",
       outdir: "./src/paraglide",
@@ -112,8 +120,7 @@ const config = defineConfig({
       ],
     }),
     tailwindcss(),
-    tanstackStart(),
-    viteReact(),
+    effectUi({ entry: "/src/server.ts", serverOutDir: "dist/server" }),
   ],
 });
 

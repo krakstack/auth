@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#6f5c51">
+    <link rel="icon" href="/favicon.svg">
+    <link rel="manifest" href="/manifest.json">
+    <style>
+      html { background: var(--background, #f9f9f9); }
+      html.dark { color-scheme: dark; background: var(--background, #111); }
+    </style>
+    <script>
+      const root = document.documentElement
+      let theme = "system"
+      try { theme = localStorage.getItem("theme") || theme } catch {}
+      root.dataset.theme = theme
+      root.classList.toggle("dark",theme==="dark"||theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)
+    </script>
+    <link rel="stylesheet" href="/src/styles.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+  </head>
+  <body>
+    <div id="app"><!--app-html--></div>
+    <script type="module" src="/src/client.ts"></script>
+  </body>
+</html>

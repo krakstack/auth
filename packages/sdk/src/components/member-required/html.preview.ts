@@ -1,3 +1,4 @@
+import { Layer } from "effect";
 import { makeHtmlPreviewMount } from "../html-preview.fixture.js";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider/html";
 import { Effect, Redacted, Schema } from "effect";
@@ -16,11 +17,9 @@ import {
 } from "./index.js";
 import { memberPreview } from "./index.preview.js";
 
-const Props = Schema.Struct({ locale: Schema.Literals(["en", "fr"]) }).annotate(
-  {
-    identifier: "MemberRequiredPreviewProps",
-  },
-);
+const Props = Schema.Struct({ locale: Schema.Literals(["en", "fr"]) }).annotate({
+  identifier: "MemberRequiredPreviewProps",
+});
 
 export const Preview = Html.component({
   name: "MemberRequiredPreview",
@@ -57,13 +56,14 @@ export const Preview = Html.component({
   })
   .pipe(
     Component.provide([
-      ...authProviderLayers.filter((layer) => layer !== GetAuthSession.live),
+      Layer.mergeAll(
+        Layer.empty,
+        ...authProviderLayers.filter((layer) => layer !== GetAuthSession.live),
+      ),
       GetAuthSession.toLayer(({ baseUrl }) =>
         Effect.succeed(
           Redacted.make(
-            previewSession(
-              baseUrl === "https://fr.member-preview.invalid" ? "fr" : "en",
-            ),
+            previewSession(baseUrl === "https://fr.member-preview.invalid" ? "fr" : "en"),
           ),
         ),
       ),
@@ -72,11 +72,8 @@ export const Preview = Html.component({
         Effect.succeed(MemberRequiredMessage.AcceptCompleted({ scope })),
       ),
       RefreshMemberAccess.live,
-      SwitchMemberAccount.toLayer(() =>
-        Effect.succeed(MemberRequiredMessage.SwitchFailed()),
-      ),
+      SwitchMemberAccount.toLayer(() => Effect.succeed(MemberRequiredMessage.SwitchFailed())),
     ]),
   );
 
-export const mountPreview = (props: typeof Props.Type) =>
-  makeHtmlPreviewMount(Preview, props);
+export const mountPreview = (props: typeof Props.Type) => makeHtmlPreviewMount(Preview, props);

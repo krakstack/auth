@@ -302,7 +302,7 @@ export const AdminUsersTable = Html.component({
   message: AdminUsersTableEvents,
   events: AdminUsersTableEvents,
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     locale: krakstackLocaleRead,
   },
   restore: false,

@@ -1,6 +1,6 @@
 import type { AuthApiKey as ApiKey } from "../auth/schema.js";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "../react-ui/badge.js";
 import { apiKeyUsagePercent, formatApiKeyWindow } from "./api-key.js";
 export { apiKeyUsagePercent } from "./api-key.js";
 

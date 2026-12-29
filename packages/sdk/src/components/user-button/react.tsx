@@ -16,13 +16,13 @@ import {
 } from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Badge } from "../../react-ui/badge.js";
+import { Button } from "../../react-ui/button.js";
+import { Dialog } from "../../react-ui/dialog.js";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "../../react-ui/dropdown-menu.js";
 
 import { notifyAuthChange } from "../auth-provider/events.js";
 import { useAuth, useSession } from "../auth-provider/react.js";

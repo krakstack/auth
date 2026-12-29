@@ -2,7 +2,7 @@ import { makeHtmlPreviewMount } from "../html-preview.fixture.js";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider/html";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
-import { registerAuthPreview } from "../auth-preview.fixture.js";
+import { registerAuthPreview } from "../auth-data.fixture.js";
 import { KrakstackAuthProvider, provideAuth } from "../auth-provider/html.js";
 import { UserSecuritySettings } from "../user-security-settings/html.js";
 import { UserProfileForm } from "./html.js";

@@ -18,21 +18,20 @@ type: reference
 
 | Point d'entrée                   | Usage                                                                                         |
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `@krak-stack/auth/<feature>/react` | Fournisseur, formulaires d'authentification, contrôles de compte et d'organisation, et aides d'autorisation |
+| `@krak-stack/auth/<feature>/html` | Fournisseur, formulaires d'authentification, contrôles de compte et d'organisation, et aides d'autorisation |
+| `@krak-stack/auth/<feature>/react` | Versions React du fournisseur, des formulaires, des contrôles de compte et des aides d’autorisation |
 | `@krak-stack/auth/oauth/authorization` | Fonction de lecture de la requête d'autorisation OAuth |
 | `@krak-stack/auth/server`        | Proxy, `AuthMiddleware`, `AuthService`, `ActorRequired`, acteurs et politiques                |
 | `@krak-stack/auth/access`        | Catalogues d'accès typés et construction des politiques                                       |
 | `@krak-stack/registry/access` | Contexte de l’acteur et vérification des autorisations |
-| `@krak-stack/registry/access/table/react` | Tableau des autorisations du projet |
 | `@krak-stack/auth/api`           | Contrats Effect HttpApi combinés                                                              |
 | `@krak-stack/auth/auth`          | Contrat HttpApi d'authentification navigateur et schémas associés                             |
 | `@krak-stack/auth/schema`        | Schémas partagés des utilisateurs, organisations, sessions, projets et clés API               |
-| `@krak-stack/auth/query`         | Aides de requête pour les clients Effect Atom                                                 |
 | `@krak-stack/auth/admin`         | Contrat de l'API administrative                                                               |
 | `@krak-stack/auth/extra`         | Contrat de l'API navigateur supplémentaire                                                    |
 | `@krak-stack/auth/tailwind.css`  | Détection Tailwind des classes des composants                                                 |
 
-Utilisez `@krak-stack/auth/auth` pour construire un client Effect `HttpApiClient` ou `AtomHttpApi` destiné aux points d'accès d'authentification du navigateur. Consultez [Composants React et CSS](/docs/components) pour les imports et la configuration des composants.
+Utilisez `@krak-stack/auth/auth` pour construire un client Effect `HttpApiClient` ou `AtomHttpApi` destiné aux points d'accès d'authentification du navigateur. Consultez [Composants Effect UI et CSS](/docs/components) pour les imports et la configuration des composants.
 
 ## Configuration serveur
 
@@ -52,6 +51,6 @@ Utilisez le [middleware API](/docs/middleware) pour transférer la session de la
 
 ## État de la distribution des composants
 
-Le paquet React utilise les dépendances homologues déclarées et les primitives UI Krakstack/shadcn de `@krak-stack/registry`. Suivez [Composants React et CSS](/docs/components). Les sous-chemins serveur possèdent une frontière plus petite et explicite.
+Consultez [Composants Effect UI et CSS](/docs/components) pour les dépendances et la configuration.
 
 La référence des opérations HTTP est disponible dans la [référence API](/docs/api-reference).

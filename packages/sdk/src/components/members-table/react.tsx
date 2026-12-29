@@ -1,4 +1,4 @@
-import type { DataTableColDef } from "@krak-stack/registry/data-table";
+import type { DataTableColDef } from "@krak-stack/registry/data-table/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import type { ReactNode } from "react";
 import { DataTable } from "../appearance.js";

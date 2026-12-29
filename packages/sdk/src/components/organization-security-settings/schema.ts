@@ -8,8 +8,7 @@ export const OrganizationSecuritySettingsPropsSchema = Schema.Struct({
   locale: Schema.optional(Schema.String),
   messages: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 }).annotate({ identifier: "OrganizationSecuritySettingsProps" });
-export type OrganizationSecuritySettingsProps =
-  typeof OrganizationSecuritySettingsPropsSchema.Type;
+export type OrganizationSecuritySettingsProps = typeof OrganizationSecuritySettingsPropsSchema.Type;
 
 export const ScopedSsoSettingsPropsSchema = Schema.Struct({
   ...OrganizationSecuritySettingsPropsSchema.fields,
@@ -35,13 +34,12 @@ export const SsoOperation = UiSchema.TaggedEnum({
   Remove: {},
 }).annotate({ identifier: "OrganizationSsoOperation" });
 
-export const SsoSection = Schema.Literals([
-  "connection",
-  "callback",
-  "verification",
-]).annotate({ identifier: "OrganizationSsoSection" });
+export const SsoSection = Schema.Literals(["connection", "callback", "verification"]).annotate({
+  identifier: "OrganizationSsoSection",
+});
 
 export const Message = UiSchema.TaggedEnum({
+  Edited: {},
   Loaded: { connection: Schema.NullOr(OrganizationSsoConnection) },
   LoadFailed: {},
   Requested: { operation: SsoOperation },
@@ -55,12 +53,12 @@ export const Message = UiSchema.TaggedEnum({
 export const Model = Schema.Struct({
   connection: Schema.optional(Schema.NullOr(OrganizationSsoConnection)),
   loadFailed: Schema.Boolean,
-  pending: Schema.optional(
-    Schema.Literals(["Save", "Verify", "Enable", "Remove"]),
-  ),
+  pending: Schema.optional(Schema.Literals(["Save", "Verify", "Enable", "Remove"])),
   optimisticEnabled: Schema.optional(Schema.Boolean),
   failed: Schema.Boolean,
   confirmingRemoval: Schema.Boolean,
   sections: Schema.Record(SsoSection, Schema.optionalKey(Schema.Boolean)),
   version: Schema.Finite,
+  edited: Schema.optional(Schema.Boolean),
+  restoreRemoveFocus: Schema.optional(Schema.Boolean),
 }).annotate({ identifier: "OrganizationSecuritySettingsModel" });

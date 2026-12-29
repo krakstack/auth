@@ -89,7 +89,7 @@ test("saves a member's role changes together and shows rejected saves in the edi
   await page.goto("/e2e/fixtures/sso-settings.html");
   await page.getByRole("button", { name: /Role Test/ }).click();
   await page.getByRole("menuitem", { name: "Members", exact: true }).click();
-  const members = page.getByRole("dialog", { name: "Members", exact: true });
+  const members = page.getByRole("dialog", { name: "Organization members", exact: true });
   const row = members.getByRole("row").filter({ hasText: user.email });
   const rolesCell = row.getByRole("cell").filter({ hasText: /Admin|Support/ });
   const editor = page.getByRole("dialog", { name: "Edit roles" });
@@ -97,11 +97,11 @@ test("saves a member's role changes together and shows rejected saves in the edi
   const rolePicker = editor.getByRole("combobox", { name: "Role" });
   const toggleRole = async (name: string) => {
     const option = page.getByRole("option", { name, exact: true });
-    if (!(await option.isVisible())) await rolePicker.click();
+    if ((await rolePicker.getAttribute("aria-expanded")) !== "true") await rolePicker.click();
     await option.click();
   };
   const openEditor = async () => {
-    await row.getByRole("button", { name: "Actions", exact: true }).click();
+    await row.getByRole("button", { name: `Actions: ${user.name}`, exact: true }).click();
     await page.getByRole("menuitem", { name: "Edit roles" }).click();
   };
 
@@ -130,7 +130,7 @@ test("saves a member's role changes together and shows rejected saves in the edi
     },
   ]);
   await editor.getByRole("button", { name: "Back" }).click();
-  await expect(rolesCell).toHaveText("Admin, Support");
+  await expect(rolesCell.getByText("Admin, Support", { exact: true })).toBeVisible();
   expect(updates).toHaveLength(1);
 
   rejectSave = false;
@@ -140,12 +140,11 @@ test("saves a member's role changes together and shows rejected saves in the edi
   await page.keyboard.press("Escape");
   await save.click();
   await expect(editor).toBeHidden();
-  await expect(rolesCell).toHaveText("Support");
+  await expect(rolesCell.getByText("Support", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(rolesCell).not.toContainText("Admin");
   expect(updates).toHaveLength(2);
   expect(updates[1]?.role).toEqual(["support"]);
-  await row.getByRole("button", { name: "Actions", exact: true }).click();
-  await expect(
-    page.getByRole("menuitem", { name: "Leave organization" }),
-  ).toBeVisible();
+  await row.getByRole("button", { name: `Actions: ${user.name}`, exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Leave organization" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Edit roles" })).toHaveCount(0);
 });

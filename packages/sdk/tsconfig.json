@@ -3,6 +3,7 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "exclude": [],
   "compilerOptions": {
+    "jsx": "react-jsx",
     "rootDir": "../..",
     "outDir": "dist",
     "declaration": false,
@@ -13,7 +14,9 @@
     "allowImportingTsExtensions": false,
     "paths": {
       "@/*": ["../../src/*"],
-      "@krak-stack/auth/schema": ["./src/schema.ts"]
+      "@krak-stack/auth/schema": ["./src/schema.ts"],
+      "@krak-stack/auth/*/react": ["./src/components/*/react"],
+      "@krak-stack/auth/*/html": ["./src/components/*/html"]
     },
     "types": ["node", "vite/client"],
     "lib": ["ES2024", "DOM", "DOM.Iterable"]

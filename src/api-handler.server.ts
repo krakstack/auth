@@ -1,9 +1,6 @@
 import { Effect, FileSystem, Layer, Path, Redacted, Schema, Stream } from "effect";
-import {
-  context as openTelemetryContext,
-  propagation,
-} from "@opentelemetry/api";
-import { CredentialsFromEnv } from "@distilled.cloud/cloudflare";
+import { context as openTelemetryContext, propagation } from "@opentelemetry/api";
+import { CloudflareLive } from "@/services/domains/cloudflare";
 import * as S3 from "@distilled.cloud/s3";
 import {
   AuthService,
@@ -11,11 +8,7 @@ import {
   authProxyKeyHeader,
   type AuthSession,
 } from "@krak-stack/auth/server";
-import {
-  healthHandler,
-  HealthService,
-} from "@krak-stack/registry/service-health";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { healthHandler, HealthService } from "@krak-stack/registry/service-health";
 import {
   Etag,
   Headers,
@@ -25,12 +18,9 @@ import {
   HttpServerResponse,
 } from "effect/http";
 import { HttpApiBuilder, HttpApiError, OpenApi } from "effect/http-api";
-import {
-  Session as InternalSession,
-  User as InternalUser,
-} from "@krak-stack/auth/schema";
+import { Session as InternalSession, User as InternalUser } from "@krak-stack/auth/schema";
 
-import { AdminApi, FrontendApi } from "@/api";
+import { AdminApi, FrontendApi, DocsApi } from "@/api";
 import { LocaleMiddlewareLive } from "@/lib/localization";
 import { AuthDocsApi } from "@/api.docs";
 import { Docs } from "@krak-stack/registry/docs";
@@ -67,27 +57,17 @@ import { AccountDeletions } from "@/services/account-deletion";
 import { accountDeletionEventsLayer } from "@/services/account-deletion/subscriber";
 import { accountDeletionRuntime } from "@/services/account-deletion/runtime.server";
 import { projectWebhooksHandler } from "@/services/webhooks/api.builder";
-import {
-  adminProjectsApiHandler,
-  publicProjectsApiHandler,
-} from "@/services/projects/api.builder";
+import { adminProjectsApiHandler, publicProjectsApiHandler } from "@/services/projects/api.builder";
 import { s3Bucket, s3Layer } from "@/services/s3/config";
 
 const fileSystemLayer = FileSystem.layerNoop({});
-const httpPlatformLayer = HttpPlatform.layer.pipe(
-  Layer.provide(fileSystemLayer),
-);
+const httpPlatformLayer = HttpPlatform.layer.pipe(Layer.provide(fileSystemLayer));
 
 const platformLayer = Layer.mergeAll(
   Path.layer,
   fileSystemLayer,
   Etag.layerWeak,
   httpPlatformLayer,
-);
-
-const CloudflareLive = Layer.mergeAll(
-  FetchHttpClient.layer,
-  CredentialsFromEnv,
 );
 
 const organizationImpersonationAllowedAuthPaths = [
@@ -139,16 +119,10 @@ const localAuthServiceLayer = Layer.effect(
     return {
       ...authService,
       getSession: () =>
-        getLocalAuthSession.pipe(
-          Effect.provideService(BetterAuthRequest, betterAuth),
-        ),
+        getLocalAuthSession.pipe(Effect.provideService(BetterAuthRequest, betterAuth)),
     };
   }),
-).pipe(
-  Layer.provide(
-    AuthService.layer({ apiKey: Redacted.make("local-session-lookup") }),
-  ),
-);
+).pipe(Layer.provide(AuthService.layer({ apiKey: Redacted.make("local-session-lookup") })));
 const runAuthHandler = Effect.gen(function* () {
   const authRequest = yield* BetterAuthRequest;
   const parentContext = propagation.extract(
@@ -157,9 +131,11 @@ const runAuthHandler = Effect.gen(function* () {
   );
   return yield* Effect.tryPromise({
     try: () =>
-      openTelemetryContext.with(parentContext, async () =>
-        (await handleProjectOAuth(authRequest.request, authRequest.auth)) ??
-        authRequest.handler(authRequest.request),
+      openTelemetryContext.with(
+        parentContext,
+        async () =>
+          (await handleProjectOAuth(authRequest.request, authRequest.auth)) ??
+          authRequest.handler(authRequest.request),
       ),
     catch: () => new HttpApiError.InternalServerError({}),
   });
@@ -168,10 +144,9 @@ const runAuthHandler = Effect.gen(function* () {
 const authHandlerEffect = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const pathname = new URL(request.url, "http://localhost").pathname;
-  const allowsOrganizationImpersonation =
-    organizationImpersonationAllowedAuthPaths.some(
-      (route) => route.method === request.method && route.path === pathname,
-    );
+  const allowsOrganizationImpersonation = organizationImpersonationAllowedAuthPaths.some(
+    (route) => route.method === request.method && route.path === pathname,
+  );
 
   // Authenticate the proxy once. The guard and the handler use the same
   // restored request, so they don't both consume quota and lock the key row.
@@ -189,17 +164,12 @@ const authHandlerEffect = Effect.gen(function* () {
   }).pipe(Effect.provide(BetterAuthRequest.make(request)));
 }).pipe(
   Effect.catchTag("Unauthorized", () =>
-    Effect.succeed(
-      HttpServerResponse.jsonUnsafe({ error: "Unauthorized" }, { status: 401 }),
-    ),
+    Effect.succeed(HttpServerResponse.jsonUnsafe({ error: "Unauthorized" }, { status: 401 })),
   ),
   Effect.catch((error) =>
     Effect.sync(() => {
       console.error("[HTTP] auth handler failed:", error);
-      return HttpServerResponse.jsonUnsafe(
-        { error: "Internal server error" },
-        { status: 500 },
-      );
+      return HttpServerResponse.jsonUnsafe({ error: "Internal server error" }, { status: 500 });
     }),
   ),
 );
@@ -216,9 +186,7 @@ const logoAssetHandlerEffect = Effect.gen(function* () {
   const serverRequest = yield* HttpServerRequest.HttpServerRequest;
   const request = yield* HttpServerRequest.toWeb(serverRequest);
   const pathname = new URL(request.url).pathname;
-  const prefix = pathname.startsWith("/api/auth/assets/")
-    ? "/api/auth/assets/"
-    : "/api/assets/";
+  const prefix = pathname.startsWith("/api/auth/assets/") ? "/api/auth/assets/" : "/api/assets/";
   const path = decodeURIComponent(pathname.slice(prefix.length));
 
   if (!path.startsWith("logos/") || path.includes("..")) {
@@ -236,16 +204,8 @@ const logoAssetHandlerEffect = Effect.gen(function* () {
   });
 });
 
-const authRoutesLayer = HttpRouter.add(
-  "*",
-  "/api/auth/*",
-  authHandlerEffect,
-);
-const logoAssetRoutesLayer = HttpRouter.add(
-  "GET",
-  "/api/assets/*",
-  logoAssetHandlerEffect,
-);
+const authRoutesLayer = HttpRouter.add("*", "/api/auth/*", authHandlerEffect);
+const logoAssetRoutesLayer = HttpRouter.add("GET", "/api/assets/*", logoAssetHandlerEffect);
 const authLogoAssetRoutesLayer = HttpRouter.add(
   "GET",
   "/api/auth/assets/*",
@@ -302,11 +262,7 @@ const authDocsOpenApiLayer = HttpRouter.add(
   Effect.succeed(HttpServerResponse.jsonUnsafe(OpenApi.fromApi(AuthDocsApi))),
 );
 
-const frontendHealthHandler = HttpApiBuilder.group(
-  FrontendApi,
-  "health",
-  healthHandler,
-);
+const frontendHealthHandler = HttpApiBuilder.group(FrontendApi, "health", healthHandler);
 
 const healthServiceLayer = HealthService.layerWith({
   checks: {
@@ -338,17 +294,16 @@ const apiLayer = Layer.mergeAll(
     Layer.provide(publicOAuthClientsApiHandler),
     Layer.provide(publicProjectsApiHandler),
     Layer.provide(frontendHealthHandler),
-    Layer.provide(HttpApiBuilder.group(FrontendApi, "docs", Docs.apiHandlers).pipe(
-      Layer.provide(docsServiceLayer),
-    )),
     Layer.provide(LocaleMiddlewareLive),
+  ),
+  HttpApiBuilder.layer(DocsApi).pipe(
+    Layer.provide(
+      HttpApiBuilder.group(DocsApi, "docs", Docs.apiHandlers).pipe(Layer.provide(docsServiceLayer)),
+    ),
   ),
   HttpApiBuilder.layer(BackendAuthApi, {
     openapiPath: "/api/backend-openapi.json",
-  }).pipe(
-    Layer.provide(backendAuthApiHandler),
-    Layer.provide(serviceApiKeyMiddlewareLayer),
-  ),
+  }).pipe(Layer.provide(backendAuthApiHandler), Layer.provide(serviceApiKeyMiddlewareLayer)),
   docsLayer,
   authDocsOpenApiLayer,
   logoAssetRoutesLayer,
@@ -400,12 +355,9 @@ const apiWebHandler = HttpRouter.toWebHandler<
   never
 >(apiApplicationLayer, { memoMap: accountDeletionRuntime.memoMap });
 
-export const apiHandler = corsMiddleware((request) =>
-  apiWebHandler.handler(request),
-);
+export const apiHandler = corsMiddleware((request) => apiWebHandler.handler(request));
 
-export const initializeApi = () =>
-  accountDeletionRuntime.runPromise(Effect.void);
+export const initializeApi = () => accountDeletionRuntime.runPromise(Effect.void);
 export const disposeApi = async () => {
   await apiWebHandler.dispose();
   await accountDeletionRuntime.dispose();

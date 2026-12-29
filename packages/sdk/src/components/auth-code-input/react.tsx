@@ -1,12 +1,12 @@
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Fragment, useId, type ComponentProps } from "react";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "../../react-ui/field.js";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSeparator,
   InputOTPSlot,
-} from "@/components/ui/input-otp";
+} from "../../react-ui/input-otp.js";
 import { authCodeLength, type AuthCodeInputProps } from "./schema.js";
 
 export type { AuthCodeInputProps } from "./schema.js";

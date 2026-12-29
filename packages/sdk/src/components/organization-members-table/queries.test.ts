@@ -15,39 +15,47 @@ it.effect("refreshes the mounted member and invitation queries after an auth cha
     const refreshedInvitations = yield* Deferred.make<number>();
     let memberReads = 0;
     let invitationReads = 0;
-    registerAuthFixtureTransport(baseUrl, Object.assign(
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        const path = new URL(new Request(input, init).url).pathname;
-        if (path.endsWith("/list-members")) {
-          memberReads++;
-          return Response.json({ members: [], total: memberReads });
-        }
-        if (path.endsWith("/list-invitations")) {
-          invitationReads++;
-          return Response.json(Array.from({ length: invitationReads }, (_, index) => ({
-            id: `invite-${index}`,
-            email: "member@example.invalid",
-            role: "member",
-            inviterId: "test-user",
-            organizationId: "test-organization",
-            status: "pending",
-            expiresAt: "2040-01-01T00:00:00.000Z",
-          })));
-        }
-        return new Response(null, { status: 404 });
-      },
-      { preconnect: () => {} },
-    ));
+    registerAuthFixtureTransport(
+      baseUrl,
+      Object.assign(
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          const path = new URL(new Request(input, init).url).pathname;
+          if (path.endsWith("/list-members")) {
+            memberReads++;
+            return Response.json({ members: [], total: memberReads });
+          }
+          if (path.endsWith("/list-invitations")) {
+            invitationReads++;
+            return Response.json(
+              Array.from({ length: invitationReads }, (_, index) => ({
+                id: `invite-${index}`,
+                email: "member@example.invalid",
+                role: "member",
+                inviterId: "test-user",
+                organizationId: "test-organization",
+                status: "pending",
+                expiresAt: "2040-01-01T00:00:00.000Z",
+              })),
+            );
+          }
+          return new Response(null, { status: 404 });
+        },
+        { preconnect: () => {} },
+      ),
+    );
     yield* watchOrganizationMembers({ baseUrl, organizationId: "test-organization" }, events, {
       members: (result) => {
         if (!AsyncResult.isSuccess(result) || result.waiting) return;
         const count = result.value.total;
-        Effect.runSync(Deferred.succeed(count === 1 ? members : refreshedMembers, count));
+        Deferred.doneUnsafe(count === 1 ? members : refreshedMembers, Effect.succeed(count));
       },
       invitations: (result) => {
         if (!AsyncResult.isSuccess(result) || result.waiting) return;
         const count = result.value.length;
-        Effect.runSync(Deferred.succeed(count === 1 ? invitations : refreshedInvitations, count));
+        Deferred.doneUnsafe(
+          count === 1 ? invitations : refreshedInvitations,
+          Effect.succeed(count),
+        );
       },
     }).pipe(Effect.forkScoped);
 

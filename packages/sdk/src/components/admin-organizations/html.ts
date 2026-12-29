@@ -413,7 +413,7 @@ export const AdminOrganizationsTable = Html.component({
   message: AdminOrganizationsEvent,
   events: AdminOrganizationsEvent,
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     locale: krakstackLocaleRead,
   },
   restore: false,

@@ -1,5 +1,6 @@
+import { Layer } from "effect";
 import { expect, it } from "@effect/vitest";
-import { Deferred, Effect, Fiber, Redacted, Schema } from "effect";
+import { Effect, Fiber, Redacted, Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -32,9 +33,7 @@ const Page = Html.component({
       },
       view: () =>
         h.div.children(
-          h.button
-            .on("click", Message.ChangeOrganization())
-            .children("Change organization"),
+          h.button.on("click", Message.ChangeOrganization()).children("Change organization"),
           MemberRequired(h, {
             props: { organizationId },
             slots: { content: h.p.children(protectedContent) },
@@ -46,16 +45,17 @@ const Page = Html.component({
 const pageWithSession = (signedIn: boolean) =>
   Page.pipe(
     Component.provide([
-      ...authProviderLayers.filter((layer) => layer !== GetAuthSession.live),
+      Layer.mergeAll(
+        Layer.empty,
+        ...authProviderLayers.filter((layer) => layer !== GetAuthSession.live),
+      ),
       GetAuthSession.toLayer(() =>
         Effect.succeed(Redacted.make(signedIn ? previewSession("en") : null)),
       ),
     ]),
   );
 
-const encodeBody = Schema.decodeUnknownSync(
-  Schema.Struct({ organizationId: Schema.String }),
-);
+const encodeBody = Schema.decodeUnknownSync(Schema.Struct({ organizationId: Schema.String }));
 const date = "2026-01-01T00:00:00.000Z";
 const organization = (id: string) => ({
   id,
@@ -68,66 +68,58 @@ const denied = HtmlLocator.role("heading", {
   name: "Organization access required",
 });
 
-it.effect(
-  "does not consult membership or render protected content when signed out",
-  () =>
-    Effect.gen(function* () {
-      const baseUrl = "https://signed-out.member-test.invalid";
-      let membershipRequests = 0;
-      registerAuthFixtureTransport(
-        baseUrl,
-        Object.assign(
-          async () => {
-            membershipRequests++;
-            return Response.json(organization("org-a"));
-          },
-          { preconnect: () => {} },
-        ),
-      );
-      const { html, failures } = yield* HtmlServer.renderToHtml(
-        pageWithSession(false),
-        { baseUrl },
-      );
-      expect(failures).toEqual([]);
-      expect(membershipRequests).toBe(0);
-      expect(html).not.toContain(protectedContent);
-    }),
+it.effect("does not consult membership or render protected content when signed out", () =>
+  Effect.gen(function* () {
+    const baseUrl = "https://signed-out.member-test.invalid";
+    let membershipRequests = 0;
+    registerAuthFixtureTransport(
+      baseUrl,
+      Object.assign(
+        async () => {
+          membershipRequests++;
+          return Response.json(organization("org-a"));
+        },
+        { preconnect: () => {} },
+      ),
+    );
+    const { html, failures } = yield* HtmlServer.renderToHtml(pageWithSession(false), { baseUrl });
+    expect(failures).toEqual([]);
+    expect(membershipRequests).toBe(0);
+    expect(html).not.toContain(protectedContent);
+  }),
 );
 
-it.effect(
-  "drops the previous grant while another organization's check is pending or fails",
-  () =>
-    Effect.gen(function* () {
-      const baseUrl = "https://changed-org.member-test.invalid";
-      const started = yield* Deferred.make<void>();
-      const finish = yield* Deferred.make<void>();
-      registerAuthFixtureTransport(
-        baseUrl,
-        Object.assign(
-          async (input: RequestInfo | URL, init?: RequestInit) => {
-            const request = new Request(input, init);
-            const { organizationId } = encodeBody(await request.json());
-            if (organizationId === "org-a")
-              return Response.json(organization("org-a"));
-            await Effect.runPromise(Deferred.succeed(started, undefined));
-            await Effect.runPromise(Deferred.await(finish));
-            return Response.json({ message: "Unavailable" }, { status: 500 });
-          },
-          { preconnect: () => {} },
-        ),
-      );
-      const play = yield* HtmlPlay.make(pageWithSession(true), { baseUrl });
-      yield* play.expect(found).toExist();
-      const click = yield* play
-        .click(HtmlLocator.role("button", { name: "Change organization" }))
-        .pipe(Effect.forkChild);
-      yield* Deferred.await(started);
-      yield* play.expect(found).toBeAbsent();
-      yield* Deferred.succeed(finish, undefined);
-      yield* Fiber.join(click);
-      yield* play.expect(found).toBeAbsent();
-      yield* play.expect(denied).toExist();
-    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+it.effect("drops the previous grant while another organization's check is pending or fails", () =>
+  Effect.gen(function* () {
+    const baseUrl = "https://changed-org.member-test.invalid";
+    const started = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    registerAuthFixtureTransport(
+      baseUrl,
+      Object.assign(
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          const request = new Request(input, init);
+          const { organizationId } = encodeBody(await request.json());
+          if (organizationId === "org-a") return Response.json(organization("org-a"));
+          started.resolve();
+          await finish.promise;
+          return Response.json({ message: "Unavailable" }, { status: 500 });
+        },
+        { preconnect: () => {} },
+      ),
+    );
+    const play = yield* HtmlPlay.make(pageWithSession(true), { baseUrl });
+    yield* play.expect(found).toExist();
+    const click = yield* play
+      .click(HtmlLocator.role("button", { name: "Change organization" }))
+      .pipe(Effect.forkChild);
+    yield* Effect.promise(() => started.promise);
+    yield* play.expect(found).toBeAbsent();
+    finish.resolve();
+    yield* Fiber.join(click);
+    yield* play.expect(found).toBeAbsent();
+    yield* play.expect(denied).toExist();
+  }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 );
 
 it.effect(
@@ -166,15 +158,11 @@ it.effect(
                   invite,
                 ]);
               case "/api/auth/organization/accept-invitation":
-                if (!succeeds)
-                  return Response.json(
-                    { message: "Try again" },
-                    { status: 400 },
-                  );
+                if (!succeeds) return Response.json({ message: "Try again" }, { status: 400 });
                 accepted.push(
-                  Schema.decodeUnknownSync(
-                    Schema.Struct({ invitationId: Schema.String }),
-                  )(await request.json()).invitationId,
+                  Schema.decodeUnknownSync(Schema.Struct({ invitationId: Schema.String }))(
+                    await request.json(),
+                  ).invitationId,
                 );
                 return Response.json({
                   invitation: { ...invite, status: "accepted" },

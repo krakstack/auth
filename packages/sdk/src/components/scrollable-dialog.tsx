@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 import { DialogContent, useAuthUIStyles } from "./appearance.js";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "../react-ui/separator.js";
 import { cn } from "./utils.js";
 
 type ScrollableDialogSize = "2xl" | "3xl" | "4xl" | "6xl";

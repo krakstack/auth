@@ -27,7 +27,7 @@ export const invitationScope = (
   props: OrganizationInvitationsTableProps,
   provider?: {
     baseUrl?: string | undefined;
-    session: typeof GetSessionResponse.Type;
+    session: GetSessionResponse;
     organization: FullAuthOrganization | null;
   },
 ) => {

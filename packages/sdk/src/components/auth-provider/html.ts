@@ -52,7 +52,7 @@ export const KrakstackAuthRequired = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   slots: ["content", "fallback"],
-  reads: { auth: { owner: AuthProviderState, optional: true } },
+  reads: { auth: { provider: AuthProviderState, optional: true } },
   restore: false,
 }).make({
   init: () => null,

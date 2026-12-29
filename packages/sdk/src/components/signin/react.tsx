@@ -9,16 +9,16 @@ import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Building2, KeyRound, Mail } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "../../react-ui/button.js";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+} from "../../react-ui/card.js";
+import { Field, FieldLabel } from "../../react-ui/field.js";
+import { Input } from "../../react-ui/input.js";
 import { AuthRedirectURLFromString } from "../../auth/schema.js";
 import { getOAuthAuthorizationQuery } from "../../oauth/authorization.js";
 import { AuthCodeInput } from "../auth-code-input/react.js";

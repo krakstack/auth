@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { CredentialsFromEnv } from "@distilled.cloud/cloudflare";
-import { FetchHttpClient } from "effect/http";
+import { CloudflareLive } from "./cloudflare";
 import { SqlClient } from "effect/sql";
 
 import { sqlTestLayer } from "@/services/database";
@@ -91,9 +90,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               Layer.provideMerge(testEventsLayer),
               Layer.provideMerge(Domains.testLayer),
               Layer.provideMerge(sqlTestLayer),
-              Layer.provideMerge(
-                Layer.mergeAll(FetchHttpClient.layer, CredentialsFromEnv),
-              ),
+              Layer.provideMerge(CloudflareLive),
             ),
           ),
         ),

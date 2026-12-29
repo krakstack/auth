@@ -3,15 +3,10 @@ import { FieldLabel, FieldRoot } from "@/components/effectcn/field";
 import { inputVariants } from "@/components/effectcn/input";
 import { CopyValue } from "@krak-stack/registry/copy-value/html";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
-import {
-  ChevronDown,
-  KeyRound,
-  Link,
-  ShieldCheck,
-} from "@krak-stack/registry/lucide-effect";
-import { Redacted, Schema } from "effect";
+import { ChevronDown, KeyRound, Link, ShieldCheck } from "@krak-stack/registry/lucide-effect";
+import { Effect, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, View } from "effect/ui";
+import { Component, Mount, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Collapsible, Field } from "effect/ui/kit";
 import {
@@ -40,13 +35,17 @@ import {
 export type { OrganizationSecuritySettingsProps } from "./schema.js";
 
 const authSession = (auth?: AuthProviderSharedState) =>
-  auth
-    ? AsyncResult.getOrElse(
-        AsyncResult.map(auth.session, Redacted.value),
-        () => null,
-      )
-    : null;
+  auth ? AsyncResult.getOrElse(AsyncResult.map(auth.session, Redacted.value), () => null) : null;
 
+const RestoreFocus = Mount.make(
+  "Sso/RestoreFocus",
+  { args: { restore: Schema.Boolean } },
+  (button: HTMLElement, { restore }) =>
+    Effect.sync(() => {
+      if (restore) button.focus();
+      return Component.noop;
+    }),
+);
 const Settings = Html.component(organizationSecuritySettingsOptions)
   .make({
     ...organizationSecuritySettingsBehaviours,
@@ -59,8 +58,7 @@ const Settings = Html.component(organizationSecuritySettingsOptions)
           : h.p.attr("role", "status").children(m.sso_loading());
       const busy = model.pending !== undefined;
       const enabled = model.optimisticEnabled ?? connection?.enabled ?? false;
-      const request = (operation: typeof SsoOperation.Type) =>
-        Message.Requested({ operation });
+      const request = (operation: typeof SsoOperation.Type) => Message.Requested({ operation });
       const action = (
         label: string,
         onPress: typeof Message.Type,
@@ -74,28 +72,20 @@ const Settings = Html.component(organizationSecuritySettingsOptions)
         }).children(label);
       const error =
         model.failed &&
-        h.p
-          .attr("role", "alert")
-          .class("text-destructive text-sm")
-          .children(m.sso_action_error());
+        h.p.attr("role", "alert").class("text-destructive text-sm").children(m.sso_action_error());
       if (model.confirmingRemoval)
         return h.section
+          .attr("aria-label", m.sso_remove_title())
           .class("grid gap-4")
           .children(
             h.h3.class("font-medium").children(m.sso_remove_title()),
-            h.p
-              .class("text-muted-foreground text-sm")
-              .children(m.sso_remove_warning()),
+            h.p.class("text-muted-foreground text-sm").children(m.sso_remove_warning()),
             error,
             h.div
               .class("flex flex-wrap justify-end gap-2")
               .children(
                 action(m.sso_cancel(), Message.ConfirmRemoval({ open: false })),
-                action(
-                  m.sso_remove_confirm(),
-                  request(SsoOperation.Remove()),
-                  "destructive",
-                ),
+                action(m.sso_remove_confirm(), request(SsoOperation.Remove()), "destructive"),
               ),
           );
       const field = (
@@ -112,12 +102,15 @@ const Settings = Html.component(organizationSecuritySettingsOptions)
             FieldRoot(h, parts).children(
               FieldLabel(h, parts).children(label),
               parts.control(
-                h.input.class(inputVariants()).attrs({
-                  name,
-                  value,
-                  type: secret ? "password" : "text",
-                  autocomplete: secret ? "new-password" : "off",
-                }),
+                h.input
+                  .class(inputVariants())
+                  .attrs({
+                    name,
+                    value,
+                    type: secret ? "password" : "text",
+                    autocomplete: secret ? "new-password" : "off",
+                  })
+                  .on("input", Message.Edited()),
               ),
             ),
         });
@@ -145,12 +138,9 @@ const Settings = Html.component(organizationSecuritySettingsOptions)
             .class(card.icon)
             .attr("aria-hidden", "true")
             .children(icon(h, { size: 20 })),
-          h.span
-            .class(card.text)
-            .children(h.span.class(card.title).children(title), description),
+          h.span.class(card.text).children(h.span.class(card.title).children(title), description),
         ];
-        if (!collapsible)
-          return h.div.class(card.root, card.header).children(header);
+        if (!collapsible) return h.div.class(card.root, card.header).children(header);
         return Collapsible(h, {
           key,
           props: { open: ssoSectionOpen(model, key), keepMounted: true },
@@ -159,30 +149,24 @@ const Settings = Html.component(organizationSecuritySettingsOptions)
               ? Message.SectionToggled({ section: key, open: event.open })
               : undefined,
           view: (parts) =>
-            parts
-              .root(h.div.class(card.root).attr("data-slot", "collapsible"))
-              .children(
-                parts
-                  .trigger(
-                    h.button
-                      .class("group", card.header, card.trigger)
-                      .attr("data-slot", "collapsible-trigger"),
-                  )
-                  .children(
-                    header,
-                    h.span
-                      .class(card.chevron)
-                      .attr("aria-hidden", "true")
-                      .children(ChevronDown(h, { size: 16 })),
-                  ),
-                parts
-                  .panel(
-                    h.div
-                      .class(card.panel)
-                      .attr("data-slot", "collapsible-content"),
-                  )
-                  ?.children(content),
-              ),
+            parts.root(h.div.class(card.root).attr("data-slot", "collapsible")).children(
+              parts
+                .trigger(
+                  h.button
+                    .class("group", card.header, card.trigger)
+                    .attr("data-slot", "collapsible-trigger"),
+                )
+                .children(
+                  header,
+                  h.span
+                    .class(card.chevron)
+                    .attr("aria-hidden", "true")
+                    .children(ChevronDown(h, { size: 16 })),
+                ),
+              parts
+                .panel(h.div.class(card.panel).attr("data-slot", "collapsible-content"))
+                ?.children(content),
+            ),
         });
       };
       return h.section.class("flex min-w-0 flex-col gap-4").children(
@@ -192,62 +176,37 @@ const Settings = Html.component(organizationSecuritySettingsOptions)
             h.div
               .class("flex flex-wrap items-center justify-between gap-2")
               .children(
-                h.h2
-                  .class("text-sm leading-none font-medium")
-                  .children(m.sso_settings_title()),
+                h.h2.class("text-sm leading-none font-medium").children(m.sso_settings_title()),
                 connection &&
-                  badge(
-                    enabled ? m.sso_status_enabled() : m.sso_status_disabled(),
-                    enabled,
-                  ).attr("role", "status"),
+                  badge(enabled ? m.sso_status_enabled() : m.sso_status_disabled(), enabled).attr(
+                    "role",
+                    "status",
+                  ),
               ),
-            h.p
-              .class("text-muted-foreground text-sm")
-              .children(m.sso_settings_description()),
+            h.p.class("text-muted-foreground text-sm").children(m.sso_settings_description()),
           ),
         h.div.class("flex flex-col gap-3").children(
           section(
             "connection",
             m.sso_connection_details(),
             KeyRound,
-            connection &&
-              h.span
-                .class(card.description, "break-all")
-                .children(connection.domain),
+            connection && h.span.class(card.description, "break-all").children(connection.domain),
             h.form
-              .key(
-                `connection:${connection?.providerId ?? "new"}:${model.version}`,
-              )
+              .key(`connection:${connection?.providerId ?? "new"}:${model.version}`)
               .class("flex flex-col gap-4")
               .attr("novalidate", "")
               .on("submit", ({ fields }) => ssoSubmission(fields, connection))
               .children(
-                field(
-                  "issuer",
-                  m.sso_issuer(),
-                  connection?.issuer ?? "",
-                  Boolean(connection),
-                ),
-                field(
-                  "domain",
-                  m.sso_domain(),
-                  connection?.domain ?? "",
-                  Boolean(connection),
-                ),
-                field(
-                  "clientId",
-                  m.sso_client_id(),
-                  connection?.clientId ?? "",
-                ),
+                field("issuer", m.sso_issuer(), connection?.issuer ?? "", Boolean(connection)),
+                field("domain", m.sso_domain(), connection?.domain ?? "", Boolean(connection)),
+                field("clientId", m.sso_client_id(), connection?.clientId ?? ""),
                 field("clientSecret", m.sso_client_secret(), "", false, true),
                 h.p
                   .class("text-muted-foreground text-sm")
-                  .children(
-                    connection ? m.sso_update_help() : m.sso_save_help(),
-                  ),
+                  .children(connection ? m.sso_update_help() : m.sso_save_help()),
                 Button(h, {
                   class: "self-start",
-                  props: { type: "submit", disabled: busy },
+                  props: { type: "submit", disabled: busy || !model.edited },
                   loading: model.pending === "Save",
                 }).children(m.sso_save()),
               ),
@@ -266,36 +225,20 @@ const Settings = Html.component(organizationSecuritySettingsOptions)
               m.sso_domain_verification(),
               ShieldCheck,
               badge(
-                connection.domainVerified
-                  ? m.sso_verified()
-                  : m.sso_unverified(),
+                connection.domainVerified ? m.sso_verified() : m.sso_unverified(),
                 connection.domainVerified,
               ).class("mt-1"),
               !connection.domainVerified && connection.verificationToken
                 ? h.div
                     .class("grid gap-2")
                     .children(
-                      h.p
-                        .class("text-muted-foreground text-sm")
-                        .children(m.sso_dns_help()),
-                      copy(
-                        "dns-name",
-                        m.sso_dns_name(),
-                        connection.verificationName,
-                      ),
-                      copy(
-                        "dns-value",
-                        m.sso_dns_value(),
-                        connection.verificationToken,
-                      ),
+                      h.p.class("text-muted-foreground text-sm").children(m.sso_dns_help()),
+                      copy("dns-name", m.sso_dns_name(), connection.verificationName),
+                      copy("dns-value", m.sso_dns_value(), connection.verificationToken),
                       h.div
                         .class("mt-1")
                         .children(
-                          action(
-                            m.sso_verify(),
-                            request(SsoOperation.Verify()),
-                            "default",
-                          ),
+                          action(m.sso_verify(), request(SsoOperation.Verify()), "default"),
                         ),
                     )
                 : undefined,
@@ -312,10 +255,8 @@ const Settings = Html.component(organizationSecuritySettingsOptions)
                 enabled ? "outline" : "default",
                 busy || !connection.domainVerified,
               ),
-              action(
-                m.sso_remove(),
-                Message.ConfirmRemoval({ open: true }),
-                "destructive",
+              action(m.sso_remove(), Message.ConfirmRemoval({ open: true }), "destructive").onMount(
+                RestoreFocus({ restore: model.restoreRemoveFocus ?? false }),
               ),
             ),
         error,
@@ -330,7 +271,7 @@ export const OrganizationSecuritySettings = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     locale: krakstackLocaleRead,
   },
   queries: {
@@ -361,11 +302,7 @@ export const OrganizationSecuritySettings = Html.component({
       const scope = ssoScope(h.props, auth?.baseUrl, session, active);
       if (!scope) return View.text("");
       return Settings(h, {
-        key: JSON.stringify([
-          scope.baseUrl,
-          scope.organizationId,
-          session?.user.id,
-        ]),
+        key: JSON.stringify([scope.baseUrl, scope.organizationId, session?.user.id]),
         props: {
           ...h.props,
           ...scope,

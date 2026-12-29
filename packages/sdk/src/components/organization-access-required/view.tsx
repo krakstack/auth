@@ -1,11 +1,11 @@
-import { CopyValue } from "@krak-stack/registry/copy-value";
+import { CopyValue } from "@krak-stack/registry/copy-value/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { AsyncResult } from "effect/reactivity";
 import { Mail, ShieldAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../../react-ui/button.js";
 import {
   Card,
   CardContent,
@@ -13,7 +13,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "../../react-ui/card.js";
 import { SignOut } from "../auth-provider/index.js";
 import { AuthProviderProps } from "../auth-provider/schema.js";
 import { useAuth, useSession } from "../auth-provider/react.js";

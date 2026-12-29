@@ -13,7 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useId } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../../react-ui/button.js";
 import {
   Card,
   CardContent,
@@ -21,8 +21,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+} from "../../react-ui/card.js";
+import { Field, FieldDescription, FieldLabel } from "../../react-ui/field.js";
 import {
   Select,
   SelectContent,
@@ -30,9 +30,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "../../react-ui/select.js";
+import { Separator } from "../../react-ui/separator.js";
+import { Skeleton } from "../../react-ui/skeleton.js";
 import { AppBrand } from "../appearance.js";
 import { useAuth } from "../auth-provider/react.js";
 import {

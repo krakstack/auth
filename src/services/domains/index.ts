@@ -2,9 +2,8 @@ import { SecureRandom } from "effect/crypto";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { Events } from "@krak-stack/registry/events";
-import { CredentialsFromEnv } from "@distilled.cloud/cloudflare";
+import { CloudflareLive } from "./cloudflare";
 import * as CustomHostnames from "@distilled.cloud/cloudflare/custom-hostnames";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import { DomainRow, IdRow, OrganizationRow, ProjectRow } from "@/db/schema";
 import {
@@ -119,11 +118,6 @@ const originsForHosts = (hosts: Iterable<string>, protocol: string) => {
 
 const cloudflareZoneId = () =>
   process.env.AUTH_CLOUDFLARE_ZONE_ID ?? process.env.CLOUDFLARE_ZONE_ID;
-
-const CloudflareLive = Layer.mergeAll(
-  FetchHttpClient.layer,
-  CredentialsFromEnv,
-);
 
 const cnameTarget = () => {
   const configured = process.env.AUTH_DOMAIN_CNAME_TARGET;

@@ -68,7 +68,7 @@ if (!process.argv.includes("--watch")) {
       builds = builds.then(build).catch(console.error);
     }, 50);
   };
-  for (const source of ["src", "../../src/components/ui", "../../src/lib"]) {
+  for (const source of ["src", "../../src/components/effectcn", "../../src/lib"]) {
     watch(resolve(import.meta.dir, source), { recursive: true }, queue);
   }
   queue();

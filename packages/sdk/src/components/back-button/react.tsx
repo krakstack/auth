@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactElement } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../../react-ui/button.js";
 import { backButtonClass } from "./classes.js";
 import type { BackButtonActionProps, BackButtonProps } from "./schema.js";
 

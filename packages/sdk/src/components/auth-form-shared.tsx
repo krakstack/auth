@@ -5,9 +5,9 @@ import { switchAccountMessages } from "./signin/messages.js";
 import { AsyncResult } from "effect/reactivity";
 import { HttpClientError } from "effect/http";
 import { useEffect, useRef } from "react";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { FieldError } from "@/components/ui/field";
+import { buttonVariants } from "../react-ui/button.js";
+import { cn } from "cn";
+import { FieldError } from "../react-ui/field.js";
 import { type KrakstackAuthLocale, useAuth } from "./auth-provider/react.js";
 import {
   AuthBadRequest,

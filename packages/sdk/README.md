@@ -1,20 +1,20 @@
 # @krak-stack/auth
 
-Typed Effect contracts, server authentication middleware, project authorization primitives, and React authentication components for Krakstack Auth.
+Typed Effect contracts, server authentication middleware, project authorization primitives, and React and Effect UI HTML components for Krakstack Auth.
 
 ## Install
 
 ```bash
-bun add @krak-stack/auth effect
+bun add @krak-stack/auth @krak-stack/registry effect cn
 ```
 
-### Effect forms
+For React, also install the React peers and configure the registry's `@/components/ui` alias for your shadcn components:
 
-React components use `@lucas-barake/effect-form-react@1.1.0`, which supports
-stable Effect 4 without compatibility patches. When upgrading from the patched
-betas, remove their `patchedDependencies` entries and patch files, update any
-direct form dependencies or version overrides to `1.1.0`, and run `bun install`.
-Server-only imports do not load the form libraries.
+```bash
+bun add react react-dom @base-ui/react @tanstack/react-router @tanstack/react-virtual class-variance-authority input-otp lucide-react
+```
+
+React is optional for HTML and server consumers.
 
 ### Entry points
 
@@ -24,78 +24,67 @@ Choose a narrow package subpath for the runtime boundary:
 | --- | --- |
 | `@krak-stack/auth` | Shared SDK exports, including `resolveSignIn` and `assetUrl` |
 | `@krak-stack/auth/server` | Proxy, `AuthMiddleware`, `AuthService`, `ActorRequired`, and policies |
+| `@krak-stack/auth/<feature>/html` | Effect UI provider, forms, account controls, and UI permission helpers |
 | `@krak-stack/auth/<feature>/react` | React provider, forms, account controls, and UI permission helpers |
 | `@krak-stack/auth/oauth/authorization` | OAuth authorization query helper |
 | `@krak-stack/auth/access` | Typed project access definitions |
 | `@krak-stack/registry/access` | Shared actor context and policy helpers |
-| `@krak-stack/registry/access/table/react` | Project permission table |
 | `@krak-stack/auth/api` | Combined Effect HttpApi contracts |
 | `@krak-stack/auth/auth` | Browser authentication HttpApi group and schemas |
 | `@krak-stack/auth/schema` | Shared schemas |
 | `@krak-stack/auth/admin` | Administrative API contract |
 | `@krak-stack/auth/extra` | Browser-facing extra API contract |
 
-`auth-provider`, `has-permission`, `password-field`,
-`organization-access-required`, `signin`, `verify-email`,
-`reset-password`, and `two-factor` also ship `/html` entry points for Effect UI 4.2.
-Import each auth form directly, for example `@krak-stack/auth/signin/react`.
-The `/components` and `/access/matrix` entry points were removed.
+For example, import `Signin` from `@krak-stack/auth/signin/react` or `SigninLive` from `@krak-stack/auth/signin/html`. In Effect UI, `MembersTable` emits
+`ActionRequested` for host-managed actions and `MemberRolesForm` emits `Submit`
+with the selected roles. For Auth-managed organizations, use
+`OrganizationMembersTable` and `OrganizationMemberRolesForm`.
 
-Use `MembersTable` from `@krak-stack/auth/members-table/react` and `MemberRolesForm`
-from `@krak-stack/auth/member-roles-form/react` to build member management for any
-project. Neither requires an Auth provider or makes Auth API calls.
+## Effect UI HTML
 
-- `MembersTable` takes member rows and action definitions from your project.
-  Set each row's `actionIds` to control which actions appear, and handle
-  `onAction` to receive the member ID and action ID.
-- `MemberRolesForm` takes your project's role options and manages the draft.
-  Handle validation and persistence in your project when `onSubmit` fires.
-  Pass `value` and `onChange` if you need to control the selection.
+Import the SDK stylesheet in your Tailwind entry point:
 
-Both ship `/html` entry points with the same data props and Effect UI events
-instead of React callbacks. Both have English and French defaults and accept
-partial `messages` overrides. For Auth-managed organizations, use
-`OrganizationMembersTable` and `OrganizationMemberRolesForm`, which wrap these
-components with organization queries, permission checks, and role saving.
-
-The complete export map is defined in `package.json` and documented at [auth.krakstack.net/en/docs/sdk](https://auth.krakstack.net/en/docs/sdk).
-
-## Account UI appearance
-
-`UserButton` and `OrganizationSwitcher` accept `variant`, `size`, trigger `className`, optional non-interactive `triggerBadge`, and grouped `classNames: AuthUIClassNames`. Defaults remain unchanged. Badges render on the closed trigger, not in its menu. Supply localized accessible descriptions in the consuming application; do not put interactive controls inside a trigger badge.
-
-```tsx
-<OrganizationSwitcher
-  variant="outline"
-  className="project-account-trigger"
-  triggerBadge={<span aria-hidden="true">P</span>}
-  classNames={{
-    trigger: { badge: "project-account-badge", label: "project-account-label" },
-    menu: {
-      content: "project-account-menu",
-      subContent: "project-account-menu",
-    },
-    dialog: { content: "project-account-dialog", body: "project-account-body" },
-    form: { content: "project-account-fields" },
-    popup: { select: "project-select", combobox: "project-combobox" },
-    table: {
-      className: "project-account-table",
-      classNames: {
-        menu: {
-          content: "project-table-menu",
-          subContent: "project-table-menu",
-        },
-      },
-    },
-  }}
-/>
+```css
+@import "tailwindcss";
+@import "@krak-stack/auth/tailwind.css";
 ```
 
-Groups: `trigger` (visual, image, icon, content, label, subtitle, indicator, badge); `menu` (content, header, group, item, label, separator, subContent, subTrigger); `dialog` (content, header, title, description, body, footer); `popup` (select, combobox); `form.content` (scrollable form-body scope); and `table` (DataTable root className and grouped classNames). Trigger text hooks apply where that trigger renders text; UserButton remains icon-only. Table hooks mirror the registry table's presentation map.
+Wrap your routes in `KrakstackAuthProvider` and apply `provideAuth` to the host.
+The provider reads the enclosing `KrakstackProvider` locale unless you pass
+`locale`. The host handles navigation and persists account language changes.
 
-Classes reach the actual portalled surfaces, including nested account/admin dialogs and table menus. Internal `data-auth-slot` markers identify account-specific parts without replacing primitive `data-slot` attributes. Scope form controls and existing tab/navigation layouts beneath your supplied dialog/form classes; do not target all popups globally. Caller-provided menu actions remain caller-owned. Local CSS variables must also be defined on portal scopes, not only the trigger wrapper.
+```ts
+import {
+  KrakstackAuthProvider,
+  provideAuth,
+} from "@krak-stack/auth/auth-provider/html";
+import { MemberRequired } from "@krak-stack/auth/member-required/html";
+import { Schema } from "effect";
+import { Html } from "effect/ui/html";
 
-SDK 0.3.3 requires `@krak-stack/registry@^0.10.2` for AppBrand part classes, table classes and field popup classes. Update any installed registry source items separately; updating the npm package does not replace copied component files. Changing appearance does not require auth server or database changes.
+export const OrganizationPage = Html.component({
+  name: "OrganizationPage",
+  props: Schema.Struct({ organizationId: Schema.String }),
+  model: Schema.Null,
+  message: Schema.Never,
+})
+  .make({
+    init: () => null,
+    update: () => null,
+    view: (h) =>
+      KrakstackAuthProvider(h, {
+        props: {},
+        view: () =>
+          MemberRequired(h, {
+            props: { organizationId: h.props.organizationId },
+            slots: { content: h.p.children("Organization dashboard") },
+          }),
+      }),
+  })
+  .pipe(provideAuth);
+```
+
+See [Auth pages](https://auth.krakstack.net/en/docs/auth-pages) for sign-in, verification, and password reset.
 
 ## Server Configuration
 
@@ -262,13 +251,11 @@ returns `undefined` for unrelated paths. This helper assumes the consumer hosts
 the issuer through its authenticated auth proxy; an independently hosted issuer
 serves its own authorization metadata.
 
-Use `OAuthConsent` from `@krak-stack/auth/oauth-consent/react` in a thin `/consent` route.
-Pass translated `messages` (`title`, `description({ clientName })`,
-`requestedScopes`, `allow`, `deny`, `error`, `invalidRequest`). It reads the
-provider's signed query, identifies the requesting client, submits the decision,
-and navigates to the provider-validated callback. Do not put consent under a
+Use `OAuthConsentLive` from `@krak-stack/auth/oauth-consent/html` on `/consent`.
+Pass `readConsentAuthorization(location.search)` as `authorization`. Handle
+`Navigate` in the host to open the provider-validated callback. Do not put consent under a
 guest-only layout. Guest-only sign-in guards should preserve authorization
-requests identified by `getOAuthAuthorizationQuery(location.searchStr)`.
+requests identified by `getOAuthAuthorizationQuery(location.search)`.
 Provide the optional `messages.permissions` map to show translated permission
 titles/descriptions instead of OAuth scope codes. Unknown scopes remain visible.
 Keep app branding and locale switching in the shared auth-page layout.
@@ -321,79 +308,6 @@ This integration currently accepts bearer JWT access tokens, not opaque or
 DPoP-bound tokens. JWT verification is local: revoking a grant does not immediately
 invalidate an already-issued JWT before expiry. Keep access-token lifetimes short;
 refresh and grant revocation remain provider-owned.
-
-## React Components
-
-The component bundle uses the optional peer dependencies declared in `package.json` and Krakstack/shadcn UI primitives from `@krak-stack/registry`. Install the component peers used by your application. Server middleware needs `effect`, the matching registry package, and an SQL pool; React component peers are not needed for server-only use.
-
-When components are configured, register their Tailwind source:
-
-```css
-@import "tailwindcss";
-@import "@krak-stack/auth/tailwind.css";
-```
-
-The React components use the exported Effect query atoms and the owned authentication HTTP group. Browser requests include credentials so hosted components can resolve sessions across configured origins.
-
-`UserButton` accepts `menuActions` for app-owned menu items such as dashboard or workspace links:
-
-```tsx
-import { UserButton } from "@krak-stack/auth/user-button/react";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-
-<UserButton
-  menuActions={
-    <DropdownMenuItem render={<a href="/dashboard" />}>
-      Dashboard
-    </DropdownMenuItem>
-  }
-  signOutRedirect="/"
-/>;
-```
-
-Use `adminUsers` and `adminOrganizations` to customize `menuLabel`, `title`,
-`description`, table `messages`, and `className`. React also accepts per-table
-`classNames` with the same slots as `AuthUIClassNames.table.classNames`.
-Standalone admin tables accept the same table-level props. Projects starts
-hidden and remains available in the column picker.
-
-In React, pass `adminTables` to add project-owned tables to the account menu.
-Each entry has a unique `id`, `menuLabel`, `title`, optional `description`, and
-`content`. The SDK shows entries only when its admin menu is available. The
-project must enforce its own server-side permissions for the supplied content.
-
-The React profile phone fields use the registry Phone Number Input and its
-host `input`, `input-group`, and `button` primitives from registry `0.11.27` or
-later. Effect UI hosts need the `effectcn` input, button, and combobox primitives
-(including `ComboboxClear`), plus `accordion` and `FileDropZone` for the
-account settings bundle.
-
-See [React components and CSS](https://auth.krakstack.net/en/docs/components) for the provider and component requirements.
-
-### Locale syncing
-
-Nest `KrakstackAuthProvider` inside `KrakstackProvider`. The auth provider reads
-the registry locale context and saves it to the signed-in user's `locale` when
-it differs. It does not accept a `locale` prop or restore the interface language
-from the saved account preference. Use `LocaleSwitcher` directly from
-`@krak-stack/registry/locale-switcher` with your application's language-change
-callback; no auth-specific selector wrapper is needed.
-
-The context is authoritative, including after a Paraglide reload. Public pages
-outside the auth provider change only the browser locale; pages inside it can
-update the account even when the language comes from a localized URL. Signed-out
-visitors do not trigger user updates. An optional `onLocaleSyncError` callback
-lets the application display a localized save error without a retry loop.
-
-Existing consumers already nesting `KrakstackAuthProvider` inside
-`KrakstackProvider` only need an SDK version update after the auth server is
-deployed with locale support. No consumer database migration, new provider prop,
-or selector change is required. Impersonated sessions do not sync preferences.
-
-Krakstack Auth emails use the recipient's saved language, falling back to the
-request locale and then English when no valid saved preference exists.
-See [locale syncing](https://auth.krakstack.net/en/docs/components#locale-syncing)
-for setup, lifecycle behavior, and background-notification guidance.
 
 ## Authorization
 

@@ -1,4 +1,4 @@
-import { CopyButton } from "@krak-stack/registry/copy-button";
+import { CopyButton } from "@krak-stack/registry/copy-button/react";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { Component } from "effect/ui";
@@ -16,20 +16,20 @@ import {
   LinkIcon,
   ShieldCheckIcon,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "../../react-ui/button.js";
+import { Input } from "../../react-ui/input.js";
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from "@/components/ui/field";
-import { Badge } from "@/components/ui/badge";
+} from "../../react-ui/field.js";
+import { Badge } from "../../react-ui/badge.js";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+} from "../../react-ui/collapsible.js";
 import { useAuth, useStandaloneAuthQueries } from "../auth-provider/view.js";
 import { organizationScope } from "../organization-scope.js";
 import { ssoCardClasses as card } from "./classes.js";

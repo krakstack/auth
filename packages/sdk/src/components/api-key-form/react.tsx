@@ -1,11 +1,11 @@
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { PermissionsInput } from "@krak-stack/registry/permissions-input/react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "../../react-ui/button.js";
+import { Checkbox } from "../../react-ui/checkbox.js";
+import { Field, FieldDescription, FieldError, FieldLabel } from "../../react-ui/field.js";
+import { Input } from "../../react-ui/input.js";
+import { Textarea } from "../../react-ui/textarea.js";
 import { Component } from "effect/ui";
 import { useId } from "react";
 import { managedApiKeyLayers, permissionGroups } from "../api-key-management/index.js";
@@ -123,5 +123,5 @@ const ScopedForm = ({ onSubmit, onPendingChange, ...props }: Props) => {
 /** The host owns the submitted secret and must discard it after reveal. */
 export const ApiKeyForm = (props: Props) => {
   const locale = useKrakstackLocale(props.locale);
-  return <ScopedForm {...props} locale={locale} key={apiKeyFormKey(props)} />;
+  return <ScopedForm key={apiKeyFormKey(props)} {...props} locale={locale} />;
 };

@@ -137,47 +137,24 @@ const readRecord = (organizationId: string) =>
 
 Les utilitaires frontend peuvent masquer les contrôles indisponibles, mais ils ne constituent jamais une frontière d’autorisation.
 
-## Afficher la matrice
+## Contrôler la visibilité
 
-Le composant `AccessTable` du registre affiche les droits des rôles et des clés API à partir de la définition `Access` du projet.
+Transmettez les autorisations effectives à `HasPermission`. Conservez les vérifications côté serveur pour chaque action protégée.
 
-Définissez d’abord les libellés avec `defineProjectAccessLabels`. Leur structure est vérifiée avec les ressources, actions et rôles de `Access` :
+```ts
+import { HasPermission } from "@krak-stack/auth/has-permission/html";
+import type { Html } from "effect/ui/html";
 
-```tsx
-import { defineProjectAccessLabels } from "@krak-stack/auth/access";
-
-export const AccessLabels = defineProjectAccessLabels(Access, {
-  project: "Exemple",
-  roles: {
-    owner: "Propriétaire",
-    admin: "Administrateur",
-    support: "Soutien",
-    member: "Membre",
-  },
-  permissions: {
-    records: {
-      label: "Dossiers",
-      actions: { read: "Consulter", update: "Modifier" },
-    },
-    search: {
-      label: "Recherche",
-      actions: { execute: "Exécuter" },
-    },
-  },
-});
+export const publishControl = (
+  h: Html.H<never>,
+  permissions: ReadonlyArray<string>,
+  label: string,
+) =>
+  HasPermission(h, {
+    props: { permission: "report:publish", permissions },
+    slots: { content: h.p.children(label) },
+  });
 ```
-
-Affichez ensuite le composant à l’emplacement de la référence :
-
-```tsx
-import { AccessTable } from "@krak-stack/registry/access/table/react";
-
-export const PermissionsReference = () => (
-  <AccessTable access={Access} labels={AccessLabels} locale="fr" />
-);
-```
-
-`labels` est facultatif; sans cette propriété, les identifiants deviennent des libellés simples. Utilisez `locale="fr"` pour les en-têtes français intégrés ou `messages` pour les remplacer. Dérivez les références publiées de la même valeur `Access` que les politiques plutôt que de maintenir un tableau séparé.
 
 ## Couches Better Auth
 

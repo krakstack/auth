@@ -82,9 +82,28 @@ The helper returns `undefined` for unrelated paths. This rewrite assumes the con
 
 ## 4. Add the consent page
 
-Render `OAuthConsent` from `@krak-stack/auth/oauth-consent/react` in a thin `/consent` route, inside the shared auth-page layout. The component reads the signed authorization query, identifies the client, submits the decision, and navigates to the provider-validated callback.
+Mount `OAuthConsentLive` on `/consent`. Handle the validated destination in the host.
 
-The component includes English and French defaults and uses the locale from `KrakstackAuthProvider`. For application-specific copy, pass translated `messages`: `title`, `description({ clientName })`, `requestedScopes`, `allow`, `deny`, `error`, and `invalidRequest`. The optional `messages.permissions` map supplies translated scope titles and descriptions; unknown scopes remain visible.
+```ts
+import {
+  OAuthConsentLive,
+  readConsentAuthorization,
+} from "@krak-stack/auth/oauth-consent/html";
+import { Redacted } from "effect";
+import type { Html } from "effect/ui/html";
+
+export const consentPage = <Msg>(
+  h: Html.H<Msg>,
+  search: string,
+  navigate: (url: string) => Msg,
+) =>
+  OAuthConsentLive(h, {
+    props: { authorization: readConsentAuthorization(search) },
+    onEmit: { Navigate: ({ url }) => navigate(Redacted.value(url)) },
+  });
+```
+
+The component includes English and French defaults. Pass translated strings in `messages` and use `{clientName}` in `description`. The optional `messages.permissions` map supplies translated scope titles and descriptions; unknown scopes remain visible.
 
 Do not place consent under a guest-only layout. Sign-in guards must preserve authorization requests recognized by `getOAuthAuthorizationQuery(location.searchStr)` from `@krak-stack/auth/oauth/authorization`. Keep branding and locale switching in the shared layout.
 

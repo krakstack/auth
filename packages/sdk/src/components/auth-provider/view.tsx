@@ -1,8 +1,8 @@
 import { useRouterState } from "@tanstack/react-router";
-import { Cause, Effect, Redacted, Schema } from "effect";
+import { type Cause, Effect, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
-import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider";
+import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import {
   createContext,
   type ReactNode,
@@ -67,15 +67,16 @@ export type KrakstackAuthContextValue = {
   model: AuthProviderModel;
   send: (message: AuthProviderMessage) => void;
   refreshSession: () => void;
-  refreshSessionAndWait: () => Effect.Effect<GetSessionResponse, unknown>;
+  refreshSessionAndWait: () => Effect.Effect<GetSessionResponse, "Unavailable" | Cause.TimeoutError>;
 };
 
-type AuthSessionResult = AsyncResult.AsyncResult<GetSessionResponse, unknown>;
+type AuthSessionResult = AsyncResult.AsyncResult<GetSessionResponse, "Unavailable">;
 
 export const provideAuth = Component.provide(authProviderLayers);
 
 export const runRefreshAuthSession = (baseUrl?: string) =>
   fetchAuthSession(baseUrl).pipe(
+    Effect.mapError(() => "Unavailable" as const),
     Effect.ensuring(Effect.sync(notifyAuthChange)),
   );
 
@@ -102,7 +103,7 @@ const useAuthQueries = (props: typeof AuthProviderProps.Type) => {
     | {
         id: number;
         listeners: Set<
-          (result: Effect.Effect<GetSessionResponse, unknown>) => void
+          (result: Effect.Effect<GetSessionResponse, "Unavailable">) => void
         >;
       }
     | undefined
@@ -112,7 +113,7 @@ const useAuthQueries = (props: typeof AuthProviderProps.Type) => {
     () =>
       enabled === false || loadSession === false || !globalThis.window
         ? runRefreshAuthSession(baseUrl)
-        : Effect.callback<GetSessionResponse, unknown>((resume) => {
+        : Effect.callback<GetSessionResponse, "Unavailable">((resume) => {
             const current = pending.current;
             const request = current ?? {
               id: ++nextRequest.current,
@@ -152,7 +153,7 @@ const useAuthQueries = (props: typeof AuthProviderProps.Type) => {
     const result = AsyncResult.isSuccess(sessionResult)
       ? Effect.succeed(sessionResult.value)
       : AsyncResult.isFailure(sessionResult)
-        ? Effect.fail(Cause.squash(sessionResult.cause))
+        ? Effect.failCause(sessionResult.cause)
         : undefined;
     if (!result || sessionResult.waiting) return;
     pending.current = undefined;
@@ -164,9 +165,7 @@ const useAuthQueries = (props: typeof AuthProviderProps.Type) => {
       const request = pending.current;
       pending.current = undefined;
       for (const resume of request?.listeners ?? []) {
-        resume(
-          Effect.fail(new Error("Auth session owner changed during refresh")),
-        );
+        resume(Effect.fail("Unavailable"));
       }
     },
     [baseUrl, enabled, loadSession],

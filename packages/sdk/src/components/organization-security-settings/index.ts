@@ -26,7 +26,7 @@ import type { SsoSection } from "./schema.js";
 export const ssoScope = (
   props: OrganizationSecuritySettingsProps,
   providerBaseUrl: string | undefined,
-  session: typeof GetSessionResponse.Type,
+  session: GetSessionResponse,
   active: FullAuthOrganization | null,
 ) => {
   const { baseUrl, organizationId } = organizationScope(props, {
@@ -37,13 +37,9 @@ export const ssoScope = (
   if (props.organizationId) return { baseUrl, organizationId };
   if (!session || active?.id !== organizationId) return;
   const impersonating = Boolean(
-    session.session.impersonatedBy ||
-    session.session.impersonatedByOrganizationId,
+    session.session.impersonatedBy || session.session.impersonatedByOrganizationId,
   );
-  if (
-    organizationCapabilities(active, session.user.id, impersonating)
-      .canManageSecurity
-  ) {
+  if (organizationCapabilities(active, session.user.id, impersonating).canManageSecurity) {
     return { baseUrl, organizationId };
   }
 };
@@ -53,14 +49,9 @@ export const ssoCopy = ({
   messages,
 }: Pick<OrganizationSecuritySettingsProps, "locale" | "messages">) => {
   const defaults =
-    organizationSsoMessages[
-      locale?.toLowerCase().split("-")[0] === "fr" ? "fr" : "en"
-    ];
+    organizationSsoMessages[locale?.toLowerCase().split("-")[0] === "fr" ? "fr" : "en"];
   return Object.fromEntries(
-    Object.entries(defaults).map(([key, fallback]) => [
-      key,
-      () => messages?.[key] ?? fallback(),
-    ]),
+    Object.entries(defaults).map(([key, fallback]) => [key, () => messages?.[key] ?? fallback()]),
   ) as typeof defaults;
 };
 
@@ -81,9 +72,7 @@ export class GetOrganizationSecurity extends Query.Service<GetOrganizationSecuri
 ) {
   static live = this.toLayer(({ baseUrl, organizationId }) =>
     authHttpClient(baseUrl).pipe(
-      Effect.flatMap(({ auth }) =>
-        auth.getOrganizationSso({ query: { organizationId } }),
-      ),
+      Effect.flatMap(({ auth }) => auth.getOrganizationSso({ query: { organizationId } })),
       Effect.mapError(() => "Unavailable" as const),
     ),
   );
@@ -94,10 +83,9 @@ export class WriteOrganizationSso extends Command.Service<WriteOrganizationSso>(
   { args: { ...target, operation: SsoOperation }, success: Message },
 ) {
   static live = this.toLayer(({ baseUrl, organizationId, operation }) =>
-    Effect.gen(function* () {
-      const { auth } = yield* authHttpClient(baseUrl);
-      const payload = { organizationId };
-      const connection = yield* (() => {
+    authHttpClient(baseUrl).pipe(
+      Effect.flatMap(({ auth }) => {
+        const payload = { organizationId };
         switch (operation._tag) {
           case "Save":
             return auth.saveOrganizationSso({
@@ -110,24 +98,20 @@ export class WriteOrganizationSso extends Command.Service<WriteOrganizationSso>(
               payload: { ...payload, enabled: operation.enabled },
             });
           case "Remove":
-            return auth
-              .deleteOrganizationSso({ payload })
-              .pipe(Effect.as(null));
+            return auth.deleteOrganizationSso({ payload }).pipe(Effect.as(null));
         }
-      })();
-      yield* GetOrganizationSecurity.invalidate({ baseUrl, organizationId });
-      return Message.Completed({ connection });
-    }).pipe(Effect.orElseSucceed(() => Message.Failed())),
+      }),
+      Effect.tap(() => GetOrganizationSecurity.invalidate({ baseUrl, organizationId })),
+      Effect.match({
+        onSuccess: (connection) => Message.Completed({ connection }),
+        onFailure: () => Message.Failed(),
+      }),
+    ),
   );
 }
 
-export const ssoLayers = [
-  GetOrganizationSecurity.live,
-  WriteOrganizationSso.live,
-] as const;
-export const decodeOrganizationSsoForm = Schema.decodeUnknownOption(
-  OrganizationSsoFormInput,
-);
+export const ssoLayers = [GetOrganizationSecurity.live, WriteOrganizationSso.live] as const;
+export const decodeOrganizationSsoForm = Schema.decodeUnknownOption(OrganizationSsoFormInput);
 export const ssoSubmission = (
   fields: Readonly<Record<string, unknown>>,
   connection: typeof Connection.Type,
@@ -161,9 +145,7 @@ export const organizationSecuritySettingsOptions = {
         baseUrl: props.baseUrl,
         organizationId: props.organizationId,
       }),
-      onChange: (
-        result: AsyncResult.AsyncResult<typeof Connection.Type, "Unavailable">,
-      ) =>
+      onChange: (result: AsyncResult.AsyncResult<typeof Connection.Type, "Unavailable">) =>
         result._tag === "Success" && !result.waiting
           ? Message.Loaded({ connection: result.value })
           : result._tag === "Failure"
@@ -206,63 +188,66 @@ const update: (
     { readonly connection: Component.QueryOne<typeof GetOrganizationSecurity> }
   >,
   message: Msg,
-) => State | Component.Step<State, Msg, never, WriteOrganizationSso> =
-  Component.define(organizationSecuritySettingsOptions).update({
-    Loaded: ($, { connection }) =>
-      $.model.pending
-        ? $.model
-        : $.evolve({
-            ...nextConnection($.model, connection),
-            loadFailed: false,
-          }),
-    LoadFailed: ($) =>
-      $.model.connection === undefined
-        ? $.evolve({ loadFailed: true })
-        : $.model,
-    Invalid: ($) => ($.model.pending ? $.model : $.evolve({ failed: true })),
-    ConfirmRemoval: ($, { open }) =>
-      $.model.pending || !$.model.connection
-        ? $.model
-        : $.evolve({ confirmingRemoval: open, failed: false }),
-    SectionToggled: ($, { section, open }) =>
-      $.evolve({ sections: { ...$.model.sections, [section]: open } }),
-    Requested: ($, { operation }) => {
-      const { model, props } = $;
-      if (model.pending || model.connection === undefined) return model;
-      if (operation._tag === "Save" && model.confirmingRemoval) return model;
-      if (operation._tag !== "Save" && !model.connection) return model;
-      if (operation._tag === "Enable" && !model.connection?.domainVerified)
-        return model;
-      if (operation._tag === "Remove" && !model.confirmingRemoval) return model;
-      return $.evolve({
-        pending: operation._tag,
-        failed: false,
-        optimisticEnabled:
-          operation._tag === "Enable" ? operation.enabled : undefined,
-      }).run(
-        WriteOrganizationSso.make({
-          baseUrl: props.baseUrl,
-          organizationId: props.organizationId,
-          operation,
+) => State | Component.Step<State, Msg, never, WriteOrganizationSso> = Component.define(
+  organizationSecuritySettingsOptions,
+).update({
+  Edited: ($) => $.evolve({ edited: true }),
+  Loaded: ($, { connection }) =>
+    $.model.pending
+      ? $.model
+      : $.evolve({
+          ...nextConnection($.model, connection),
+          loadFailed: false,
         }),
-      );
-    },
-    Completed: ($, { connection }) =>
-      $.evolve({
-        ...nextConnection($.model, connection),
-        pending: undefined,
-        optimisticEnabled: undefined,
-        confirmingRemoval: false,
-        version:
-          $.model.pending === "Save" ? $.model.version + 1 : $.model.version,
+  LoadFailed: ($) => ($.model.connection === undefined ? $.evolve({ loadFailed: true }) : $.model),
+  Invalid: ($) => ($.model.pending ? $.model : $.evolve({ failed: true })),
+  ConfirmRemoval: ($, { open }) =>
+    $.model.pending || !$.model.connection
+      ? $.model
+      : $.evolve({
+          confirmingRemoval: open,
+          failed: false,
+          restoreRemoveFocus: !open,
+          edited: false,
+        }),
+  SectionToggled: ($, { section, open }) =>
+    $.evolve({ sections: { ...$.model.sections, [section]: open } }),
+  Requested: ($, { operation }) => {
+    const { model, props } = $;
+    if (model.pending || model.connection === undefined) return model;
+    if (operation._tag === "Save" && model.confirmingRemoval) return model;
+    if (operation._tag !== "Save" && !model.connection) return model;
+    if (operation._tag === "Enable" && !model.connection?.domainVerified) return model;
+    if (operation._tag === "Remove" && !model.confirmingRemoval) return model;
+    return $.evolve({
+      pending: operation._tag,
+      failed: false,
+      optimisticEnabled: operation._tag === "Enable" ? operation.enabled : undefined,
+    }).run(
+      WriteOrganizationSso.make({
+        baseUrl: props.baseUrl,
+        organizationId: props.organizationId,
+        operation,
       }),
-    Failed: ($) =>
-      $.evolve({
-        pending: undefined,
-        optimisticEnabled: undefined,
-        failed: true,
-      }),
-  });
+    );
+  },
+  Completed: ($, { connection }) =>
+    $.evolve({
+      ...nextConnection($.model, connection),
+      pending: undefined,
+      optimisticEnabled: undefined,
+      confirmingRemoval: false,
+      edited: $.model.pending === "Save" || !connection ? false : $.model.edited,
+      restoreRemoveFocus: false,
+      version: $.model.pending === "Save" ? $.model.version + 1 : $.model.version,
+    }),
+  Failed: ($) =>
+    $.evolve({
+      pending: undefined,
+      optimisticEnabled: undefined,
+      failed: true,
+    }),
+});
 
 export const organizationSecuritySettingsBehaviours = {
   init: (): State => ({

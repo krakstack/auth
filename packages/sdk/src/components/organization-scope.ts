@@ -3,7 +3,7 @@ import type { GetSessionResponse } from "../auth/schema.js";
 export const organizationScope = <
   Provider extends {
     baseUrl?: string | undefined;
-    session: typeof GetSessionResponse.Type;
+    session: GetSessionResponse;
   },
 >(
   props: { organizationId?: string | undefined; baseUrl?: string | undefined },

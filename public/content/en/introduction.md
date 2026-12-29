@@ -32,7 +32,7 @@ Krakstack Auth is a central identity service built on Better Auth. It owns crede
 - Email and password, email codes, Google sign-in, and TOTP two-factor authentication
 - Shared users and organizations across multiple applications
 - OAuth 2.1 authorization code flow and OpenID Connect discovery
-- Reusable React forms, account controls, organization switching, and access guards
+- Reusable Effect UI forms, account controls, organization switching, and access guards
 - Project-specific branding, CSS themes, logos, and enabled sign-in methods
 - Custom authentication domains linked to projects or organizations
 - Typed Effect HttpApi clients for trusted server-to-server work
@@ -58,6 +58,6 @@ Never expose `KRAKSTACK_AUTH_SERVICE_API_KEY` in a `VITE_*` variable or browser 
 1. Confirm that the auth service and administration boundary are configured.
 2. Create a project when shared branding or sign-in configuration is required.
 3. Choose one of the three setup methods.
-4. Add the React provider and CSS source when using packaged components.
+4. Add the Effect UI provider and CSS source when using packaged components.
 5. Register production origins, redirect URIs, or domains before launch.
 6. Review the security and deployment checklists.

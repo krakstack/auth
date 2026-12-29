@@ -46,7 +46,7 @@ export const OrganizationMemberRolesForm = Html.component({
   message: RoleEditorEvent,
   events: RoleEditorEvent,
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     locale: krakstackLocaleRead,
   },
   restore: false,

@@ -160,7 +160,7 @@ const activeOrganizationArgs = ({
 const Switcher = Html.component({
   ...organizationSwitcherOptions,
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     localeConfig: krakstackLocaleRead,
   },
   slots: ["triggerBadge", "menuActions", "unauthenticated"],
@@ -902,6 +902,7 @@ const Switcher = Html.component({
           permissions:
             h.props.apiKeyPermissions ??
             provider?.access?.apiKeyPermissions.organization,
+          permissionLabels: provider?.accessLabels,
           messages: h.props.messages,
         },
       });

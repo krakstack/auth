@@ -205,7 +205,7 @@ export const OrganizationInvitationsTable = Html.component({
   events: OrganizationInvitationsTableEvent,
   restore: false,
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     localeConfig: krakstackLocaleRead,
   },
 }).make({

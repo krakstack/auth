@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field";
+import { Button } from "../../react-ui/button.js";
+import { FieldError } from "../../react-ui/field.js";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { Component } from "effect/ui";

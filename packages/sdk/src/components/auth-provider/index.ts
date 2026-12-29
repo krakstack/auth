@@ -18,13 +18,17 @@ import {
 import { authHttpClient } from "../auth-client-api.js";
 import { AuthProviderHtmlProps, AuthProviderProps } from "./schema.js";
 
-export const resolveKrakstackAuthLocale = (locale?: string): "en" | "fr" =>
+export type KrakstackAuthLocale = "en" | "fr";
+export const resolveKrakstackAuthLocale = (
+  locale?: string,
+): KrakstackAuthLocale =>
   locale?.toLowerCase().startsWith("fr") ? "fr" : "en";
 
 const Session = Schema.Redacted(GetSessionResponse, {
   disallowJsonEncode: true,
 });
-const Unavailable = Schema.Defect();
+const Unavailable = Schema.Literal("Unavailable");
+const unavailable = () => Unavailable.literal;
 const SessionResult = AsyncResult.Schema({
   success: Session,
   error: Unavailable,
@@ -77,13 +81,13 @@ export type AuthProviderMessage = typeof Message.Type;
 export const fetchAuthSession = (baseUrl?: string) =>
   authHttpClient(baseUrl).pipe(
     Effect.flatMap((client) => client.auth.getSession({ query: {} })),
-    Effect.catch((error) =>
-      error instanceof AuthUnauthorized ||
-      (HttpClientError.isHttpClientError(error) &&
-        error.reason._tag === "StatusCodeError" &&
-        error.reason.response.status === 401)
-        ? Effect.succeed(null)
-        : Effect.fail(error),
+    Effect.catchIf(
+      (error) =>
+        error instanceof AuthUnauthorized ||
+        (HttpClientError.isHttpClientError(error) &&
+          error.reason._tag === "StatusCodeError" &&
+          error.reason.response.status === 401),
+      () => Effect.succeed(null),
     ),
   );
 
@@ -98,7 +102,10 @@ export class GetAuthSession extends Query.Service<GetAuthSession>()(
   },
 ) {
   static live = this.toLayer(({ baseUrl }) =>
-    fetchAuthSession(baseUrl).pipe(Effect.map(Redacted.make)),
+    fetchAuthSession(baseUrl).pipe(
+      Effect.map(Redacted.make),
+      Effect.mapError(unavailable),
+    ),
   );
 }
 
@@ -115,6 +122,7 @@ export class GetAuthOrganizations extends Query.Service<GetAuthOrganizations>()(
   static live = this.toLayer(({ baseUrl }) =>
     authHttpClient(baseUrl).pipe(
       Effect.flatMap((client) => client.auth.organizationList()),
+      Effect.mapError(unavailable),
     ),
   );
 }
@@ -139,6 +147,7 @@ export class GetActiveAuthOrganization extends Query.Service<GetActiveAuthOrgani
           query: organizationId === undefined ? {} : { organizationId },
         }),
       ),
+      Effect.mapError(unavailable),
     ),
   );
 }
@@ -158,6 +167,7 @@ export class GetAuthInvitations extends Query.Service<GetAuthInvitations>()(
       Effect.flatMap((client) =>
         client.auth.organizationListUserInvitations({ query: {} }),
       ),
+      Effect.mapError(unavailable),
     ),
   );
 }
@@ -182,6 +192,7 @@ export class GetAuthProjectConfig extends Query.Service<GetAuthProjectConfig>()(
       Effect.flatMap((client) =>
         client.authExtra.getProjectPublicConfig({ query }),
       ),
+      Effect.mapError(unavailable),
     ),
   );
 }
@@ -266,6 +277,7 @@ export class SignOut extends Command.Service<SignOut>()("auth/SignOut", {
   static live = this.toLayer(({ baseUrl }) =>
     authHttpClient(baseUrl).pipe(
       Effect.flatMap((client) => client.auth.signOut({ payload: {} })),
+      Effect.mapError(unavailable),
       Effect.andThen(Effect.sync(notifyAuthChange)),
     ),
   );
@@ -439,10 +451,7 @@ export const authProviderLayers = [
 ] as const;
 
 export const resolveProjectConfigState = (
-  result: AsyncResult.AsyncResult<
-    typeof ExtraProjectPublicConfig.Type | null,
-    unknown
-  >,
+  result: AsyncResult.AsyncResult<ExtraProjectPublicConfig | null, unknown>,
 ) => {
   const projectConfig = AsyncResult.getOrElse(result, () => null);
   if (AsyncResult.isFailure(result)) {

@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { m } from "@/paraglide/messages";
-import type { AuthPreviewProps } from "../auth-preview.fixture.js";
+import type { AuthPreviewProps } from "../auth-data.fixture.js";
 import { AdminUserBanForm } from "./html.js";
 import { banFormPreview } from "./index.preview.js";
 import { AdminUserBanFormPropsSchema } from "./schema.js";

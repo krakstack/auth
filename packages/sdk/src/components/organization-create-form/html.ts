@@ -13,7 +13,7 @@ export const OrganizationCreateForm = Html.component({
   model: Schema.Null,
   events: OrganizationFormEvent,
   message: OrganizationFormEvent,
-  reads: { auth: { owner: AuthProviderState, optional: true } },
+  reads: { auth: { provider: AuthProviderState, optional: true } },
   restore: false,
 }).make({
   init: () => null,

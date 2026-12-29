@@ -11,8 +11,8 @@ BunRuntime.runMain(
       itemsDir: "packages/sdk/src/components",
       packageName: "@krak-stack/auth",
       platforms: [
-        { name: "React", value: "react" },
         { name: "Effect UI HTML", value: "html" },
+        { name: "React", value: "react" },
       ],
     });
     yield* writeDocsItems("public/content", pages);

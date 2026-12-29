@@ -6,7 +6,7 @@ import type { OrganizationProfileImageDraft } from "./schema.js";
 
 export const uploadProfileImages = Effect.fn("auth/uploadOrganizationProfileImages")(function* (
   authExtra: Effect.Success<ReturnType<typeof authHttpClient>>["authExtra"],
-  metadata: Readonly<Record<string, typeof Schema.Json.Type>>,
+  metadata: Readonly<Record<string, Schema.Json>>,
   images: typeof OrganizationProfileImageDraft.Type | undefined,
 ) {
   if (!images) return metadata;
@@ -17,7 +17,7 @@ export const uploadProfileImages = Effect.fn("auth/uploadOrganizationProfileImag
     file === null
       ? Effect.succeed(null)
       : !file
-        ? Effect.succeed(undefined)
+        ? Effect.void
         : Effect.gen(function* () {
             const payload = new FormData();
             payload.append("file", Redacted.value(file));

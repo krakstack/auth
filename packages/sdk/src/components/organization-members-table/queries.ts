@@ -127,8 +127,7 @@ export const watchOrganizationMembers = (
             ),
           )
         : Effect.void,
-      // The React model adapter mounts commands in separate Effect UI roots.
-      // Bridge their auth change notifications into this scoped query cache.
+      // Bridge auth changes from other roots into this scoped query cache.
       Stream.fromEventListener(events, AUTH_CLIENT_CHANGE_EVENT).pipe(
         Stream.runForEach(() =>
           Effect.all(

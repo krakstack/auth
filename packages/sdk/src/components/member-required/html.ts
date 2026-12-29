@@ -58,7 +58,7 @@ const authChanges = Subscription.make(
 export const MemberRequiredView = Html.component({
   ...memberRequiredOptions,
   reads: {
-    auth: { owner: AuthProviderState, optional: true },
+    auth: { provider: AuthProviderState, optional: true },
     localeConfig: krakstackLocaleRead,
   },
   slots: ["content"],

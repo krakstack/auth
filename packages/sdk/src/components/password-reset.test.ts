@@ -2,7 +2,6 @@ import { describe, expect, it } from "@effect/vitest";
 import { mockFetch } from "../../test/fetch.js";
 import { Effect } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { defaultStringifySearch } from "@tanstack/react-router";
 
 import {
   passwordResetResendSeconds,
@@ -20,13 +19,14 @@ describe("password reset page state", () => {
   });
 
   it("restores confirmation and cooldown from the URL without sending another email", () => {
-    const query = defaultStringifySearch(
-      passwordResetConfirmationSearch(
+    const fields = passwordResetConfirmationSearch(
         "?client_id=client&state=oauth-state&callbackURL=%2Fprojects&token=old&error=INVALID_TOKEN",
         "user@example.com",
         1000,
-      ),
     );
+    const query = new URLSearchParams(
+      Object.entries(fields).map(([key, value]) => [key, String(value)]),
+    ).toString();
     const confirmation = passwordResetConfirmation(query, 1500);
     expect(confirmation).toEqual({
       email: "user@example.com",
@@ -46,10 +46,7 @@ describe("password reset page state", () => {
   });
 
   it("accepts already-generated links whose timestamp was serialized as a string", () => {
-    const query = defaultStringifySearch({
-      email: "user@example.com",
-      resetSentAt: "1000",
-    });
+    const query = "?email=user%40example.com&resetSentAt=%221000%22";
     expect(new URLSearchParams(query).get("resetSentAt")).toBe('"1000"');
     expect(passwordResetConfirmation(query, 2000)).toEqual({
       email: "user@example.com",

@@ -82,9 +82,28 @@ L'utilitaire retourne `undefined` pour les autres chemins. Cette réécriture su
 
 ## 4. Ajouter la page de consentement
 
-Affichez `OAuthConsent` depuis `@krak-stack/auth/oauth-consent/react` dans une route `/consent` minimale, à l'intérieur de la mise en page partagée des pages d'authentification. Le composant lit la requête d'autorisation signée, identifie le client, soumet la décision et navigue vers le rappel validé par le fournisseur.
+Montez `OAuthConsentLive` sur `/consent`. Traitez la destination validée dans l’application hôte.
 
-Le composant inclut des textes anglais et français et utilise la langue de `KrakstackAuthProvider`. Pour adapter les textes, passez des `messages` traduits : `title`, `description({ clientName })`, `requestedScopes`, `allow`, `deny`, `error` et `invalidRequest`. La table facultative `messages.permissions` fournit les titres et descriptions traduits des portées; les portées inconnues restent visibles.
+```ts
+import {
+  OAuthConsentLive,
+  readConsentAuthorization,
+} from "@krak-stack/auth/oauth-consent/html";
+import { Redacted } from "effect";
+import type { Html } from "effect/ui/html";
+
+export const consentPage = <Msg>(
+  h: Html.H<Msg>,
+  search: string,
+  navigate: (url: string) => Msg,
+) =>
+  OAuthConsentLive(h, {
+    props: { authorization: readConsentAuthorization(search) },
+    onEmit: { Navigate: ({ url }) => navigate(Redacted.value(url)) },
+  });
+```
+
+Le composant inclut des textes anglais et français. Passez des chaînes traduites dans `messages` et utilisez `{clientName}` dans `description`. La table facultative `messages.permissions` fournit les titres et descriptions traduits des portées; les portées inconnues restent visibles.
 
 Ne placez pas le consentement sous une mise en page réservée aux visiteurs non connectés. Les gardes de connexion doivent préserver les requêtes reconnues par `getOAuthAuthorizationQuery(location.searchStr)` depuis `@krak-stack/auth/oauth/authorization`. Conservez la marque et le changement de langue dans la mise en page partagée.
 

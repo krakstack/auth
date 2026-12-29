@@ -2,10 +2,7 @@ import { makeHtmlPreviewMount } from "../html-preview.fixture.js";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 import { KrakstackAuthProvider, provideAuth } from "../auth-provider/html.js";
-import {
-  registerAuthPreview,
-  type AuthPreviewProps,
-} from "../auth-preview.fixture.js";
+import { registerAuthPreview, type AuthPreviewProps } from "../auth-data.fixture.js";
 import { OrganizationSecuritySettings } from "./html.js";
 
 const Props = Schema.Struct({

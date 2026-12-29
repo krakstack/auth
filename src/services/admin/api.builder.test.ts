@@ -2,8 +2,8 @@ import * as BunHttpPlatform from "@effect/platform-bun/BunHttpPlatform";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
-import { Etag, FetchHttpClient, HttpRouter } from "effect/http";
-import { CredentialsFromEnv } from "@distilled.cloud/cloudflare";
+import { Etag, HttpRouter } from "effect/http";
+import { CloudflareLive } from "@/services/domains/cloudflare";
 import { HttpApiTest } from "effect/http-api";
 import { SqlClient } from "effect/sql";
 
@@ -29,8 +29,7 @@ const handlerLayer = adminApiHandler.pipe(
       Organizations.layer,
       Domains.testLayer,
       sqlTestLayer,
-      FetchHttpClient.layer,
-      CredentialsFromEnv,
+      CloudflareLive,
       testEventsLayer,
     ),
   ),

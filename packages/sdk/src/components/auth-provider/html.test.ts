@@ -7,10 +7,7 @@ import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { TestHost } from "effect/ui/testing";
 import { registerAuthFixtureTransport } from "../auth-client-api.js";
-import {
-  previewProjectConfig,
-  previewSession,
-} from "../auth-preview-data.fixture.js";
+import { previewProjectConfig, previewSession } from "../auth-preview-data.fixture.js";
 import {
   GetActiveAuthOrganization,
   GetAuthInvitations,
@@ -35,10 +32,9 @@ it.effect("treats an unauthorized session response as signed out", () =>
     const baseUrl = "https://provider-signed-out.example.invalid";
     registerAuthFixtureTransport(
       baseUrl,
-      Object.assign(
-        async () => Response.json({ message: "Unauthorized" }, { status: 401 }),
-        { preconnect: () => {} },
-      ),
+      Object.assign(async () => Response.json({ message: "Unauthorized" }, { status: 401 }), {
+        preconnect: () => {},
+      }),
     );
     const session = yield* GetAuthSession.get({ baseUrl }).pipe(
       Effect.provide([GetAuthSession.live, Query.layer()]),
@@ -76,19 +72,18 @@ it.effect("waits for project config without requiring sign-in", () =>
     const pendingConfig = yield* Deferred.make<typeof config>();
     const page = RequiredPage.pipe(
       Component.provide([
-        ...authProviderLayers.filter(
-          (layer) =>
-            layer !== GetAuthSession.live &&
-            layer !== GetAuthProjectConfig.live,
+        Layer.mergeAll(
+          Layer.empty,
+          ...authProviderLayers.filter(
+            (layer) => layer !== GetAuthSession.live && layer !== GetAuthProjectConfig.live,
+          ),
         ),
         GetAuthSession.toLayer(() => Effect.succeed(Redacted.make(null))),
         GetAuthProjectConfig.toLayer(() => Deferred.await(pendingConfig)),
       ]),
     );
     const play = yield* HtmlPlay.make(page, {});
-    yield* play
-      .expect(HtmlLocator.role("status"))
-      .toHaveText("Loading project");
+    yield* play.expect(HtmlLocator.role("status")).toHaveText("Loading project");
     yield* Deferred.succeed(pendingConfig, config);
     yield* play.expect(HtmlLocator.role("status")).toHaveText("Route content");
   }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
@@ -101,8 +96,7 @@ const Consumer = Html.component({
   reads: { auth: AuthProviderState },
 }).make({
   init: () => null,
-  update: ($) =>
-    $.send(AuthProviderState, AuthProviderMessage.RefreshSession()),
+  update: ($) => $.send(AuthProviderState, AuthProviderMessage.RefreshSession()),
   view: (h) => {
     const result = h.reads.auth.session;
     return h.div.children(
@@ -146,54 +140,44 @@ const Page = Html.component({
     }),
 });
 
-it.effect(
-  "shares query state with HTML descendants and refetches on request",
-  () =>
-    Effect.gen(function* () {
-      const baseUrl = "https://provider-test.example.invalid";
-      let reads = 0;
-      let organizationReads = 0;
-      const sessionLayer = GetAuthSession.toLayer(() =>
-        Effect.sync(() => {
-          reads += 1;
-          return Redacted.make(null);
-        }),
-      );
-      const page = Page.pipe(
-        Component.provide([
-          sessionLayer,
-          GetAuthProjectConfig.live,
-          GetActiveAuthOrganization.live,
-          GetAuthInvitations.live,
-          GetAuthOrganizations.toLayer(() =>
-            Effect.sync(() => {
-              organizationReads += 1;
-              return [];
-            }),
-          ),
-          RefreshSession.live,
-          RefreshSessionAndWait.layer.pipe(Layer.provide(sessionLayer)),
-        ]),
-      );
-      const play = yield* HtmlPlay.make(page, { baseUrl });
-      yield* play
-        .expect(HtmlLocator.role("status"))
-        .toHaveText("Signed out (fr)");
-      expect(reads).toBe(1);
-      expect(organizationReads).toBe(1);
-      yield* play.click(
-        HtmlLocator.role("button", { name: "Refresh session" }),
-      );
-      yield* play
-        .expect(HtmlLocator.role("status"))
-        .toHaveText("Signed out (fr)");
-      expect(reads).toBe(2);
-      expect(organizationReads).toBe(2);
-      const override = yield* HtmlPlay.make(page, { baseUrl, locale: "en" });
-      yield* override
-        .expect(HtmlLocator.role("status"))
-        .toHaveText("Signed out (en)");
-    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+it.effect("shares query state with HTML descendants and refetches on request", () =>
+  Effect.gen(function* () {
+    const baseUrl = "https://provider-test.example.invalid";
+    let reads = 0;
+    let organizationReads = 0;
+    const sessionLayer = GetAuthSession.toLayer(() =>
+      Effect.sync(() => {
+        reads += 1;
+        return Redacted.make(null);
+      }),
+    );
+    const page = Page.pipe(
+      Component.provide([
+        sessionLayer,
+        GetAuthProjectConfig.live,
+        GetActiveAuthOrganization.live,
+        GetAuthInvitations.live,
+        GetAuthOrganizations.toLayer(() =>
+          Effect.sync(() => {
+            organizationReads += 1;
+            return [];
+          }),
+        ),
+        RefreshSession.live,
+        RefreshSessionAndWait.layer.pipe(Layer.provide(sessionLayer)),
+      ]),
+    );
+    const play = yield* HtmlPlay.make(page, { baseUrl });
+    yield* play.expect(HtmlLocator.role("status")).toHaveText("Signed out (fr)");
+    expect(reads).toBe(1);
+    expect(organizationReads).toBe(1);
+    yield* play.click(HtmlLocator.role("button", { name: "Refresh session" }));
+    yield* play.expect(HtmlLocator.role("status")).toHaveText("Signed out (fr)");
+    expect(reads).toBe(2);
+    expect(organizationReads).toBe(2);
+    const override = yield* HtmlPlay.make(page, { baseUrl, locale: "en" });
+    yield* override.expect(HtmlLocator.role("status")).toHaveText("Signed out (en)");
+  }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 );
 
 const AwaitableProvider = Html.component(authProviderOptions).make({
@@ -208,54 +192,50 @@ const AwaitableProvider = Html.component(authProviderOptions).make({
             : "Not refreshed",
         ),
       h.button
-        .on(
-          "click",
-          AuthProviderMessage.RefreshSessionAndWait({ requestId: 1 }),
-        )
+        .on("click", AuthProviderMessage.RefreshSessionAndWait({ requestId: 1 }))
         .children("Refresh and wait"),
     ),
 });
 
-it.effect(
-  "publishes the refreshed session and request acknowledgement together",
-  () =>
-    Effect.gen(function* () {
-      const fetchStarted = yield* Deferred.make<void>();
-      const fetchCompleted = yield* Deferred.make<void>();
-      let reads = 0;
-      const sessionLayer = GetAuthSession.toLayer(() =>
-        Effect.gen(function* () {
-          if (++reads === 1) return Redacted.make(null);
-          yield* Deferred.succeed(fetchStarted, undefined);
-          yield* Deferred.await(fetchCompleted);
-          return Redacted.make(previewSession("en"));
-        }),
-      );
-      const page = AwaitableProvider.pipe(
-        Component.provide([
+it.effect("publishes the refreshed session and request acknowledgement together", () =>
+  Effect.gen(function* () {
+    const fetchStarted = yield* Deferred.make<void>();
+    const fetchCompleted = yield* Deferred.make<void>();
+    let reads = 0;
+    const sessionLayer = GetAuthSession.toLayer(() =>
+      Effect.gen(function* () {
+        if (++reads === 1) return Redacted.make(null);
+        yield* Deferred.succeed(fetchStarted, undefined);
+        yield* Deferred.await(fetchCompleted);
+        return Redacted.make(previewSession("en"));
+      }),
+    );
+    const page = AwaitableProvider.pipe(
+      Component.provide([
+        Layer.mergeAll(
+          Layer.empty,
           ...authProviderLayers.filter(
-            (layer) =>
-              layer !== GetAuthSession.live &&
-              layer !== RefreshSessionAndWait.live,
+            (layer) => layer !== GetAuthSession.live && layer !== RefreshSessionAndWait.live,
           ),
-          sessionLayer,
-          RefreshSessionAndWait.layer.pipe(Layer.provide(sessionLayer)),
-        ]),
-      );
-      const play = yield* HtmlPlay.make(page, {
-        enabled: true,
-        loadConfig: false,
-      });
-      const status = HtmlLocator.role("status");
-      yield* play.expect(status).toHaveText("Not refreshed");
-      const click = yield* play
-        .click(HtmlLocator.role("button", { name: "Refresh and wait" }))
-        .pipe(Effect.forkChild);
-      yield* Deferred.await(fetchStarted);
-      yield* play.expect(status).toHaveText("Not refreshed");
-      yield* Deferred.succeed(fetchCompleted, undefined);
-      yield* Fiber.join(click);
-      yield* play.expect(status).toHaveText("john.doe@example.invalid");
-      expect(reads).toBe(2);
-    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+        ),
+        sessionLayer,
+        RefreshSessionAndWait.layer.pipe(Layer.provide(sessionLayer)),
+      ]),
+    );
+    const play = yield* HtmlPlay.make(page, {
+      enabled: true,
+      loadConfig: false,
+    });
+    const status = HtmlLocator.role("status");
+    yield* play.expect(status).toHaveText("Not refreshed");
+    const click = yield* play
+      .click(HtmlLocator.role("button", { name: "Refresh and wait" }))
+      .pipe(Effect.forkChild);
+    yield* Deferred.await(fetchStarted);
+    yield* play.expect(status).toHaveText("Not refreshed");
+    yield* Deferred.succeed(fetchCompleted, undefined);
+    yield* Fiber.join(click);
+    yield* play.expect(status).toHaveText("john.doe@example.invalid");
+    expect(reads).toBe(2);
+  }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 );

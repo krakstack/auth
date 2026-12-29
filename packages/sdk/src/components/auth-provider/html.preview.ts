@@ -1,3 +1,4 @@
+import { Layer } from "effect";
 import { makeHtmlPreviewMount } from "../html-preview.fixture.js";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider/html";
 import { Effect, Redacted, Schema } from "effect";
@@ -6,20 +7,12 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { m } from "@/paraglide/messages";
 import { previewProjectConfig } from "../auth-preview-data.fixture.js";
-import {
-  AuthProviderState,
-  KrakstackAuthProvider,
-  KrakstackAuthRequired,
-} from "./html.js";
-import {
-  authProviderLayers,
-  GetAuthProjectConfig,
-  GetAuthSession,
-} from "./index.js";
+import { AuthProviderState, KrakstackAuthProvider, KrakstackAuthRequired } from "./html.js";
+import { authProviderLayers, GetAuthProjectConfig, GetAuthSession } from "./index.js";
 
-const Props = Schema.Struct({ locale: Schema.Literals(["en", "fr"]) }).annotate(
-  { identifier: "AuthProviderPreviewProps" },
-);
+const Props = Schema.Struct({ locale: Schema.Literals(["en", "fr"]) }).annotate({
+  identifier: "AuthProviderPreviewProps",
+});
 
 const ProviderStatus = Html.component({
   name: "AuthProviderPreviewStatus",
@@ -34,10 +27,7 @@ const ProviderStatus = Html.component({
     const config = AsyncResult.getOrElse(h.reads.auth.config, () => null);
     return h.p
       .attr("role", "status")
-      .children(
-        config?.name ??
-          m.component_docs_loading({}, { locale: h.props.locale }),
-      );
+      .children(config?.name ?? m.component_docs_loading({}, { locale: h.props.locale }));
   },
 });
 
@@ -78,13 +68,13 @@ const demoFor = (locale: typeof Props.Type.locale) =>
     Component.provide([
       GetAuthSession.toLayer(() => Effect.succeed(Redacted.make(null))),
       GetAuthProjectConfig.toLayer(() =>
-        Effect.succeed(
-          previewProjectConfig(m.component_docs_demo_project({}, { locale })),
-        ),
+        Effect.succeed(previewProjectConfig(m.component_docs_demo_project({}, { locale }))),
       ),
-      ...authProviderLayers.filter(
-        (layer) =>
-          layer !== GetAuthSession.live && layer !== GetAuthProjectConfig.live,
+      Layer.mergeAll(
+        Layer.empty,
+        ...authProviderLayers.filter(
+          (layer) => layer !== GetAuthSession.live && layer !== GetAuthProjectConfig.live,
+        ),
       ),
     ]),
   );
@@ -110,8 +100,7 @@ export const Preview = Html.component({
     ),
 });
 
-export const mountPreview = (props: typeof Props.Type) =>
-  makeHtmlPreviewMount(Preview, props);
+export const mountPreview = (props: typeof Props.Type) => makeHtmlPreviewMount(Preview, props);
 
 export const RequiredPreview = Html.component({
   name: "AuthRequiredPreview",

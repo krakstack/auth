@@ -1,5 +1,5 @@
 import type { AuthPreviewProps } from "../auth-preview.fixture.js";
-import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider";
+import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider/react";
 import { AdminOrganizationForm } from "./react.js";
 import { useState } from "react";
 import { organizationFormPreview } from "./index.preview.js";

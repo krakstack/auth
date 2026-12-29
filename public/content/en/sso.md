@@ -57,15 +57,30 @@ Saved secrets are never returned to the browser. To rotate credentials, edit the
 
 On the central sign-in page, enter the company email and choose **Continue**. Then choose **Continue with company SSO** alongside the email-code/password options. Auth discovers the organization's verified, enabled connection from its email domain. It redirects to the IdP, validates the callback, checks current organization membership, and selects that organization in the new session.
 
-An organization-specific login link may use `/sign-in?organization=YOUR-ORGANIZATION-SLUG`. The slug selects a connection; it never grants membership. A connection that is disabled or removed while a login is in progress cannot finish authentication.
+An organization-specific login link may use `/sign-in?organizationSlug=YOUR-ORGANIZATION-SLUG`. The slug selects a connection; it never grants membership. A connection that is disabled or removed while a login is in progress cannot finish authentication.
 
 The SDK sign-in form discovers SSO automatically after email entry and shows the button only for an available connection. English and French labels are built in:
 
-```tsx
-<Signin defaultRedirectTo="/" />
+```ts
+import { SigninLive, type SigninPageProps } from "@krak-stack/auth/signin/html";
+import type { Html } from "effect/ui/html";
+
+// The host owns session refresh and navigation.
+export const signInPage = <Msg>(
+  h: Html.H<Msg>,
+  props: SigninPageProps,
+  navigate: (href: string, authenticated: boolean) => Msg,
+) =>
+  SigninLive(h, {
+    props,
+    onEmit: {
+      Navigate: ({ href, authenticated }) => navigate(href, authenticated),
+      StepChanged: () => undefined,
+    },
+  });
 ```
 
-To override the label, pass `sso={{ label: ... }}`. Organization settings and discovery contracts are exported through `@krak-stack/auth/auth` and documented at `/api/docs`.
+To override the label, pass `ssoLabel`. Organization settings and discovery contracts are exported through `@krak-stack/auth/auth` and documented at `/api/docs`.
 
 ## Disable or remove a connection
 

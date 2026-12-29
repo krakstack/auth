@@ -33,7 +33,7 @@ export const AuthClientApi = HttpApi.make("AuthClientApi")
       title: "KrakStack Auth Client API",
       version: "1.0.0",
       description:
-        "Browser-facing API used by KrakStack Auth React components.",
+        "Browser-facing API used by KrakStack Auth Effect UI components.",
     }),
   )
   .add(

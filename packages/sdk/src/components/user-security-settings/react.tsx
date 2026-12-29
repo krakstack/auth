@@ -6,15 +6,15 @@ import { useId, type ReactNode } from "react";
 import { QRCode } from "@krak-stack/registry/qr-code/react";
 
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input as TextInput } from "@/components/ui/input";
+import { Badge } from "../../react-ui/badge.js";
+import { Button } from "../../react-ui/button.js";
+import { Field, FieldError, FieldLabel } from "../../react-ui/field.js";
+import { Input as TextInput } from "../../react-ui/input.js";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+} from "../../react-ui/collapsible.js";
 import { googleLogoPaths } from "../google-logo.js";
 import { PasswordInput } from "../password-input/react.js";
 import { accountSecurityClasses as classes } from "../user-button/classes.js";

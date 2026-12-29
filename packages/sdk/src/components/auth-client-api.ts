@@ -1,7 +1,6 @@
 import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import { AtomHttpApi } from "effect/reactivity";
-import { HttpApi, HttpApiClient } from "effect/http-api";
+import { HttpApiClient } from "effect/http-api";
 
 import { AuthClientApi } from "../api.js";
 import { defaultBaseUrl } from "../config.js";
@@ -60,43 +59,3 @@ export const authHttpClient = (
         }),
       ),
   }).pipe(Effect.provide(authHttpLayer(authClientApiUrl(baseUrl))));
-
-type AuthClientApiGroups =
-  typeof AuthClientApi extends HttpApi.HttpApi<string, infer Groups>
-    ? Groups
-    : never;
-
-type AuthClientApiClient = Pick<
-  AtomHttpApi.AtomHttpApiClient<never, string, AuthClientApiGroups>,
-  "mutation" | "query" | "runtime"
->;
-
-const createAuthClientApiClient = (key: string): AuthClientApiClient => {
-  class AuthClientApiClient extends AtomHttpApi.Service<AuthClientApiClient>()(
-    `AuthClientApi:${key}`,
-    {
-      api: AuthClientApi,
-      baseUrl: key,
-      httpClient: authHttpLayer(key),
-      transformClient: withCredentials,
-    },
-  ) {}
-
-  return AuthClientApiClient;
-};
-
-const authClientApis = new Map<string, AuthClientApiClient>();
-
-export const authClientApi: (baseUrl?: string) => AuthClientApiClient = (
-  baseUrl,
-) => {
-  const key = authClientApiUrl(baseUrl);
-  const existing = authClientApis.get(key);
-
-  if (existing) return existing;
-
-  const client = createAuthClientApiClient(key);
-  authClientApis.set(key, client);
-
-  return client;
-};

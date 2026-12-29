@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
   "extends": ["./node_modules/@effect/tsgo/oxlint-presets/recommended.json"],
-  "plugins": ["typescript", "unicorn", "oxc", "eslint", "react"],
+  "plugins": ["typescript", "unicorn", "oxc", "eslint"],
   "ignorePatterns": [
     ".agent/**",
     ".agents/**",
@@ -14,8 +14,7 @@
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
-    "tmp/**",
-    "src/components/ui/**"
+    "tmp/**"
   ],
   "categories": {
     "correctness": "error"
@@ -31,18 +30,13 @@
   },
   "overrides": [
     {
-      "files": ["packages/sdk/src/**/*.ts", "packages/sdk/src/**/*.tsx"],
+      "files": ["packages/sdk/src/**/*.ts"],
       "rules": {
         "effecttsgo/any-unknown-in-error-context": "warn"
       }
     },
     {
-      "files": [
-        "**/*.test.ts",
-        "**/*.test.tsx",
-        "**/*.spec.ts",
-        "**/*.spec.tsx"
-      ],
+      "files": ["**/*.test.ts", "**/*.spec.ts"],
       "env": {
         "vitest": true
       }

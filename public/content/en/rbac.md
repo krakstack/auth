@@ -144,47 +144,24 @@ const readRecord = (organizationId: string) =>
 
 Frontend helpers can hide unavailable controls, but frontend checks are never an authorization boundary.
 
-## Render the matrix
+## Control visibility
 
-Use Registry’s `AccessTable` to document roles and API-key permissions directly from the project’s `Access` definition.
+Pass the effective permissions to `HasPermission`. Keep server-side policy checks on the protected action.
 
-First define labels with `defineProjectAccessLabels`. Its shape is checked against the resources, actions, and roles in `Access`:
+```ts
+import { HasPermission } from "@krak-stack/auth/has-permission/html";
+import type { Html } from "effect/ui/html";
 
-```tsx
-import { defineProjectAccessLabels } from "@krak-stack/auth/access";
-
-export const AccessLabels = defineProjectAccessLabels(Access, {
-  project: "Example",
-  roles: {
-    owner: "Owner",
-    admin: "Admin",
-    support: "Support",
-    member: "Member",
-  },
-  permissions: {
-    records: {
-      label: "Records",
-      actions: { read: "Read", update: "Update" },
-    },
-    search: {
-      label: "Search",
-      actions: { execute: "Execute" },
-    },
-  },
-});
+export const publishControl = (
+  h: Html.H<never>,
+  permissions: ReadonlyArray<string>,
+  label: string,
+) =>
+  HasPermission(h, {
+    props: { permission: "report:publish", permissions },
+    slots: { content: h.p.children(label) },
+  });
 ```
-
-Then render the component where the reference should appear:
-
-```tsx
-import { AccessTable } from "@krak-stack/registry/access/table/react";
-
-export const PermissionsReference = () => (
-  <AccessTable access={Access} labels={AccessLabels} locale="en" />
-);
-```
-
-`labels` is optional; without it, identifiers are converted to simple display labels. Set `locale` to `"fr"` for the built-in French table headings, or pass `messages` to override headings. Derive published permission references from the same `Access` value used by policies rather than maintaining a separate table.
 
 ## Better Auth layers
 

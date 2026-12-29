@@ -40,6 +40,14 @@ export const apiKeyMetadata = (
     Schema.decodeUnknownOption(MetadataInput)(metadata),
     () => ({}),
   );
+export const withApiKeyReferrers = (
+  metadata: unknown,
+  referrers: ReadonlyArray<string>,
+) => ({
+  ...apiKeyMetadata(metadata),
+  allowedOrigins: Array.from(referrers),
+});
+
 export const apiKeyReferrers = (metadata: typeof Schema.Unknown.Type) =>
   Option.getOrElse(
     Schema.decodeUnknownOption(Referrers)(

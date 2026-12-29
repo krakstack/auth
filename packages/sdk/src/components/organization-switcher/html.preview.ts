@@ -3,7 +3,7 @@ import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider/html"
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 import { m } from "@/paraglide/messages";
-import { registerAuthPreview } from "../auth-preview.fixture.js";
+import { registerAuthPreview } from "../auth-data.fixture.js";
 import { KrakstackAuthProvider, provideAuth } from "../auth-provider/html.js";
 import { OrganizationSwitcher } from "./html.js";
 import { organizationSwitcherPreviewProps } from "./index.preview.js";

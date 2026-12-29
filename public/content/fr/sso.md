@@ -57,15 +57,30 @@ Les secrets enregistrés ne sont jamais renvoyés au navigateur. Pour effectuer 
 
 Sur la page centrale, saisissez le courriel professionnel puis choisissez **Continuer**. Choisissez ensuite **Continuer avec le SSO de l’entreprise**, à côté des options de code par courriel et de mot de passe. Auth trouve la connexion vérifiée et activée à partir du domaine, redirige vers le fournisseur, valide le retour, vérifie l’adhésion actuelle et sélectionne l’organisation dans la nouvelle session.
 
-Un lien propre à l’organisation peut utiliser `/sign-in?organization=YOUR-ORGANIZATION-SLUG`. Ce slug sélectionne une connexion sans accorder d’adhésion. Une connexion désactivée ou supprimée pendant le parcours ne permet pas de terminer l’authentification.
+Un lien propre à l’organisation peut utiliser `/sign-in?organizationSlug=YOUR-ORGANIZATION-SLUG`. Ce slug sélectionne une connexion sans accorder d’adhésion. Une connexion désactivée ou supprimée pendant le parcours ne permet pas de terminer l’authentification.
 
 Le formulaire de connexion du SDK recherche automatiquement une connexion SSO après la saisie de l’adresse courriel et affiche le bouton si une connexion est disponible. Les libellés sont intégrés en français et en anglais :
 
-```tsx
-<Signin defaultRedirectTo="/" />
+```ts
+import { SigninLive, type SigninPageProps } from "@krak-stack/auth/signin/html";
+import type { Html } from "effect/ui/html";
+
+// The host owns session refresh and navigation.
+export const signInPage = <Msg>(
+  h: Html.H<Msg>,
+  props: SigninPageProps,
+  navigate: (href: string, authenticated: boolean) => Msg,
+) =>
+  SigninLive(h, {
+    props,
+    onEmit: {
+      Navigate: ({ href, authenticated }) => navigate(href, authenticated),
+      StepChanged: () => undefined,
+    },
+  });
 ```
 
-Pour personnaliser le libellé, passez `sso={{ label: ... }}`. Les contrats de gestion et de découverte sont exportés via `@krak-stack/auth/auth` et documentés dans `/api/docs`.
+Pour personnaliser le libellé, passez `ssoLabel`. Les contrats de gestion et de découverte sont exportés via `@krak-stack/auth/auth` et documentés dans `/api/docs`.
 
 ## Désactiver ou supprimer une connexion
 

@@ -38,7 +38,7 @@ it.effect(
           ),
           SignOut.toLayer(() =>
             Effect.suspend(() =>
-              ++attempts === 1 ? Effect.fail("try again") : Effect.void,
+              ++attempts === 1 ? Effect.fail("Unavailable") : Effect.void,
             ),
           ),
           ReloadAfterSwitchAccount.toLayer(() =>

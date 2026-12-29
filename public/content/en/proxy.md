@@ -2,7 +2,7 @@
 slug: proxy
 path: /docs/proxy
 title: Proxy setup
-description: Run the recommended same-origin integration with a hardened server proxy and packaged React client.
+description: Run the recommended same-origin integration with a hardened server proxy and packaged Effect UI client.
 icon: lucide:network
 order: 10
 locale: en
@@ -50,35 +50,27 @@ During a mixed-version rollout, legacy custom-origin headers without a service k
 
 ## Add the catch-all route
 
-For TanStack Start, create `src/routes/api/auth.$.tsx`:
+Forward every method under `/api/auth/*` from your server request handler:
 
-```tsx
+```ts
 import { proxyAuthRequest } from "@krak-stack/auth/server";
-import { createFileRoute } from "@tanstack/react-router";
 
-const proxyAuth = (request: Request) =>
-  proxyAuthRequest(request, process.env.KRAKSTACK_AUTH_URL!);
+const authUrl = process.env.KRAKSTACK_AUTH_URL;
+if (!authUrl) throw new Error("KRAKSTACK_AUTH_URL is required");
 
-export const Route = createFileRoute("/api/auth/$")({
-  server: {
-    handlers: {
-      GET: ({ request }) => proxyAuth(request),
-      HEAD: ({ request }) => proxyAuth(request),
-      POST: ({ request }) => proxyAuth(request),
-      PUT: ({ request }) => proxyAuth(request),
-      PATCH: ({ request }) => proxyAuth(request),
-      DELETE: ({ request }) => proxyAuth(request),
-      OPTIONS: ({ request }) => proxyAuth(request),
-    },
-  },
-});
+export function handle(request: Request) {
+  if (new URL(request.url).pathname.startsWith("/api/auth/")) {
+    return proxyAuthRequest(request, authUrl);
+  }
+  return new Response(null, { status: 404 });
+}
 ```
 
 Keep the wildcard path unchanged so every Better Auth endpoint is forwarded. Do not implement a generic open proxy; the target must come from trusted server configuration.
 
 ## Compose with an Effect API
 
-If the application already sends `/api/*` requests through an Effect HTTP router, add the auth proxy to the same router instead of creating a dedicated TanStack Start route:
+If the application already sends `/api/*` requests through an Effect HTTP router, add the auth proxy to the same router:
 
 ```ts
 import { proxyAuthHttpEffect } from "@krak-stack/auth/server";
@@ -113,7 +105,7 @@ Omit `cookieDomain` for host-only cookies. Set it only when trusted applications
 
 ## Use the browser contract
 
-The packaged components and atoms use the application origin by default, so no Better Auth client needs to be created. For a custom Effect client, import the owned browser contract:
+The packaged components and queries use the application origin by default, so no Better Auth client needs to be created. For a custom Effect client, import the owned browser contract:
 
 ```ts
 import { AuthApiGroup } from "@krak-stack/auth/auth";
@@ -123,16 +115,7 @@ Register `AuthApiGroup` with `HttpApi` or use the combined `AuthClientApi` from 
 
 ## Add the provider
 
-```tsx
-import { KrakstackAuthProvider } from "@krak-stack/auth/auth-provider/react";
-
-<KrakstackAuthProvider
-  locale="en"
-  projectId={import.meta.env.VITE_KRAKSTACK_AUTH_PROJECT_ID}
->
-  <App />
-</KrakstackAuthProvider>;
-```
+See [provider setup](/docs/components#provider).
 
 ## Configure central auth
 

@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { Effect, Option, Redacted, Schema } from "effect";
+import { Effect, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { Query, Renderer } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -45,7 +45,7 @@ it.effect(
         expect(result._tag).toBe("Navigated");
       }
 
-      const decode = Schema.decodeUnknownSync(
+      const decode = Schema.decodeUnknownEffect(
         Schema.Struct({
           provider: Schema.String,
           oauth_query: Schema.optionalKey(Schema.String),
@@ -54,7 +54,9 @@ it.effect(
           ),
         }),
       );
-      expect(payloads.map((payload) => decode(payload))).toEqual([
+      expect(
+        yield* Effect.forEach(payloads, (payload) => decode(payload)),
+      ).toEqual([
         { provider: "google" },
         {
           provider: "google",
@@ -63,11 +65,9 @@ it.effect(
         },
       ]);
     }).pipe(
-      Effect.provide(RunSignin.live),
-      Effect.provide(Query.layer()),
-      Effect.provide(TestHtmlHost.layer()),
+      Effect.provide([RunSignin.live, Query.layer(), TestHtmlHost.layer()]),
       Effect.provideService(Renderer.Refs, {
-        lookup: () => Effect.succeed(Option.none()),
+        lookup: () => Effect.succeedNone,
       }),
     ),
 );

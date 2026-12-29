@@ -4,17 +4,17 @@ import { Effect, Redacted, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Loader2 } from "lucide-react";
 import { useId } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../../react-ui/button.js";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+} from "../../react-ui/card.js";
+import { Checkbox } from "../../react-ui/checkbox.js";
+import { Field, FieldError, FieldLabel } from "../../react-ui/field.js";
+import { Input } from "../../react-ui/input.js";
 import { getOAuthAuthorizationQuery } from "../../oauth/authorization.js";
 import { AuthCodeInput } from "../auth-code-input/react.js";
 import { BackButton } from "../back-button/react.js";

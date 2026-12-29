@@ -1,1 +1,7 @@
-for file in components/ui/*.tsx; do npx shadcn-ui@latest add -y -o $(basename "$file" .tsx); done
+#!/usr/bin/env bash
+set -euo pipefail
+items=()
+for file in src/components/effectcn/*.ts; do
+  items+=("@effectcn/$(basename "$file" .ts)")
+done
+bunx --bun shadcn add -y -o "${items[@]}"

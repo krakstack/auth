@@ -1,7 +1,7 @@
 import { useId, type ComponentProps } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Button } from "../../react-ui/button.js";
+import { Field, FieldError, FieldLabel } from "../../react-ui/field.js";
+import { Input } from "../../react-ui/input.js";
 import { passwordRecoveryClass } from "./classes.js";
 import { canRequestPasswordRecovery, passwordRecovery } from "./index.js";
 import type { PasswordInputProps } from "./schema.js";

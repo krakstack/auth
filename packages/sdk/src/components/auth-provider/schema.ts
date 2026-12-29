@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { ApiKeyPanelProps } from "../api-key-management/schema.js";
 
 const PermissionGrant = Schema.Record(Schema.String, Schema.Array(Schema.String));
 
@@ -20,6 +21,7 @@ export const AuthProviderProps = Schema.Struct({
 
 export const AuthProviderHtmlProps = Schema.Struct({
   ...AuthProviderProps.fields,
+  accessLabels: ApiKeyPanelProps.fields.permissionLabels,
   access: Schema.optional(
     Schema.Struct({
       apiKeyPermissions: Schema.Struct({

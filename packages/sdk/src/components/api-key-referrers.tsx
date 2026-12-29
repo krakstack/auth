@@ -1,5 +1,5 @@
 import type { Schema } from "effect";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "../react-ui/badge.js";
 import { apiKeyMetadata, apiKeyReferrers } from "./api-key.js";
 export { apiKeyReferrers } from "./api-key.js";
 

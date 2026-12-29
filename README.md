@@ -1,6 +1,6 @@
 # Krakstack Auth
 
-Self-hosted identity infrastructure built with Better Auth, PostgreSQL, Effect, and TanStack Start. Krakstack Auth centralizes credentials, sessions, users, organizations, OAuth clients, API keys, two-factor authentication, project branding, and custom auth domains.
+Self-hosted identity infrastructure built with Better Auth, PostgreSQL, and Effect UI. Krakstack Auth centralizes credentials, sessions, users, organizations, OAuth clients, API keys, two-factor authentication, project branding, and custom auth domains.
 
 Krakstack Auth is self-hosted software. There is no managed cloud service or public customer administration service at `auth.krakstack.net`; that host serves the project documentation and the maintainer's own instance.
 
@@ -88,9 +88,9 @@ an application migration.
 | Layer        | Technology                         |
 | ------------ | ---------------------------------- |
 | Runtime      | Bun                                |
-| Application  | TanStack Start and React           |
+| Application  | Effect UI HTML and Vite            |
 | Identity     | Better Auth and OAuth Provider     |
 | Services     | Effect and Effect HttpApi          |
 | Database     | PostgreSQL and Effect SQL          |
-| Styling      | Tailwind CSS and shadcn components |
+| Styling      | Tailwind CSS, KrakStack, effectcn  |
 | Localization | Paraglide.js and Inlang            |

@@ -24,7 +24,7 @@ Create a project in **Admin > Projects** when you need shared branding and enabl
 
 Proxy `/api/auth/*` from your application to Krakstack Auth. Browser cookies remain first-party to the application origin and the Better Auth client calls a same-origin endpoint. This is the pattern used by Kokobi.
 
-Use this for first-party TanStack Start applications unless you need a standards-only integration.
+Use this for first-party Effect UI applications unless you need a standards-only integration.
 
 ```env
 KRAKSTACK_AUTH_URL=https://auth.example.com

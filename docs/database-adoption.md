@@ -90,7 +90,7 @@ bun run test
 
 Migration tests allocate disposable databases on the configured test cluster,
 require CREATE DATABASE privileges, and drop their own fixtures afterward.
-Vitest discovers only source/SDK `*.test.ts` and `*.test.tsx` files, not temporary
+Vitest discovers only source/SDK `*.test.ts` files, not temporary
 Playwright scripts under `tmp/`.
 
 ## Future upgrades and rollback

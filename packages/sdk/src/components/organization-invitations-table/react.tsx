@@ -1,10 +1,10 @@
-import type { DataTableColDef } from "@krak-stack/registry/data-table";
+import type { DataTableColDef } from "@krak-stack/registry/data-table/react";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "../../react-ui/badge.js";
 import type { AuthInvitation } from "../../auth/schema.js";
 import { normalizeOrganizationRole } from "../../roles.js";
 import { DataTable } from "../appearance.js";

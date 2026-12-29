@@ -32,7 +32,7 @@ Krakstack Auth est un service d'identité central basé sur Better Auth. Il gèr
 - Mot de passe, code par courriel, connexion Google et authentification TOTP
 - Utilisateurs et organisations partagés entre plusieurs applications
 - Flux OAuth 2.1 par code d'autorisation et découverte OpenID Connect
-- Formulaires React, contrôles de compte, sélection d'organisation et gardes d'accès
+- Formulaires Effect UI, contrôles de compte, sélection d'organisation et gardes d'accès
 - Marque, thèmes CSS, logos et méthodes de connexion propres à chaque projet
 - Domaines d'authentification associés à des projets ou organisations
 - Clients Effect HttpApi typés pour les communications serveur à serveur
@@ -58,6 +58,6 @@ N'exposez jamais `KRAKSTACK_AUTH_SERVICE_API_KEY` dans une variable `VITE_*` ou 
 1. Confirmez la configuration du service auth et de sa frontière d'administration.
 2. Créez un projet si vous avez besoin d'une marque ou de méthodes de connexion partagées.
 3. Choisissez l'une des trois méthodes de configuration.
-4. Ajoutez le fournisseur React et la source CSS si vous utilisez les composants.
+4. Ajoutez le fournisseur Effect UI et la source CSS si vous utilisez les composants.
 5. Enregistrez les origines, URI de redirection ou domaines de production.
 6. Consultez les listes de contrôle de sécurité et de déploiement.

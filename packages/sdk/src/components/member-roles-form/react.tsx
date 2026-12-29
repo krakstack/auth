@@ -1,8 +1,8 @@
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { useId } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Button } from "../../react-ui/button.js";
+import { Field, FieldError, FieldLabel } from "../../react-ui/field.js";
 import {
   Select,
   SelectContent,
@@ -10,7 +10,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../../react-ui/select.js";
 import { memberRolesFormClasses as classes } from "./classes.js";
 import {
   canSubmitMemberRoles,

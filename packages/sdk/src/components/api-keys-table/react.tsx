@@ -1,7 +1,7 @@
 import type {
   DataTableColDef,
   DataTableRowAction,
-} from "@krak-stack/registry/data-table";
+} from "@krak-stack/registry/data-table/react";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { AsyncResult } from "effect/reactivity";
@@ -160,6 +160,6 @@ const ScopedTable = ({ onEdit, onDelete, refreshKey, ...props }: Props) => {
 export const ApiKeysTable = (props: Props) => {
   const locale = useKrakstackLocale(props.locale);
   return (
-    <ScopedTable {...props} locale={locale} key={apiKeyTargetKey(props)} />
+    <ScopedTable key={apiKeyTargetKey(props)} {...props} locale={locale} />
   );
 };

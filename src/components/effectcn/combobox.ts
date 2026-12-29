@@ -26,33 +26,23 @@ export const ComboboxButton = <Msg>(
       ),
     )
     .children(
-      combobox.value(
-        h.span.class(
-          "min-w-0 truncate data-[placeholder]:text-muted-foreground",
-        ),
-      ),
+      combobox.value(h.span.class("min-w-0 truncate data-[placeholder]:text-muted-foreground")),
       combobox
-        .icon(
-          h.span.class(
-            "grid shrink-0 place-items-center text-muted-foreground",
-          ),
-        )
+        .icon(h.span.class("grid shrink-0 place-items-center text-muted-foreground"))
         .children(ChevronsUpDown(h, { size: 14 })),
     );
 
-export const ComboboxClear = <Msg>(
-  h: Html.H<Msg>,
-  combobox: Parts,
-  options: ClassOption = {},
-) =>
-  combobox.clear({
-    element: h.button.class(
-      cn(
-        "text-muted-foreground hover:bg-accent grid size-6 shrink-0 place-items-center rounded-sm",
-        options.class,
+export const ComboboxClear = <Msg>(h: Html.H<Msg>, combobox: Parts, options: ClassOption = {}) =>
+  combobox
+    .clear({
+      element: h.button.class(
+        cn(
+          "text-muted-foreground hover:bg-accent grid size-6 shrink-0 place-items-center rounded-sm",
+          options.class,
+        ),
       ),
-    ),
-  })?.children(X(h, { size: 14 }));
+    })
+    ?.children(X(h, { size: 14 }));
 
 export const ComboboxPositioner = <Msg>(h: Html.H<Msg>, combobox: Parts) =>
   combobox.positioner(h.div.class("outline-none"));
@@ -64,17 +54,20 @@ export const ComboboxPopup = <Msg>(h: Html.H<Msg>, combobox: Parts) =>
     ),
   );
 
-export const ComboboxSearchInput = <Msg>(
+export const ComboboxInput = <Msg>(
   h: Html.H<Msg>,
   combobox: Parts,
-  placeholder: string,
+  options: { class?: string } = {},
 ) =>
+  combobox.input(
+    h.input.class(
+      `min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground ${options.class ?? ""}`,
+    ),
+  );
+
+export const ComboboxSearchInput = <Msg>(h: Html.H<Msg>, combobox: Parts, placeholder: string) =>
   combobox
-    .inputGroup(
-      h.div.class(
-        "flex shrink-0 items-center border-b pl-3 text-muted-foreground",
-      ),
-    )
+    .inputGroup(h.div.class("flex shrink-0 items-center border-b pl-3 text-muted-foreground"))
     .children(
       Search(h, { size: 14 }),
       combobox.input(
@@ -88,21 +81,13 @@ export const ComboboxSearchInput = <Msg>(
 
 export const ComboboxList = <Msg>(h: Html.H<Msg>, combobox: Parts) =>
   combobox.list(
-    h.div.class(
-      "min-h-0 flex-1 scroll-py-1 overflow-y-auto p-1 outline-none data-[empty]:p-0",
-    ),
+    h.div.class("min-h-0 flex-1 scroll-py-1 overflow-y-auto p-1 outline-none data-[empty]:p-0"),
   );
 
 export const ComboboxEmpty = <Msg>(h: Html.H<Msg>, combobox: Parts) =>
-  combobox.empty(
-    h.div.class("px-3 py-5 text-center text-muted-foreground empty:hidden"),
-  );
+  combobox.empty(h.div.class("px-3 py-5 text-center text-muted-foreground empty:hidden"));
 
-export const ComboboxItem = <Msg>(
-  h: Html.H<Msg>,
-  combobox: Parts,
-  value: string,
-) =>
+export const ComboboxItem = <Msg>(h: Html.H<Msg>, combobox: Parts, value: string) =>
   combobox.item({
     element: h.div.class(
       "flex min-h-7.5 cursor-default items-center justify-between gap-2 rounded-sm px-2 py-1 leading-snug select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:font-medium data-[disabled]:text-muted-foreground data-[disabled]:opacity-60",
@@ -110,11 +95,7 @@ export const ComboboxItem = <Msg>(
     value,
   });
 
-export const ComboboxItemIndicator = <Msg>(
-  h: Html.H<Msg>,
-  combobox: Parts,
-  value: string,
-) =>
+export const ComboboxItemIndicator = <Msg>(h: Html.H<Msg>, combobox: Parts, value: string) =>
   combobox.itemIndicator({
     element: h.span.class(
       "mr-1.5 mb-0.5 ml-2.5 h-[9px] w-[5px] shrink-0 rotate-45 border-r-[1.5px] border-b-[1.5px] border-brand",

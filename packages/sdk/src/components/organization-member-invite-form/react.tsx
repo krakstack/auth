@@ -3,9 +3,9 @@ import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/reac
 import { Component } from "effect/ui";
 import { AsyncResult } from "effect/reactivity";
 import { useId } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Button } from "../../react-ui/button.js";
+import { Field, FieldError, FieldLabel } from "../../react-ui/field.js";
+import { Input } from "../../react-ui/input.js";
 import {
   Select,
   SelectContent,
@@ -13,7 +13,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../../react-ui/select.js";
 import { useAuth } from "../auth-provider/react.js";
 import { organizationScope } from "../organization-scope.js";
 import {

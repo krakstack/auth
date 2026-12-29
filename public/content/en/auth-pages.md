@@ -18,146 +18,89 @@ The SDK provides the auth forms, but your application owns their routes, layout,
 
 Mount `KrakstackAuthProvider` above every auth page. For the recommended proxy setup, omit `baseUrl` so the browser client uses the application's own origin.
 
-```tsx
-import { Outlet, createRootRoute } from "@tanstack/react-router";
-import { KrakstackAuthProvider } from "@krak-stack/auth/auth-provider/react";
-import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider";
-import { getLocale, locales } from "@/paraglide/runtime";
-
-export const Route = createRootRoute({
-  component: () => (
-    <KrakstackProvider locale={getLocale()} locales={locales}>
-      <KrakstackAuthProvider
-        projectId={import.meta.env.VITE_KRAKSTACK_AUTH_PROJECT_ID}
-      >
-        <Outlet />
-      </KrakstackAuthProvider>
-    </KrakstackProvider>
-  ),
-});
-```
-
-The provider loads project branding and enabled authentication methods. Set the active Paraglide locale on the enclosing `KrakstackProvider`, and keep the project ID public in `VITE_KRAKSTACK_AUTH_PROJECT_ID`. The React auth provider also syncs the resolved locale to the signed-in user's account; see [locale syncing](/docs/components#locale-syncing) for public-page boundaries and failure handling.
-
-## Auth layout
-
-Create a pathless `_auth` layout for shared page chrome and to redirect users who are already signed in. Preserve a validated `redirect` query parameter so users return to their original destination.
-
-```tsx
-import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { useAuth } from "@krak-stack/auth/auth-provider/react";
-import { AsyncResult } from "effect/reactivity";
-import { Schema } from "effect";
-
-const AuthSearch = Schema.toStandardSchemaV1(
-  Schema.Struct({
-    redirect: Schema.optional(Schema.String),
-  }).annotate({ identifier: "AuthSearch" }),
-);
-
-const safeReturnPath = (value: string | undefined) => {
-  if (!value?.startsWith("/") || value.startsWith("//")) return "/";
-
-  const url = new URL(value, "https://app.invalid");
-  if (url.origin !== "https://app.invalid") return "/";
-  return `${url.pathname}${url.search}${url.hash}`;
-};
-
-export const Route = createFileRoute("/_auth")({
-  validateSearch: AuthSearch,
-  component: AuthLayout,
-});
-
-function AuthLayout() {
-  const search = Route.useSearch();
-  const auth = useAuth();
-  if (!auth || AsyncResult.isInitial(auth.sessionResult)) return null;
-  const session = AsyncResult.getOrElse(auth.sessionResult, () => null);
-
-  if (session) {
-    return <Navigate href={safeReturnPath(search.redirect)} reloadDocument />;
-  }
-
-  return (
-    <main className="mx-auto flex min-h-screen max-w-md items-center px-4">
-      <Outlet />
-    </main>
-  );
-}
-```
-
-The schema validates the search shape; `safeReturnPath` enforces the security boundary. Never send an untrusted absolute or protocol-relative URL to `<Navigate href>`.
+Apply `provideAuth` to the parent component as shown in [Effect UI components and CSS](/docs/components).
 
 ## Add the form routes
 
-Create these public paths. The components link and redirect to one another using these names:
-
 | Route             | Component       | Purpose                                    |
 | ----------------- | --------------- | ------------------------------------------ |
-| `/sign-in`        | `Signin`        | Password, email-code, and social sign-in   |
-| `/verify-email`   | `VerifyEmail`   | Email verification code                    |
-| `/reset-password` | `ResetPassword` | Request or complete a password reset       |
-| `/2fa`            | `TwoFactor`     | TOTP, email-code, or backup-code challenge |
+| `/sign-in`        | `SigninLive`        | Password, email-code, and social sign-in   |
+| `/verify-email`   | `VerifyEmailLive`   | Email verification code                    |
+| `/reset-password` | `ResetPasswordLive` | Request or complete a password reset       |
+| `/2fa`            | `TwoFactorLive`     | TOTP, email-code, or backup-code challenge |
 
-A minimal TanStack Router page follows the same pattern for each component:
+```ts
+import { SigninLive, type SigninPageProps } from "@krak-stack/auth/signin/html";
+import type { Html } from "effect/ui/html";
 
-```tsx
-import { Signin } from "@krak-stack/auth/signin/react";
-import { createFileRoute } from "@tanstack/react-router";
-
-export const Route = createFileRoute("/_auth/sign-in")({
-  component: () => <Signin />,
-});
+// The host owns session refresh and navigation.
+export const signInPage = <Msg>(
+  h: Html.H<Msg>,
+  props: SigninPageProps,
+  navigate: (href: string, authenticated: boolean) => Msg,
+) =>
+  SigninLive(h, {
+    props,
+    onEmit: {
+      Navigate: ({ href, authenticated }) => navigate(href, authenticated),
+      StepChanged: () => undefined,
+    },
+  });
 ```
 
-Repeat this route with `VerifyEmail`, `ResetPassword`, and `TwoFactor`. There is no `/sign-up` route or `Signup` component. Email OTP and Google create an account when the identity does not exist, directly from the sign-in flow; password authentication is sign-in only. Use the exact public paths above unless you also customize every link and callback that refers to them.
-
-## Forgot-password entry
-
-`Signin` links to `/reset-password`. Without a token, `ResetPassword` collects the email address and requests a reset link. When the user returns from that email with a token, the same component displays the new-password form. The request response stays generic so it does not disclose whether an account exists.
+Handle `Navigate` in the host. Refresh the session after authentication and preserve signed OAuth parameters during navigation. For password recovery, pass the callback as `redirectTo`, wrap the token in `Redacted` and handle `PasswordChanged`.
 
 ## Protected application routes
 
-Use a parent route guard to redirect unauthenticated visitors for navigation and user experience:
+`KrakstackAuthRequired` waits for project configuration. It does not require a signed-in user. Read `AuthProviderState.session` in a descendant and check for a successful, non-null session before rendering private content. Enforce access on the server.
 
-```tsx
-import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { useAuth } from "@krak-stack/auth/auth-provider/react";
-import { AsyncResult } from "effect/reactivity";
+```ts
+import { KrakstackAuthRequired } from "@krak-stack/auth/auth-provider/html";
+import { Loading } from "@krak-stack/registry/loading/html";
+import type { Html } from "effect/ui/html";
 
-export const Route = createFileRoute("/_protected")({
-  component: ProtectedLayout,
-});
-
-function ProtectedLayout() {
-  const location = Route.useLocation();
-  const auth = useAuth();
-  if (!auth || !AsyncResult.isSuccess(auth.sessionResult)) return null;
-  const session = auth.sessionResult.value;
-
-  if (!session?.user) {
-    return <Navigate to="/sign-in" search={{ redirect: location.href }} />;
-  }
-
-  return <Outlet />;
-}
+// Render inside KrakstackAuthProvider.
+export const Example = <Msg>(h: Html.H<Msg>) =>
+  KrakstackAuthRequired(h, {
+    props: {},
+    slots: {
+      content: h.main.children("Your page content"),
+      fallback: Loading(h, { props: {} }),
+    },
+  });
 ```
-
-Route guards are not authorization. A user can call backend endpoints without visiting the page, so every protected API operation must also use `AuthService.requireUser()`, `requireOrganization()`, or `requireUserOrganization()`.
 
 ## Organization access
 
-Use `MemberRequired` when a page should explain missing organization access and allow a pending invitation to be accepted:
+Use `MemberRequired` to check membership and offer pending invitations. Enforce permissions on the server for every request.
 
-```tsx
-import { MemberRequired } from "@krak-stack/auth/member-required/react";
+```ts
+import {
+  KrakstackAuthProvider,
+  provideAuth,
+} from "@krak-stack/auth/auth-provider/html";
+import { MemberRequired } from "@krak-stack/auth/member-required/html";
+import { Schema } from "effect";
+import { Html } from "effect/ui/html";
 
-<MemberRequired
-  organizationId={organizationId}
-  contactEmail="support@example.com"
->
-  <OrganizationDashboard />
-</MemberRequired>;
+export const OrganizationPage = Html.component({
+  name: "OrganizationPage",
+  props: Schema.Struct({ organizationId: Schema.String }),
+  model: Schema.Null,
+  message: Schema.Never,
+})
+  .make({
+    init: () => null,
+    update: () => null,
+    view: (h) =>
+      KrakstackAuthProvider(h, {
+        props: {},
+        view: () =>
+          MemberRequired(h, {
+            props: { organizationId: h.props.organizationId },
+            slots: { content: h.p.children("Organization dashboard") },
+          }),
+      }),
+  })
+  .pipe(provideAuth);
 ```
-
-This is a UI boundary only. Repeat membership and role checks in backend services.

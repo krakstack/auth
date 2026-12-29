@@ -1,9 +1,5 @@
-import type { CSSProperties } from "react";
-import type {
-  AuthEmailSettings,
-  AuthEmailTextStyle,
-  AuthEmailTypography,
-} from "./schema";
+type CSSProperties = Record<string, string | number | undefined>;
+import type { AuthEmailSettings, AuthEmailTextStyle, AuthEmailTypography } from "./schema";
 
 export const emailDefaultColors = {
   primary: "#0A1F44",
@@ -27,10 +23,7 @@ export const emailFontStacks = {
 
 export type EmailTextRole = Exclude<keyof AuthEmailTypography, "font">;
 
-export const resolveEmailRoleColor = (
-  settings: AuthEmailSettings,
-  role: EmailTextRole,
-) => {
+export const resolveEmailRoleColor = (settings: AuthEmailSettings, role: EmailTextRole) => {
   const key =
     role === "button"
       ? "primaryForeground"
@@ -38,14 +31,11 @@ export const resolveEmailRoleColor = (
         ? "mutedForeground"
         : "foreground";
   return (
-    settings.typography?.[role]?.color ??
-    settings.appearance?.[key] ??
-    emailDefaultColors[key]
+    settings.typography?.[role]?.color ?? settings.appearance?.[key] ?? emailDefaultColors[key]
   );
 };
 
-// These are the existing renderer's sizes, including React Email's help-text
-// and button defaults. Display resolved values without materializing overrides.
+// Display resolved values without materializing overrides.
 export const emailDefaultTextSizes = {
   heading: 32,
   body: 16,
@@ -73,10 +63,8 @@ export const resolveEmailTextStyle = (
   role: EmailTextRole,
   override?: AuthEmailTextStyle,
 ) => ({
-  font:
-    override?.font ?? typography?.[role]?.font ?? typography?.font ?? "sans",
-  size:
-    override?.size ?? typography?.[role]?.size ?? emailDefaultTextSizes[role],
+  font: override?.font ?? typography?.[role]?.font ?? typography?.font ?? "sans",
+  size: override?.size ?? typography?.[role]?.size ?? emailDefaultTextSizes[role],
 });
 
 // Omitted styles intentionally leave the existing email's typography untouched.
@@ -91,19 +79,11 @@ export const emailTextStyle = (
   const color = override?.color ?? typography?.[role]?.color;
   const formatting = { ...typography?.[role], ...override };
   const style: CSSProperties = {};
-  if (formatting.bold !== undefined)
-    style.fontWeight = formatting.bold ? 700 : 400;
-  if (formatting.italic !== undefined)
-    style.fontStyle = formatting.italic ? "italic" : "normal";
-  if (
-    formatting.underline !== undefined ||
-    formatting.strikethrough !== undefined
-  ) {
+  if (formatting.bold !== undefined) style.fontWeight = formatting.bold ? 700 : 400;
+  if (formatting.italic !== undefined) style.fontStyle = formatting.italic ? "italic" : "normal";
+  if (formatting.underline !== undefined || formatting.strikethrough !== undefined) {
     style.textDecoration =
-      [
-        formatting.underline ? "underline" : "",
-        formatting.strikethrough ? "line-through" : "",
-      ]
+      [formatting.underline ? "underline" : "", formatting.strikethrough ? "line-through" : ""]
         .filter(Boolean)
         .join(" ") || "none";
   }
@@ -114,8 +94,7 @@ export const emailTextStyle = (
     style.fontSize = size;
     style.lineHeight = role === "heading" || role === "code" ? "1.25" : "1.5";
   }
-  if (override?.lineHeight !== undefined)
-    style.lineHeight = override.lineHeight;
+  if (override?.lineHeight !== undefined) style.lineHeight = override.lineHeight;
   return style;
 };
 

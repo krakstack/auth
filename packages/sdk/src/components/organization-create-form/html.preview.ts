@@ -1,4 +1,4 @@
-import type { AuthPreviewProps } from "../auth-preview.fixture.js";
+import type { AuthPreviewProps } from "../auth-data.fixture.js";
 import { mountOrganizationForm } from "../organization-profile-form/html.preview.js";
 
 export const mountPreview = (props: AuthPreviewProps) =>

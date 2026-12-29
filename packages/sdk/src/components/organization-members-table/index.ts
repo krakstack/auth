@@ -77,7 +77,7 @@ export const memberTableScope = (
   props: OrganizationMembersTableProps,
   provider?: {
     baseUrl?: string | undefined;
-    session: typeof GetSessionResponse.Type;
+    session: GetSessionResponse;
     organization: FullAuthOrganization | null;
   },
 ) => {

@@ -136,7 +136,7 @@ export const organizationMemberInviteFormBehaviours: {
   ) =>
     Model | Component.Step<Model, Message, Event, SendOrganizationInvitation>;
 } = {
-  init: (): typeof Model.Type => ({
+  init: (): Model => ({
     role: "member",
     roleOpen: false,
     status: "idle",

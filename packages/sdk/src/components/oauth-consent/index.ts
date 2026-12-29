@@ -142,7 +142,7 @@ export class SubmitOAuthConsent extends Command.Service<SubmitOAuthConsent>()(
         }),
       ),
       Effect.flatMap(({ url }) =>
-        Schema.decodeUnknownEffect(
+        Schema.decodeEffect(
           AuthRedirectURLFromString(globalThis.location?.origin),
         )(url),
       ),

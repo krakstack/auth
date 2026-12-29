@@ -4,11 +4,11 @@ import { Redacted, Schema } from "effect";
 import { Component } from "effect/ui";
 import { useCallback, useId } from "react";
 import { AppWindow, Building2, TriangleAlert, UserRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { FieldLabel } from "@/components/ui/field";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "../react-ui/button.js";
+import { Card, CardContent } from "../react-ui/card.js";
+import { Input } from "../react-ui/input.js";
+import { FieldLabel } from "../react-ui/field.js";
+import { Dialog } from "../react-ui/dialog.js";
 import {
   DialogContent,
   DialogHeader,

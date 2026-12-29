@@ -27,7 +27,7 @@ const demoSignin = (locale: "en" | "fr") =>
           Redacted.make(baseUrl === switchUrl ? previewSession(locale) : null),
         ),
       ),
-      SignOut.toLayer(() => Effect.fail("Demo sign-out is disabled")),
+      SignOut.toLayer(() => Effect.fail("Unavailable")),
       ReloadAfterSwitchAccount.toLayer(() => Effect.void),
       RunSignin.toLayer(({ intent }) =>
         Effect.succeed(
