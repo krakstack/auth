@@ -1,3 +1,4 @@
+import { hasAdminKey } from "./middleware.server";
 import {
   ExtraApiKeyPermissions,
   ExtraBadRequest,
@@ -322,14 +323,18 @@ export const authApiHandler = HttpApiBuilder.group(
             request,
             "Could not create API key",
           );
-          const session = yield* requireMutableUserSession(request);
-
+          const machine =
+            payload.configId === "service" &&
+            (yield* hasAdminKey(request.headers));
+          const session = machine
+            ? undefined
+            : yield* requireMutableUserSession(request);
           if (
+            session &&
             payload.configId === "service" &&
             !hasAdminRole(userRole(session.user))
-          ) {
+          )
             return yield* new HttpApiError.Forbidden({});
-          }
 
           const permissions = payload.permissions
             ? Object.fromEntries(
@@ -342,7 +347,7 @@ export const authApiHandler = HttpApiBuilder.group(
             Parameters<typeof client.api.createApiKey>[0]
           >["body"] = {
             configId: payload.configId,
-            userId: session.user.id,
+            userId: session?.user.id ?? "auth-admin",
           };
           if (payload.name) body = { ...body, name: payload.name };
           if (payload.organizationId) {

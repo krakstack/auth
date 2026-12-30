@@ -20,10 +20,10 @@ import { Previews } from "./previews";
 import { AccountLocale } from "@/services/auth/client/components/account-locale";
 import { Redirect } from "@/navigation";
 
-const Props = Schema.Struct({ route: SiteRoute });
+const Props = Schema.Struct({ route: SiteRoute, adminOrganizationId: Schema.optional(Schema.String) });
 const Gate = Html.component({
   name: "AdminGate",
-  props: Schema.Struct({ route: AdminRoutes }),
+  props: Schema.Struct({ route: AdminRoutes, adminOrganizationId: Schema.optional(Schema.String) }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { auth: AuthProviderState },
@@ -32,7 +32,7 @@ const Gate = Html.component({
   init: () => null,
   update: () => null,
   view: (h) => {
-    const organizationId = import.meta.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID;
+    const organizationId = h.props.adminOrganizationId;
     const result = h.reads.auth.session;
     if (!organizationId || AsyncResult.isFailure(result))
       return h.p
@@ -108,7 +108,7 @@ export const PrivateSite = Html.component({
                   preview
                     ? Previews(h, {})
                     : admin
-                      ? Gate(h, { props: { route } })
+                      ? Gate(h, { props: { route, adminOrganizationId: h.props.adminOrganizationId } })
                       : Schema.is(AuthRoutes)(route) && AuthPage(h, { props: { route } }),
                 ),
             }),

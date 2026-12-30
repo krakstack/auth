@@ -90,7 +90,18 @@ export class ProjectWebhooks extends Context.Service<ProjectWebhooks>()(
           id: current.id,
         });
       });
-      return { endpoint, configure, list, deliveries };
+      const remove = Effect.fn("ProjectWebhooks.remove")(function* (input: {
+        projectId: string;
+        id: string;
+      }) {
+        const current = yield* endpoint(input);
+        if (current?.id === input.id)
+          yield* webhooks.delete({
+            organizationId: input.projectId,
+            id: input.id,
+          });
+      });
+      return { endpoint, configure, remove, list, deliveries };
     }),
   },
 ) {

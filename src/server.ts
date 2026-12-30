@@ -77,6 +77,7 @@ const handle = async (request: Request) => {
     const rendered = await Effect.runPromise(
       HtmlServer.renderToHtml(SiteApp, {
         route,
+        adminOrganizationId: process.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID,
         initialPlatform: readDocsPlatform(request.headers.get("cookie") ?? ""),
       }).pipe(
         Effect.provide([

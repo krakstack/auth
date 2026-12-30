@@ -70,4 +70,18 @@ export const AdminProjectWebhooksApiGroup = HttpApiGroup.make("projectWebhooks")
       },
     ),
   )
+  .add(
+    HttpApiEndpoint.delete(
+      "deleteProjectWebhook",
+      "/admin/projects/:projectId/webhook/:id",
+      {
+        params: { projectId: Schema.NonEmptyString, id: Schema.NonEmptyString },
+        error: [
+          HttpApiError.Unauthorized,
+          HttpApiError.Forbidden,
+          HttpApiError.InternalServerError,
+        ],
+      },
+    ),
+  )
   .middleware(AdminAuthMiddleware);

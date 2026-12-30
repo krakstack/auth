@@ -34,16 +34,22 @@ Consumer applications remain responsible for resource authorization and tenant-s
 
 ## Deployment Status
 
-The current GHCR image is the official deployment artifact and embeds official-instance `VITE_*` values at build time. It is not yet demonstrated as a generic runtime-configurable image for another auth origin. Build a deployment-specific image and review the [self-hosting limitations](https://auth.krakstack.net/en/docs/self-hosting) before operating another instance.
+For local Docker hosting and automated application registration through the existing admin APIs, see the [Alchemy provider](packages/sdk/ALCHEMY.md). Connect to an onboarded server using an admin login or build an image from this checkout for generated admin key support. The browser uses the current origin for Auth and receives the admin organization ID from the server. Provide `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` at runtime. Logo storage requires S3 credentials only when used.
 
 ## Source Development
 
+Start Docker and install dependencies with Bun. No `.env` or manual migration is required. On a fresh development database, use `LOCAL_ADMIN_EMAIL` once to create your local administrator:
+
 ```bash
-cp .env.example .env
-bun install
-bun run db:migrate
-bun run dev
+bun install --frozen-lockfile
+LOCAL_ADMIN_EMAIL=admin@example.test bun run dev
 ```
+
+Alchemy prompts for a password and creates the administrator, credential and organization membership in one transaction. This setup never promotes existing users or resets passwords. On subsequent starts use `bun run dev`. To trust additional local applications, use `LOCAL_APP_ORIGINS=http://localhost:3100,http://localhost:3102 bun run dev`.
+
+[Alchemy](alchemy.run.ts) runs Auth from source at [localhost:3001](http://localhost:3001), generates stable application and session secrets, and starts PostgreSQL 18 on `127.0.0.1:15434`. Use `PORT=3101 bun run dev` if port 3001 is occupied. Point consuming applications at the same Auth origin. Admin access requires an administrator and organization. Set `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` to the organization ID if it differs from `local`.
+
+The `KrakStackAuthDev` stack is independent of any existing Docker Auth server. Stopping Vite leaves PostgreSQL running. Keep `.alchemy/` private. `bun alchemy destroy --stage local` deletes this development database and its generated secrets. See `.env.example` for optional integrations and manual deployments.
 
 | Command                   | Purpose                                      |
 | ------------------------- | -------------------------------------------- |
@@ -59,7 +65,7 @@ bun run dev
 | `bun run db:adopt`        | Verify and adopt an existing database        |
 | `bun run db:adopt:test`   | Verify and adopt `TEST_DATABASE_URL`         |
 
-Database-backed service tests must use `TEST_DATABASE_URL`, never `DATABASE_URL`.
+`bun run test` starts a temporary PostgreSQL database on a free loopback port, migrates it and supplies `TEST_DATABASE_URL` to the existing tests. Each run uses its own Alchemy stage and tears it down on exit. The manual migration and adoption commands still require explicit connection URLs.
 
 ### SDK releases
 

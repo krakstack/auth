@@ -1,4 +1,5 @@
-import { Config, Effect, Layer, Option, Schema } from "effect";
+import { Config, Effect, Layer, Option, Redacted, Schema } from "effect";
+import { Mac } from "effect/crypto";
 import { Headers, HttpServerRequest } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 
@@ -43,11 +44,56 @@ const serviceApiKey = (headers: Headers.Headers) =>
   bearerToken(Option.getOrUndefined(Headers.get(headers, "authorization"))) ??
   Option.getOrUndefined(Headers.get(headers, "x-api-key"));
 
+const managementEndpoints = new Set([
+  "listProjects",
+  "createProject",
+  "updateProject",
+  "deleteProject",
+  "listDomains",
+  "createDomain",
+  "updateDomain",
+  "deleteDomain",
+  "listApiKeys",
+  "updateApiKey",
+  "deleteApiKey",
+  "getProjectWebhook",
+  "configureProjectWebhook",
+  "deleteProjectWebhook",
+]);
+
+export const hasAdminKey = Effect.fn("Auth.hasAdminKey")(function* (
+  headers: Headers.Headers,
+) {
+  const key = bearerToken(headers.authorization);
+  if (!key || key.length < 32) return false;
+  const expected = yield* Config.Redacted("AUTH_ADMIN_KEY").pipe(
+    Config.withDefault(Redacted.make("")),
+    Effect.mapError(internalServerError),
+  );
+  const encoder = new TextEncoder();
+  return Mac.timingSafeEqual(
+    encoder.encode(key),
+    encoder.encode(Redacted.value(expected)),
+  );
+});
+
 export const adminAuthMiddlewareLayer = Layer.succeed(
   AdminAuthMiddleware,
-  (effect) =>
+  (effect, { endpoint }) =>
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
+      if (
+        managementEndpoints.has(endpoint.identifier) &&
+        (yield* hasAdminKey(request.headers))
+      ) {
+        return yield* effect.pipe(
+          Effect.annotateLogs({
+            "app.actor.type": "service",
+            "app.actor.id": "auth-admin",
+            "app.auth.method": "admin-key",
+          }),
+        );
+      }
       const betterAuth = yield* BetterAuthRequest.pipe(
         Effect.provide(BetterAuthRequest.make(request)),
         Effect.mapError(internalServerError),

@@ -5,10 +5,14 @@ import { FetchHttpClient } from "effect/http";
 
 export const s3Bucket = Config.String("S3_BUCKET");
 
+declare module "@distilled.cloud/s3/Credentials" {
+  interface ProviderErrors {
+    krakstack: Config.ConfigError;
+  }
+}
+
 export const s3Layer = Layer.unwrap(
   Effect.gen(function* () {
-    const accessKeyId = yield* Config.Redacted("S3_ACCESS_KEY_ID");
-    const secretAccessKey = yield* Config.Redacted("S3_SECRET_ACCESS_KEY");
     const endpoint =
       (yield* Config.String("S3_ENDPOINT").pipe(Config.withDefault(""))) ||
       (yield* Config.String("AWS_ENDPOINT").pipe(Config.withDefault("")));
@@ -29,11 +33,13 @@ export const s3Layer = Layer.unwrap(
       FetchHttpClient.layer,
       Layer.succeed(
         Credentials,
-        Effect.succeed({
-          accessKeyId,
-          secretAccessKey,
-          region,
-          sessionToken: Redacted.value(token) ? token : undefined,
+        Effect.gen(function* () {
+          return {
+            accessKeyId: yield* Config.Redacted("S3_ACCESS_KEY_ID"),
+            secretAccessKey: yield* Config.Redacted("S3_SECRET_ACCESS_KEY"),
+            region,
+            sessionToken: Redacted.value(token) ? token : undefined,
+          };
         }),
       ),
       Layer.succeed(Endpoint, Effect.succeed(endpoint || undefined)),

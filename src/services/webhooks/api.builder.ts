@@ -40,6 +40,16 @@ export const projectWebhooksHandler = HttpApiBuilder.group(
             );
         }),
       )
+      .handle("deleteProjectWebhook", ({ params }) =>
+        Effect.gen(function* () {
+          const service = yield* ProjectWebhooks;
+          yield* service
+            .remove(params)
+            .pipe(
+              Effect.mapError(() => new HttpApiError.InternalServerError({})),
+            );
+        }),
+      )
       .handle("configureProjectWebhook", ({ params, payload }) =>
         Effect.gen(function* () {
           const service = yield* ProjectWebhooks;

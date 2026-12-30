@@ -10,7 +10,7 @@ import {
   passwordResetConfirmation,
   passwordResetSearch,
 } from "../../../../packages/sdk/src/components/password-reset";
-export const authBaseUrl = import.meta.env.VITE_KRAKSTACK_AUTH_URL ?? import.meta.env.VITE_SITE_URL;
+export const authBaseUrl = globalThis.location?.origin ?? import.meta.env.VITE_SITE_URL;
 
 export const authContext = (url: URL) => {
   const params = url.searchParams;
