@@ -77,11 +77,7 @@
       {
         "name": "@effect/language-service",
         "diagnostics": false,
-        "allowedExperimentalApis": [
-          "@effect/platform-bun/BunDns",
-          "effect/ui",
-          "@effect/ui-devtools"
-        ]
+        "allowedExperimentalApis": ["effect", "@effect"]
       }
     ]
   }
