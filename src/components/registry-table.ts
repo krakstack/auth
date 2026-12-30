@@ -1,5 +1,6 @@
 import { UiSchema } from "effect/ui";
-import { DataTable, tableMessages } from "./data-table";
+import { tableMessages } from "./data-table";
+import { DataTable } from "./page-table";
 import { Menu } from "effect/ui/kit";
 import { MenuTrigger, MenuPositioner, MenuPopup, MenuItem } from "./effectcn/menu";
 import { Schema } from "effect";
@@ -24,6 +25,9 @@ const MenuMessage = UiSchema.TaggedEnum({
   Open: { open: Schema.Boolean },
   Picked: { value: Schema.String },
 });
+export const tableWithActions =
+  "table-with-actions grow grid-rows-[auto_auto_1fr_auto] min-[641px]:grid-rows-[auto_1fr_auto]";
+
 export const TableActions = Html.component({
   name: "TableActions",
   props: Schema.Struct({

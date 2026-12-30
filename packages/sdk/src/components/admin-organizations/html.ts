@@ -203,7 +203,7 @@ const Table = Html.component(adminOrganizationsOptions)
           .attr("role", "alert")
           .class("text-destructive text-sm")
           .children(text);
-      return h.div.class("flex flex-col gap-4").children(
+      return h.div.class("flex grow flex-col gap-4").children(
         error && errorText(error),
         model.impersonationErrors.includes("impersonate") &&
           errorText(m.organization_impersonate_member_error),
@@ -230,6 +230,7 @@ const Table = Html.component(adminOrganizationsOptions)
             state: organizationSearch(model, h.props.search),
             sortMode: "server",
             features: {
+              virtualization: false,
               columnVisibility: true,
               export: { baseName: "organizations" },
               pagination: { mode: "server", rowCount: total },

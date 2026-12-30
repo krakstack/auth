@@ -26,16 +26,15 @@ const Users = Html.component({
     TotalChanged: ($, { total }) => $.evolve({ total }),
   },
   view: (h, model) =>
-    h.div.class("grid gap-6").children(
+    h.div.class("flex min-h-0 flex-1 flex-col gap-6").children(
       SidebarPageHeader(h, {
         props: {
           title: m.admin_users_title(),
           description: `${m.admin_users_description()} ${model.total === 1 ? m.admin_users_count_single() : m.admin_users_count({ count: String(model.total) })}`,
-          badge: { label: m.admin_badge_admin() },
         },
       }),
       AdminUsersTable(h, {
-        props: { ...h.props, search: model.search },
+        props: { ...h.props, search: model.search, className: "grow grid-rows-[auto_1fr_auto]" },
         onEmit: { SearchChanged: Message.Search, TotalChanged: Message.TotalChanged },
       }),
     ),

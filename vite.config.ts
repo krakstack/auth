@@ -95,6 +95,12 @@ const config = defineConfig({
       // and other registry consumers keep the stock ViewButton.
       resolveId(source, importer) {
         if (
+          source === "@krak-stack/registry/data-table/html" &&
+          (importer?.endsWith("/audit-log-table/html/index.js") ||
+            importer?.endsWith("/webhook-delivery-table/html/index.js"))
+        )
+          return fileURLToPath(new URL("./src/components/page-table.ts", import.meta.url));
+        if (
           source === "@krak-stack/registry/view/html" &&
           importer?.endsWith("/data-table/html/index.js")
         )

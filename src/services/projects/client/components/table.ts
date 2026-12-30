@@ -79,12 +79,11 @@ export const Projects = Html.component({
     Failed: ($) => $.evolve({ error: true }),
   },
   view: (h, model) =>
-    h.section.class("grid gap-6").children(
+    h.section.class("flex min-h-0 flex-1 flex-col gap-6").children(
       SidebarPageHeader(h, {
         props: {
           title: m.projects_title(),
           description: m.projects_description(),
-          badge: { label: m.admin_badge_admin() },
         },
         slots: {
           actions: Button(h, { onPress: Message.Toggle() }).children(

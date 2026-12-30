@@ -56,7 +56,7 @@ export const Webhooks = Html.component({
       onInitial: () => loading(h),
       onFailure: () => failed(h, m.webhooks_load_error()),
       onSuccess: ({ value }) =>
-        h.section.class("grid gap-6").children(
+        h.section.class("flex min-h-0 flex-1 flex-col gap-6").children(
           SidebarPageHeader(h, {
             props: { title: m.project_webhook_title(), description: m.webhooks_description() },
           }),
@@ -150,7 +150,7 @@ export const Deliveries = Html.component({
       return AsyncResult.isInitial(h.queries.summaries)
         ? loading(h)
         : failed(h, m.webhooks_project_unavailable());
-    return h.section.class("grid gap-6").children(
+    return h.section.class("flex grow flex-col gap-6").children(
       (!project.url || !project.enabled) &&
         h.div
           .attr("role", "status")

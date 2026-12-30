@@ -1,5 +1,6 @@
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
+import { Loading } from "@krak-stack/registry/loading/react";
 import { Cause, Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
@@ -59,12 +60,6 @@ const ReadAccess = React.component(readMemberAccessOptions)
   .make(readMemberAccessBehaviours)
   .pipe(Component.provide(readMemberAccessLayers));
 
-const Loading = ({ label }: { label: string }) => (
-  <span role="status" aria-label={label}>
-    <Loader2 className="size-5 animate-spin" aria-hidden="true" />
-  </span>
-);
-
 export const MemberRequired = ({ children, ...props }: MemberRequiredProps) => {
   const auth = useAuth();
   const locale = resolveKrakstackAuthLocale(useKrakstackLocale(auth?.locale));
@@ -72,7 +67,7 @@ export const MemberRequired = ({ children, ...props }: MemberRequiredProps) => {
   const copy = resolveMemberRequiredMessages(locale, props.messages);
   if (AsyncResult.isFailure(result)) throw Cause.squash(result.cause);
   if (!AsyncResult.isSuccess(result))
-    return <Loading label={copy.member_required_loading} />;
+    return <Loading className="min-h-svh" label={copy.member_required_loading} />;
   const scope = makeMemberAccessScope(
     props.organizationId,
     result.value,
@@ -89,7 +84,7 @@ export const MemberRequired = ({ children, ...props }: MemberRequiredProps) => {
       {children}
     </MemberGate>
   ) : result.waiting ? (
-    <Loading label={copy.member_required_loading} />
+    <Loading className="min-h-svh" label={copy.member_required_loading} />
   ) : (
     <main className={classes.root}>
       <OrganizationAccessRequired
@@ -132,7 +127,7 @@ const MemberGate = ({
     return <>{children}</>;
   }
   if (sessionWaiting || !denied)
-    return <Loading label={m.member_required_loading} />;
+    return <Loading className="min-h-svh" label={m.member_required_loading} />;
 
   const details = memberAccessDetails(
     denied,

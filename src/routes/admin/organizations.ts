@@ -38,11 +38,10 @@ const Organizations = Html.component({
     Saved: ($) => $.evolve({ creating: false, reload: $.model.reload + 1 }),
   },
   view: (h, model) =>
-    h.div.class("grid gap-6").children(
+    h.div.class("flex min-h-0 flex-1 flex-col gap-6").children(
       SidebarPageHeader(h, {
         props: {
           title: m.admin_organizations_title(),
-          badge: { label: m.admin_badge_admin() },
           description: m.admin_organizations_description(),
         },
         slots: {
@@ -64,7 +63,12 @@ const Organizations = Html.component({
           }),
         ),
       AdminOrganizationsTable(h, {
-        props: { ...h.props, search: model.search, reloadKey: model.reload },
+        props: {
+          ...h.props,
+          search: model.search,
+          reloadKey: model.reload,
+          className: "grow grid-rows-[auto_1fr_auto]",
+        },
         onEmit: { SearchChanged: Message.Search },
       }),
     ),

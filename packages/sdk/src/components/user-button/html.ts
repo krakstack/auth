@@ -320,7 +320,7 @@ export const UserButton = Html.component({
             ? "icon-sm"
             : (h.props.size ?? "icon");
 
-    return h.div.class("inline-block").children(
+    return h.div.class("inline-flex align-middle").children(
       !h.props.hideTrigger &&
         Menu(h, {
           props: {
@@ -354,7 +354,7 @@ export const UserButton = Html.component({
             Settled: () => undefined,
           },
           view: (menu) =>
-            h.div.class("inline-block").children(
+            h.div.class("flex").children(
               menu
                 .trigger({
                   element: Button(h, {

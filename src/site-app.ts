@@ -34,7 +34,7 @@ const PrivatePage = Html.component({
   ],
   view: (h, ready) => {
     const loading = () =>
-      Loading(h, { props: { variant: "centered", locale: h.props.route.params.locale } });
+      Loading(h, { props: { className: "min-h-svh", locale: h.props.route.params.locale } });
     if (!ready) return h.main.onMount(Ready({})).children(loading());
     return PrivateSite(h, {
       props: h.props,

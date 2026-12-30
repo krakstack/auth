@@ -37,7 +37,7 @@ export const Audit = Html.component({
     const result = h.queries.page;
     const page = AsyncResult.getOrElse(result, () => undefined);
     return h.div
-      .class("grid gap-6")
+      .class("flex min-h-0 flex-1 flex-col gap-6")
       .children(
         SidebarPageHeader(h, {
           props: { title: m.audit_history_title(), description: m.audit_description() },

@@ -545,7 +545,6 @@
   "admin_users_count": "{count} utilisateurs au total",
   "admin_users_count_single": "1 utilisateur au total",
   "admin_refresh": "Actualiser",
-  "admin_badge_admin": "Administration",
   "admin_badge_oauth": "OAuth",
   "admin_column_user": "Utilisateur",
   "admin_column_verified": "Vérifié",

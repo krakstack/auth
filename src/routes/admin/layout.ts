@@ -58,8 +58,17 @@ export const Admin = Html.component({
     const content = Schema.is(ProjectRoutes)(route)
       ? ProjectPage(h, { key: route.params.projectId, props: { scopeKey, route } })
       : pages[route._tag].page(h, { scopeKey });
+    const tablePage =
+      route._tag !== "Dashboard" && route._tag !== "Project" && route._tag !== "Settings";
     return SidebarLayout(h, {
-      props: { groups, currentPath: location.pathname },
+      props: {
+        groups,
+        currentPath: location.pathname,
+        // SidebarLayout reserves h-14 for its toolbar.
+        contentClassName: `admin-content flex min-w-0 flex-col px-5 py-6 md:px-8 ${
+          tablePage ? "min-h-[calc(100dvh-3.5rem)]" : ""
+        }`,
+      },
       slots: {
         sidebarHeader: OrganizationSwitcher(h, {
           props: {
@@ -87,7 +96,7 @@ export const Admin = Html.component({
             },
           }),
         ],
-        content: h.div.class("admin-content min-w-0").children(content),
+        content,
       },
     });
   },

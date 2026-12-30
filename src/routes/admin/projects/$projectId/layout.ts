@@ -61,10 +61,10 @@ export const ProjectPage = Html.component({
     if (AsyncResult.isFailure(result)) return failed(h, m.project_fetch_error());
     const project = result.value.find((row) => row.id === projectId);
     if (!project) return failed(h, m.webhooks_project_unavailable());
-    return h.section.class("grid gap-6 min-w-0").children(
+    return h.section.class("flex min-h-0 min-w-0 flex-1 flex-col gap-6").children(
       SidebarPageHeader(h, { props: { title: project.name, description: projectId } }),
       h.nav
-        .class("mt-2 flex gap-1 overflow-x-auto border-b")
+        .class("mt-2 flex shrink-0 gap-1 overflow-x-auto border-b")
         .attr("aria-label", m.project_navigation())
         .children(
           Struct.keys(pages).map((key) =>

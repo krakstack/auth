@@ -4,10 +4,14 @@ import { DocsDocument } from "@krak-stack/registry/docs/client";
 import { Effect, Layer, Option } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { TestHost } from "effect/ui/testing";
+import { TestClock } from "effect/testing";
 import { docsRuntime } from "@/lib/docs.server";
 import { Navigate } from "@/navigation";
 import { SiteRoute } from "@/router";
 import { SiteApp } from "@/site-app";
+import { PublicSite } from "./public";
 
 const renderArticle = async (locale: "en" | "fr", slug: string) => {
   const url = `/${locale}/docs/${slug}`;
@@ -42,4 +46,34 @@ it("opens Signin with React usage and a mount point for the HTML demo", async ()
   expect(html).toContain("@krak-stack/auth/signin/react");
   expect(html.indexOf(">React<")).toBeGreaterThan(0);
   expect(html.indexOf(">Effect UI HTML<")).toBeGreaterThan(html.indexOf(">React<"));
+});
+
+it.effect("keeps the previous article visible until the next docs page arrives", () => {
+  const url = "/en/docs/setup";
+  const route = (path: string) => Option.getOrThrow(SiteRoute.parse(path));
+  const document = (slug: string) =>
+    Effect.promise(() => docsRuntime.runPromise(Docs.use((docs) => docs.document("en", slug))));
+  return Effect.gen(function* () {
+    const setup = yield* document("setup");
+    const signin = yield* document("signin");
+    yield* Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(PublicSite, { route: route(url) });
+      const title = (name: string) => HtmlLocator.role("heading", { name });
+      yield* play.expect(title(setup.page!.title)).toExist();
+      play.root.setProps({ route: route("/en/docs/signin") });
+      yield* play.expect(title(setup.page!.title)).toExist();
+      yield* TestClock.adjust("1 second");
+      yield* play.expect(title(signin.page!.title)).toExist();
+      yield* play.expect(title(setup.page!.title)).toBeAbsent();
+    }).pipe(
+      Effect.scoped,
+      Effect.provide([
+        DocsDocument.toLayer(({ slug }) =>
+          slug === "setup" ? Effect.succeed(setup) : Effect.as(Effect.sleep("1 second"), signin),
+        ),
+        Navigate.layer.pipe(Layer.provideMerge(Router.static({ routes: SiteRoute, url }))),
+      ]),
+      Effect.provide(TestHost.layer()),
+    );
+  });
 });

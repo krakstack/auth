@@ -1,6 +1,7 @@
 import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { Check, LoaderCircle } from "@krak-stack/registry/lucide-effect";
+import { Loading } from "@krak-stack/registry/loading/html";
 import { Effect, Layer, Redacted, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Subscription } from "effect/ui";
@@ -90,12 +91,7 @@ export const MemberRequiredView = Html.component({
       auth?.locale ?? resolveKrakstackAuthLocale(localeConfig?.locale);
     const m = resolveMemberRequiredMessages(locale, h.props.messages);
     const loading = () =>
-      h.span
-        .attrs({
-          role: "status",
-          "aria-label": m.member_required_loading,
-        })
-        .children(LoaderCircle(h, { size: 20, className: "animate-spin" }));
+      Loading(h, { props: { className: "min-h-svh", label: m.member_required_loading } });
     const sessionResult = auth?.session;
     const session =
       auth?.enabled !== false && auth?.loadSession !== false && sessionResult

@@ -34,7 +34,7 @@ export const AuthPage = Html.component({
     const { route } = h.props;
     const locale = route.params.locale;
     const result = h.reads.auth.config;
-    if (AsyncResult.isInitial(result)) return Loading(h, { props: { variant: "centered" } });
+    if (AsyncResult.isInitial(result)) return Loading(h, { props: { className: "min-h-svh" } });
     if (AsyncResult.isFailure(result))
       return h.p
         .attr("role", "alert")

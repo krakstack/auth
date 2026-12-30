@@ -4,6 +4,7 @@ import {
   confirmDelete,
   TableSearch,
   TableActions,
+  tableWithActions,
   text,
   reference,
   codeCell,
@@ -148,7 +149,7 @@ export const Clients = Html.component({
       ["email", m.oauth_client_scope_email()],
       ["offline_access", m.oauth_client_scope_offline_access()],
     ];
-    return h.section.class("grid min-w-0 gap-4").children(
+    return h.section.class("flex min-h-0 min-w-0 flex-1 flex-col gap-4").children(
       credentials &&
         formDialog(
           h,
@@ -240,7 +241,7 @@ export const Clients = Html.component({
           Message.Confirm({ id: "" }),
           m.admin_delete_client_title(),
         ),
-      h.div.class("table-with-actions").children(
+      h.div.class(tableWithActions).children(
         TableActions(h, {
           props: {
             items: [

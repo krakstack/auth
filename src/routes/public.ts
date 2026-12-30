@@ -25,7 +25,6 @@ export const PublicSite = Html.component({
     document: {
       query: DocsDocument,
       args: ({ props }) => docsRequest(props.route),
-      dropPrevious: true,
     },
   },
 }).make({
@@ -70,7 +69,7 @@ export const PublicSite = Html.component({
     const { route } = h.props;
     const request = docsRequest(route);
     const result = h.queries.document;
-    if (request && AsyncResult.isSuccess(result) && result.value.redirectTo) {
+    if (request && AsyncResult.isSuccess(result) && !result.waiting && result.value.redirectTo) {
       const href = localizeHref(result.value.redirectTo, { locale: route.params.locale });
       return h.a.attr("href", href).onMount(Redirect({ href })).children(m.home_view_docs());
     }
@@ -80,7 +79,7 @@ export const PublicSite = Html.component({
         if (!request) return Home(h, {});
         if (AsyncResult.isFailure(result))
           return h.p.attr("role", "alert").children(m.docs_page_load_failed());
-        if (AsyncResult.isInitial(result)) return Loading(h, { props: { variant: "centered" } });
+        if (AsyncResult.isInitial(result)) return Loading(h, { props: { className: "min-h-svh" } });
         return DocsPage(h, request, result.value, platform, Message);
       },
     });

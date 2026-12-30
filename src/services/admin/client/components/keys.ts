@@ -161,12 +161,11 @@ export const Keys = Html.component({
         props: { type: "button", disabled: model.status === "saving" },
         onPress,
       }).children(label);
-    return h.section.class("grid gap-6").children(
+    return h.section.class("flex min-h-0 flex-1 flex-col gap-6").children(
       SidebarPageHeader(h, {
         props: {
           title: m.admin_api_keys_title(),
           description: m.admin_api_keys_description(),
-          badge: { label: m.admin_badge_admin() },
         },
         slots: {
           actions: Button(h, { onPress: Message.Edit({ id: "" }) }).children(

@@ -168,7 +168,7 @@ const Table = Html.component(adminUsersTableOptions).make({
         .class("text-sm text-destructive")
         .children(text);
 
-    return h.div.children(
+    return h.div.class("flex grow flex-col gap-4").children(
       model.impersonationError !== null &&
         alert(model.impersonationError || m.admin_error_impersonate),
       DataTable(h, {
@@ -195,6 +195,7 @@ const Table = Html.component(adminUsersTableOptions).make({
           },
           sortMode: "server",
           features: {
+            virtualization: false,
             columnVisibility: true,
             export: { baseName: "users" },
             pagination: { mode: "server", rowCount: total },

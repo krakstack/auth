@@ -4,6 +4,7 @@ import {
   confirmDelete,
   TableSearch,
   TableActions,
+  tableWithActions,
   text,
   reference,
   codeCell,
@@ -124,13 +125,12 @@ export const Domains = Html.component({
       (row) => !h.props.projectId || row.projectId === h.props.projectId,
     );
     const selected = rows.find((row) => row.id === model.confirm);
-    return h.section.class("grid min-w-0 gap-6").children(
+    return h.section.class("flex min-h-0 min-w-0 flex-1 flex-col gap-6").children(
       !h.props.projectId &&
         SidebarPageHeader(h, {
           props: {
             title: m.domains_title(),
             description: m.domains_description(),
-            badge: { label: m.admin_badge_admin() },
           },
         }),
       d
@@ -188,7 +188,7 @@ export const Domains = Html.component({
           Message.Confirm({ id: "" }),
           m.domain_delete_title(),
         ),
-      h.div.class("table-with-actions").children(
+      h.div.class(tableWithActions).children(
         TableActions(h, {
           props: { items: [{ value: "create", label: m.domain_create() }] },
           onEmit: () => Message.Edit({ id: "" }),

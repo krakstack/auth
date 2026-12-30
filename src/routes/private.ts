@@ -43,7 +43,7 @@ const Gate = Html.component({
           h.a.attr("href", location.href).attr("rel", "external").children(m.site_retry()),
         );
     if (AsyncResult.isInitial(result))
-      return Loading(h, { props: { variant: "centered", label: m.admin_checking_access() } });
+      return Loading(h, { props: { className: "min-h-svh", label: m.admin_checking_access() } });
     const session = Redacted.value(result.value);
     const signInHref = `/${h.props.route.params.locale}/sign-in?${new URLSearchParams({ redirect: location.pathname + location.search + location.hash })}`;
     if (!session)
