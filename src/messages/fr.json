@@ -680,6 +680,7 @@
   "oauth_client_edit_description": "Mettez à jour les paramètres OAuth de {id}.",
   "oauth_client_project_description": "Projet facultatif utilisé pour la marque, les domaines d'authentification et les options de connexion.",
   "oauth_client_logo_url": "Image du logo",
+  "project_logo_size": "Taille d’image suggérée : 512 × 512",
   "oauth_client_logo_url_description": "Affiché au-dessus des écrans d'authentification lorsque ce client OAuth démarre la connexion.",
   "oauth_client_theme_css": "CSS du thème",
   "oauth_client_theme_css_description": "Collez un fichier CSS de thème shadcn. Seules les propriétés personnalisées de :root et .dark sont appliquées.",

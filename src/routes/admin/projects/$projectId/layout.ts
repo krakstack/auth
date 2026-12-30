@@ -1,4 +1,11 @@
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
+import {
+  Globe2,
+  KeyRound,
+  LayoutDashboard,
+  Settings as SettingsIcon,
+  Webhook,
+} from "@krak-stack/registry/lucide-effect";
 
 import { AsyncResult } from "effect/reactivity";
 import { Html } from "effect/ui/html";
@@ -17,7 +24,13 @@ import * as Clients from "./oauth-clients";
 import * as Settings from "./settings";
 
 const pages = { Project, ProjectDomains, Deliveries, Clients, Settings };
-const tabs = ["Project", "ProjectDomains", "Deliveries", "Clients", "Settings"] as const;
+const icons = {
+  Project: LayoutDashboard,
+  ProjectDomains: Globe2,
+  Deliveries: Webhook,
+  Clients: KeyRound,
+  Settings: SettingsIcon,
+};
 
 export const ProjectPage = Html.component({
   name: "ProjectPage",
@@ -51,15 +64,17 @@ export const ProjectPage = Html.component({
     return h.section.class("grid gap-6 min-w-0").children(
       SidebarPageHeader(h, { props: { title: project.name, description: projectId } }),
       h.nav
-        .class("flex gap-6 overflow-x-auto border-b")
+        .class("mt-2 flex gap-1 overflow-x-auto border-b")
         .attr("aria-label", m.project_navigation())
         .children(
-          tabs.map((key) =>
+          Struct.keys(pages).map((key) =>
             h.a
               .attr("href", ProjectRoutes[key].href({ params: route.params }))
               .attr("aria-current", key === tab ? "page" : undefined)
-              .class("py-2 whitespace-nowrap aria-current:font-semibold aria-current:border-b-2")
-              .children(pages[key].label()),
+              .class(
+                "inline-flex items-center gap-2 px-2 py-2 whitespace-nowrap text-sm font-medium text-muted-foreground hover:text-foreground shadow-[inset_0_-2px_transparent] aria-[current=page]:shadow-[inset_0_-2px_currentColor] aria-[current=page]:text-foreground",
+              )
+              .children(icons[key](h, { className: "size-4" }), pages[key].label()),
           ),
         ),
 

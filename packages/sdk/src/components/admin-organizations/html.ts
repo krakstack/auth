@@ -1,8 +1,5 @@
-import {
-  DataTable as RegistryDataTable,
-  type DataTableColumn,
-  type DataTableRow,
-} from "@krak-stack/registry/data-table/html";
+import type { DataTableColumn, DataTableRow } from "@krak-stack/registry/data-table/html";
+import { DataTable, tableMessages } from "@/components/data-table";
 import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import {
@@ -65,27 +62,6 @@ export {
   type AdminOrganizationsMessages,
 } from "./index.js";
 export type { AdminOrganizationsTableProps } from "./schema.js";
-
-// The registry declaration widens DataTable's requirements to `any`.
-// Its built-in commands do not require a consumer-provided service.
-type DataTableWithoutRequirements<T> =
-  T extends Component.Component<
-    infer N,
-    infer P,
-    infer M,
-    infer Msg,
-    infer E,
-    infer _R,
-    infer H,
-    infer Q,
-    infer S
-  >
-    ? Component.Component<N, P, M, Msg, E, never, H, Q, S>
-    : never;
-// SAFETY: The registry's built-in table commands are self-contained.
-const DataTable = RegistryDataTable as DataTableWithoutRequirements<
-  typeof RegistryDataTable
->;
 
 const ViewProps = Schema.Struct({
   ...AdminOrganizationsModelProps.fields,
@@ -236,6 +212,7 @@ const Table = Html.component(adminOrganizationsOptions)
         DataTable(h, {
           props: {
             className: h.props.className,
+            messages: tableMessages,
             initialState: { columnVisibility: { projects: false } },
             label: m.admin_column_organization,
             classes: {
@@ -425,7 +402,7 @@ export const AdminOrganizationsTable = Html.component({
     const session = auth && AsyncResult.getOrElse(auth.session, () => null);
     const actorUserId = session ? Redacted.value(session)?.user.id : undefined;
     return Table(h, {
-      key: JSON.stringify([auth?.baseUrl, auth?.projectId, actorUserId]),
+      key: JSON.stringify([auth?.baseUrl, auth?.projectId, actorUserId, h.props.scopeKey]),
       props: {
         ...h.props,
         baseUrl: auth?.baseUrl,

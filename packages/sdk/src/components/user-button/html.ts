@@ -268,7 +268,7 @@ export const UserButton = Html.component({
               wide: true,
               children: AdminUsersTable(h, {
                 props: { baseUrl, locale, ...h.props.adminUsers },
-                onEmit: { SearchChanged: () => undefined },
+                onEmit: () => undefined,
               }),
             })
           );

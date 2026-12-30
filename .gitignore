@@ -13,6 +13,6 @@ __unconfig*
 todos.json
 *.tsbuildinfo
 /tmp/
-/test-results/
-/playwright-report/
+test-results/
+playwright-report/
 /public/content/_registry/

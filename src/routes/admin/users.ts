@@ -7,32 +7,40 @@ import { Query } from "@krak-stack/registry/query";
 import { readSearch, replaceSearch } from "@/components/table-search";
 import { m } from "@/paraglide/messages";
 import { AdminUsersTable } from "@krak-stack/auth/admin-users/html";
+import { Scope } from "@/api-client";
 
 const Message = UiSchema.TaggedEnum({
   Search: { search: Schema.toType(Query) },
+  TotalChanged: { total: Schema.Finite },
 });
 const Users = Html.component({
   name: "AdminUsersPage",
-  model: Schema.Struct({ search: Schema.toType(Query) }),
+  props: Scope,
+  model: Schema.Struct({ search: Schema.toType(Query), total: Schema.Finite }),
   message: Message,
   restore: false,
 }).make({
-  init: () => ({ search: readSearch(Query, Schema.decodeSync(Query)({})) }),
+  init: () => ({ search: readSearch(Query, Schema.decodeSync(Query)({})), total: 0 }),
   update: {
     Search: ($, { search }) => $.evolve({ search }).run(replaceSearch(search)),
+    TotalChanged: ($, { total }) => $.evolve({ total }),
   },
   view: (h, model) =>
     h.div.class("grid gap-6").children(
       SidebarPageHeader(h, {
-        props: { title: m.admin_users_title(), description: m.admin_users_description() },
+        props: {
+          title: m.admin_users_title(),
+          description: `${m.admin_users_description()} ${model.total === 1 ? m.admin_users_count_single() : m.admin_users_count({ count: String(model.total) })}`,
+          badge: { label: m.admin_badge_admin() },
+        },
       }),
       AdminUsersTable(h, {
-        props: { search: model.search },
-        onEmit: { SearchChanged: Message.Search },
+        props: { ...h.props, search: model.search },
+        onEmit: { SearchChanged: Message.Search, TotalChanged: Message.TotalChanged },
       }),
     ),
 });
 
-export const page = <M>(h: Html.H<M>) => Users(h, {});
+export const page = <M>(h: Html.H<M>, props: typeof Scope.Type) => Users(h, { props });
 
 export const navigation = { label: m.sidebar_nav_users, icon: Icon };

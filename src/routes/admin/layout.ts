@@ -56,7 +56,7 @@ export const Admin = Html.component({
       { label: m.sidebar_group_admin(), items: [item("Users"), item("Organizations")] },
     ];
     const content = Schema.is(ProjectRoutes)(route)
-      ? ProjectPage(h, { props: { scopeKey, route } })
+      ? ProjectPage(h, { key: route.params.projectId, props: { scopeKey, route } })
       : pages[route._tag].page(h, { scopeKey });
     return SidebarLayout(h, {
       props: { groups, currentPath: location.pathname },
@@ -76,6 +76,7 @@ export const Admin = Html.component({
           Preferences(h, {}),
           UserButtonLive(h, {
             props: {
+              className: "size-9 shadow-xs",
               signOutRedirect: "/",
               apiKeyPermissions: import.meta.env.DEV ? permissions : undefined,
             },
@@ -86,7 +87,7 @@ export const Admin = Html.component({
             },
           }),
         ],
-        content,
+        content: h.div.class("admin-content min-w-0").children(content),
       },
     });
   },

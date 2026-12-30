@@ -5,22 +5,35 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   envDir: false,
-  cacheDir: "./tmp/e2e-vite",
+  cacheDir: "../../tmp/e2e-vite",
   optimizeDeps: {
     // Discover lazy preview dependencies before Chromium requests the first fixture.
     entries: [
       "e2e/fixtures/*.html",
-      "packages/sdk/src/components/{organization-switcher,user-button}/html.preview.ts",
+      "src/components/{organization-switcher,user-button}/html.preview.ts",
     ],
-    include: ["effect/http-api", "@effect/ui-devtools", "tailwind-merge"],
+    include: [
+      "@krak-stack/registry > lucide",
+      "@inlang/paraglide-js/urlpattern-polyfill",
+      "effect",
+      "effect/http",
+      "effect/http-api",
+      "effect/reactivity",
+      "effect/ui",
+      "effect/ui/html",
+      "effect/ui/kit",
+      "@effect/ui-devtools",
+      "tailwind-merge",
+      "libphonenumber-js/max",
+    ],
     exclude: ["@krak-stack/registry"],
   },
   resolve: {
     dedupe: ["effect", "@krak-stack/registry"],
     tsconfigPaths: true,
     alias: {
-      "@/paraglide": fileURLToPath(new URL("../tmp/e2e-paraglide", import.meta.url)),
-      "@": fileURLToPath(new URL("../src", import.meta.url)),
+      "@/paraglide": fileURLToPath(new URL("../../../tmp/e2e-paraglide", import.meta.url)),
+      "@": fileURLToPath(new URL("../../../src", import.meta.url)),
     },
   },
   define: {
@@ -29,8 +42,8 @@ export default defineConfig({
   },
   plugins: [
     paraglideVitePlugin({
-      project: "./project.inlang",
-      outdir: "./tmp/e2e-paraglide",
+      project: "../../project.inlang",
+      outdir: "../../tmp/e2e-paraglide",
       strategy: ["cookie", "baseLocale"],
       cookieName: "locale",
     }),

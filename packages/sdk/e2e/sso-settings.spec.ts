@@ -4,7 +4,7 @@ import {
   OrganizationSsoSettings,
   OrganizationSsoEnabled,
   type OrganizationSsoConnection,
-} from "../packages/sdk/src/auth/schema";
+} from "../src/auth/schema";
 
 const mockOrganizationSession = async (page: Page, role = "owner", impersonated = false) => {
   const date = "2026-01-01T00:00:00.000Z";

@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import { Mount, Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { createDocs } from "@krak-stack/registry/docs/html";
+import { MarkdownContent } from "@krak-stack/registry/markdown/html";
 import type { DocsDocument } from "@krak-stack/registry/docs/client";
 import { Preferences } from "@/components/preferences";
 import { m } from "@/paraglide/messages";
@@ -48,27 +49,40 @@ export const DocsPage = <M>(
   h: Html.H<M>,
   request: NonNullable<ReturnType<typeof docsRequest>>,
   initialData: typeof DocsDocument.success.Type,
-  navigate: (event: { href: string }) => M,
+  platform: string,
+  messages: {
+    Navigate: (event: { href: string }) => M;
+    PlatformSelected: (event: { platform: string }) => M;
+  },
 ) => {
   const { locale } = request;
-  const file =
-    "/" + initialData.page?.itemExamples?.platforms.find((p) => p.value === "html")?.previewFile;
+  const { page } = initialData;
+  const path = page?.itemExamples?.platforms.find((p) => p.value === "html")?.previewFile;
+  const file = path && `/${path}`;
+  const sections = {
+    start: m.docs_section_start(),
+    integration: m.docs_section_integration(),
+    frontend: m.docs_section_frontend(),
+    components: m.docs_section_components(),
+    backend: m.docs_section_backend(),
+    administration: m.docs_section_administration(),
+    operations: m.docs_section_operations(),
+    reference: m.docs_section_reference(),
+  };
+  const order = Object.keys(sections);
+  const compare = new Intl.Collator(locale, { sensitivity: "base" }).compare;
+  const links = [...initialData.links].sort((a, b) =>
+    a.section === b.section
+      ? a.section === "components"
+        ? compare(a.title, b.title)
+        : 0
+      : order.indexOf(a.section) - order.indexOf(b.section),
+  );
   return Docs(h, {
     props: {
       ...request,
-      initialData,
-      messages: {
-        sections: {
-          start: m.docs_section_start(),
-          integration: m.docs_section_integration(),
-          frontend: m.docs_section_frontend(),
-          components: m.docs_section_components(),
-          backend: m.docs_section_backend(),
-          administration: m.docs_section_administration(),
-          operations: m.docs_section_operations(),
-          reference: m.docs_section_reference(),
-        },
-      },
+      initialData: { ...initialData, links },
+      messages: { sections },
       layout: {
         brand: {
           href: localizeHref("/"),
@@ -81,16 +95,41 @@ export const DocsPage = <M>(
         },
       },
     },
-    onEmit: { Selected: navigate },
+    onEmit: { Selected: messages.Navigate },
     slots: {
       headerActions: Preferences(h, {}),
-      body: previews[file]
-        ? h.section
-            .key(file)
-            .class("my-6 rounded-lg border p-6")
-            .attr("aria-label", m.component_docs_preview())
-            .onMount(Preview({ file, locale }))
-        : null,
+      markdown:
+        page &&
+        MarkdownContent(h, {
+          key: `${locale}/${page.slug}`,
+          props: {
+            locale,
+            document: page.document.replace(/"url":"\/docs(?=[/"?#])/g, `"url":"/${locale}/docs`),
+            codeBlocks: page.codeBlocks,
+            headingIds: page.headings.map(({ id }) => id),
+            tabs: file
+              ? {
+                  platform,
+                  previewLabel: m.component_docs_preview(),
+                  platformLabel: m.component_docs_platform(),
+                }
+              : undefined,
+          },
+          onEmit: {
+            PlatformSelected: messages.PlatformSelected,
+            InstallationSelected: () => undefined,
+          },
+          slots: {
+            preview:
+              file && previews[file]
+                ? h.div
+                    .key(file)
+                    .attr("data-live-preview", "")
+                    .class("not-prose rounded-lg border p-8 text-sm")
+                    .onMount(Preview({ file, locale }))
+                : null,
+          },
+        }),
     },
   });
 };

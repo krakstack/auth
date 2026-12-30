@@ -40,6 +40,7 @@ export const AdminOrganizationsTablePropsSchema = Schema.Struct({
   className: Schema.optional(Schema.String),
   messages: Schema.optional(AdminOrganizationsMessageOverrides),
   reloadKey: Schema.optionalKey(Schema.Finite),
+  scopeKey: Schema.optional(Schema.String),
   search: Schema.optionalKey(Query),
 }).annotate({ identifier: "AdminOrganizationsTableProps" });
 export type AdminOrganizationsTableProps =

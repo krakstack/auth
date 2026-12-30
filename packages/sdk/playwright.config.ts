@@ -13,7 +13,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: "bun --bun vite --config e2e/vite.config.ts",
-    url: "http://127.0.0.1:4179/e2e/fixtures/email-editor.html",
+    url: "http://127.0.0.1:4179/e2e/fixtures/auth-settings.html",
     reuseExistingServer: false,
   },
 });

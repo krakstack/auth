@@ -201,7 +201,7 @@ export const organizationRequestKey = (
 
 export class ListAdminOrganizations extends UiQuery.Service<ListAdminOrganizations>()(
   "auth/ListAdminOrganizations",
-  { args: { key: Schema.String }, success: PaginatedAdminOrganizations, error: Schema.Defect(), persist: false, staleTime: "1 minute" },
+  { args: { key: Schema.String, scopeKey: Schema.optional(Schema.String) }, success: PaginatedAdminOrganizations, error: Schema.Defect(), persist: false, staleTime: "1 minute" },
 ) {
   static live = this.toLayer(({ key }) =>
     Schema.decodeEffect(AdminOrganizationsFamilyKey)(key).pipe(
@@ -300,7 +300,8 @@ export const adminOrganizationsOptions = {
   queries: {
     organizations: {
       query: ListAdminOrganizations,
-      args: ({ model, props }: { model: Model; props: Props }) => ({ key: organizationRequestKey(model, props) }),
+      args: ({ model, props }: { model: Model; props: Props }) => ({ key: organizationRequestKey(model, props), scopeKey: props.scopeKey }),
+      dropPrevious: true,
       restore: false,
     },
   },

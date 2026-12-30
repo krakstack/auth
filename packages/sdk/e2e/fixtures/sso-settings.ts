@@ -1,7 +1,7 @@
 import { Effect, Layer, Schema } from "effect";
 import { BrowserHost, Html } from "effect/ui/html";
 import { OrganizationSwitcher } from "@krak-stack/auth/organization-switcher/html";
-import "../../src/styles.css";
+import "@/styles.css";
 const Settings = Html.component({
   name: "OrganizationSettingsFixture",
   model: Schema.Null,

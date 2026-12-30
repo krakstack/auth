@@ -44,7 +44,7 @@ export const Preferences = Html.component({
       $.run(follow(localizeUrl(location.href, { locale: locale === "fr" ? "fr" : "en" }).href)),
   },
   view: (h, value) =>
-    h.div.class("flex gap-2 items-center").children(
+    h.div.class("flex gap-2 items-center [&>div>button]:size-9 [&>div>button]:shadow-xs").children(
       ThemeSwitcher(h, { props: { value }, onEmit: { ThemeChanged: Message.Theme } }),
       LocaleSwitcher(h, {
         props: { locale: getLocale(), locales },

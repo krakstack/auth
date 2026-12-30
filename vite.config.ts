@@ -89,6 +89,19 @@ const config = defineConfig({
   },
   plugins: [
     {
+      name: "auth-table-controls",
+      enforce: "pre",
+      // Scope the site's split Sort/Columns menus to DataTable. The SDK
+      // and other registry consumers keep the stock ViewButton.
+      resolveId(source, importer) {
+        if (
+          source === "@krak-stack/registry/view/html" &&
+          importer?.endsWith("/data-table/html/index.js")
+        )
+          return fileURLToPath(new URL("./src/components/table-view.ts", import.meta.url));
+      },
+    },
+    {
       name: "auth-dev-env",
       configureServer({ config }) {
         // The Vite CLI can run without Bun's automatic .env loading. Keep

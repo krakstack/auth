@@ -61,12 +61,15 @@ export const WebhookForm = Html.component({
     const endpoint = result.value;
     const url = model.url ?? endpoint?.url ?? "";
     return h.form
-      .class("max-w-xl grid gap-3")
+      .class("max-w-3xl grid gap-3 pt-4 [&>label]:gap-2 [&_button[type=submit]]:w-full")
       .on("submit", Message.Save({ url }))
       .children(
         h.h3.class("font-medium").children(m.project_webhook_title()),
-        h.p.children(m.project_webhook_description()),
-        field(h, m.project_webhook_url(), url, (url) => Message.Change({ url })),
+        h.p.class("text-sm text-muted-foreground").children(m.project_webhook_description()),
+        field(h, m.project_webhook_url(), url, (url) => Message.Change({ url }), {
+          placeholder: "https://app.example.com/api/webhooks/auth",
+          disabled: model.status === "saving",
+        }),
         url && !Schema.is(Payload)({ url }) && h.small.children(m.project_webhook_url_invalid()),
         endpoint &&
           h.div.class("grid gap-2").children(
@@ -93,7 +96,12 @@ export const WebhookForm = Html.component({
               }),
             ),
           ),
-        submit(h, m.project_email_save(), model.status, !Schema.is(Payload)({ url })),
+        submit(
+          h,
+          m.form_submit(),
+          model.status,
+          url === (endpoint?.url ?? "") || !Schema.is(Payload)({ url }),
+        ),
       );
   },
 });

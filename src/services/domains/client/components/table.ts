@@ -1,4 +1,17 @@
-import { table, editActions, confirmDelete } from "@/components/registry-table";
+import {
+  table,
+  editActions,
+  confirmDelete,
+  TableSearch,
+  TableActions,
+  text,
+  reference,
+  codeCell,
+  statusColumn,
+} from "@/components/registry-table";
+import { replaceSearch } from "@/components/table-search";
+import { formDialog } from "@/components/form-dialog";
+import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, UiSchema } from "effect/ui";
@@ -19,6 +32,7 @@ const Draft = Schema.Struct({
   managed: Schema.Boolean,
 });
 const Message = UiSchema.TaggedEnum({
+  Search: TableSearch,
   Edit: { id: Schema.String },
   Change: { draft: Draft },
   Cancel: {},
@@ -59,6 +73,7 @@ export const Domains = Html.component({
 }).make({
   init: () => ({ records: "", confirm: "", status: "idle" }),
   update: {
+    Search: ($, { search }) => $.run(replaceSearch(search)),
     Edit: ($, { id }) => {
       const row = AsyncResult.getOrElse($.queries.rows, () => []).find((r) => r.id === id);
       return $.evolve({
@@ -109,50 +124,61 @@ export const Domains = Html.component({
       (row) => !h.props.projectId || row.projectId === h.props.projectId,
     );
     const selected = rows.find((row) => row.id === model.confirm);
-    return h.section.class("grid gap-4").children(
-      h.h2.class("font-semibold").children(m.domains_title()),
-      h.p.children(m.domains_description()),
+    return h.section.class("grid min-w-0 gap-6").children(
+      !h.props.projectId &&
+        SidebarPageHeader(h, {
+          props: {
+            title: m.domains_title(),
+            description: m.domains_description(),
+            badge: { label: m.admin_badge_admin() },
+          },
+        }),
       d
-        ? h.form.on("submit", Message.Save()).children(
-            h.fieldset
-              .class("grid gap-3 max-w-xl")
-              .disabled(model.status === "saving")
-              .children(
-                field(
-                  h,
-                  m.domain_hostname(),
-                  d.hostname,
-                  (hostname) => Message.Change({ draft: { ...d, hostname } }),
-                  { disabled: rows.some((row) => row.id === d.id && row.managed) },
-                ),
-                field(h, m.domain_root_hostname(), d.rootHostname, (rootHostname) =>
-                  Message.Change({ draft: { ...d, rootHostname } }),
-                ),
-                !h.props.projectId &&
-                  field(h, m.project(), d.projectId, (projectId) =>
-                    Message.Change({ draft: { ...d, projectId } }),
+        ? formDialog(
+            h,
+            d.id ? m.domain_edit_title() : m.domain_create_title(),
+            d.id ? m.domain_edit_description() : m.domain_create_description(),
+            Message.Cancel(),
+            h.form.on("submit", Message.Save()).children(
+              h.fieldset
+                .class("grid gap-3 max-w-xl")
+                .disabled(model.status === "saving")
+                .children(
+                  field(
+                    h,
+                    m.domain_hostname(),
+                    d.hostname,
+                    (hostname) => Message.Change({ draft: { ...d, hostname } }),
+                    { disabled: rows.some((row) => row.id === d.id && row.managed) },
                   ),
-                field(h, m.admin_column_organization(), d.organizationId, (organizationId) =>
-                  Message.Change({ draft: { ...d, organizationId } }),
+                  field(h, m.domain_root_hostname(), d.rootHostname, (rootHostname) =>
+                    Message.Change({ draft: { ...d, rootHostname } }),
+                  ),
+                  !h.props.projectId &&
+                    field(h, m.project(), d.projectId, (projectId) =>
+                      Message.Change({ draft: { ...d, projectId } }),
+                    ),
+                  field(h, m.admin_column_organization(), d.organizationId, (organizationId) =>
+                    Message.Change({ draft: { ...d, organizationId } }),
+                  ),
+                  toggle(
+                    h,
+                    m.domain_managed(),
+                    d.managed,
+                    Message.Change({ draft: { ...d, managed: !d.managed } }),
+                  ),
+                  h.small.children(m.domain_managed_description()),
+                  submit(h, m.project_email_save(), model.status),
+                  Button(h, {
+                    props: { type: "button" },
+                    variant: "outline",
+                    onPress: Message.Cancel(),
+                  }).children(m.actions_cancel()),
                 ),
-                toggle(
-                  h,
-                  m.domain_managed(),
-                  d.managed,
-                  Message.Change({ draft: { ...d, managed: !d.managed } }),
-                ),
-                h.small.children(m.domain_managed_description()),
-                submit(h, m.project_email_save(), model.status),
-                Button(h, {
-                  props: { type: "button" },
-                  variant: "outline",
-                  onPress: Message.Cancel(),
-                }).children(m.actions_cancel()),
-              ),
+            ),
+            model.status === "saving",
           )
-        : Button(h, { class: "justify-self-start", onPress: Message.Edit({ id: "" }) }).children(
-            m.domain_create(),
-          ),
+        : null,
       !d && model.status === "failed" && failed(h, m.domain_delete_error()),
       selected &&
         confirmDelete(
@@ -160,36 +186,55 @@ export const Domains = Html.component({
           m.domain_delete_description({ hostname: selected.hostname }),
           Message.Delete({ id: selected.id }),
           Message.Confirm({ id: "" }),
+          m.domain_delete_title(),
         ),
-      table(
-        h,
-        "domains",
-        m.domains_title(),
-        {
-          hostname: m.domain_hostname(),
-          root: m.domain_root_hostname(),
-          project: m.project(),
-          organization: m.admin_column_organization(),
-          status: m.admin_column_status(),
-        },
-        rows.map((row) => ({
-          id: row.id,
-          label: row.hostname,
-          cells: {
-            hostname: row.hostname,
-            root: row.rootHostname,
-            project: row.projectName ?? "",
-            organization: row.organizationName ?? "",
-            status: row.active ? m.admin_status_active() : m.domain_pending(),
-          },
-          actions: [{ id: "records", name: "DNS" }, ...editActions()],
-        })),
-        (id, action) =>
-          action === "delete"
-            ? Message.Confirm({ id })
-            : action === "edit"
-              ? Message.Edit({ id })
-              : Message.Records({ id }),
+      h.div.class("table-with-actions").children(
+        TableActions(h, {
+          props: { items: [{ value: "create", label: m.domain_create() }] },
+          onEmit: () => Message.Edit({ id: "" }),
+        }),
+        table(
+          h,
+          "domains",
+          m.domains_title(),
+          [
+            text("hostname", m.domain_hostname(), codeCell),
+            text("rootHostname", m.domain_root_hostname(), codeCell),
+            statusColumn(
+              "active",
+              m.admin_column_status(),
+              m.admin_status_active(),
+              m.domain_pending(),
+            ),
+            { id: "organizationId", type: "reference", headerName: m.admin_column_organization() },
+            text("createdAt", m.admin_column_created()),
+          ],
+          rows.map((row) => ({
+            id: row.id,
+            label: row.hostname,
+            cells: {
+              hostname: row.hostname,
+              rootHostname: row.rootHostname,
+              organizationId: row.organizationId
+                ? reference(
+                    row.organizationName ?? row.organizationId,
+                    row.organizationId,
+                    row.organizationLogo,
+                  )
+                : null,
+              active: String(row.active),
+              createdAt: row.createdAt.toLocaleDateString(),
+            },
+            actions: [{ id: "records", name: "DNS" }, ...editActions()],
+          })),
+          (id, action) =>
+            action === "delete"
+              ? Message.Confirm({ id })
+              : action === "edit"
+                ? Message.Edit({ id })
+                : Message.Records({ id }),
+          Message.Search,
+        ),
       ),
       model.records &&
         AsyncResult.match(h.queries.records, {

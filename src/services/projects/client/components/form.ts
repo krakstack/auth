@@ -1,4 +1,4 @@
-import { Redacted, Schema } from "effect";
+import { Redacted, Schema, Struct } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { FileInput } from "@krak-stack/registry/file-input/html";
@@ -69,68 +69,95 @@ export const ProjectForm = Html.component({
         ),
       );
     },
-    Saved: ($) => $.evolve({ status: "saved" }).emit(Events.Submit()),
+    Saved: ($) =>
+      $.evolve({
+        name: $.model.name.trim(),
+        css: $.model.css.trim(),
+        file: undefined,
+        removed: false,
+        status: "saved",
+      }).emit(Events.Submit()),
     Failed: ($) => $.evolve({ status: "failed" }),
   },
   view: (h, model) =>
     h.form.on("submit", Message.Save()).children(
       h.fieldset
         .disabled(model.status === "saving")
-        .class("grid gap-4 max-w-xl")
+        .class("grid gap-4 max-w-3xl")
         .children(
-          h.h2
-            .class("font-semibold")
-            .children(h.props.project ? m.project_edit_title() : m.project_create_title()),
           field(h, m.admin_field_display_name(), model.name, (value) => Message.Name({ value })),
-          FileInput(h, {
-            props: {
-              id: h.id("logo"),
-              name: "logo",
-              title: m.oauth_client_logo_url(),
-              accept: "image/*",
-              canClear: true,
-              locale: getLocale(),
-              file: model.file ? Redacted.value(model.file) : undefined,
-              image: {
-                alt: "",
-                width: 180,
-                height: 64,
-                src: model.removed ? undefined : assetUrl(h.props.project?.logo) || undefined,
+          h.div.class("grid gap-3 text-sm").children(
+            h.span.class("font-medium leading-snug").children(m.oauth_client_logo_url()),
+            FileInput(h, {
+              props: {
+                id: h.id("logo"),
+                name: "logo",
+                title: m.oauth_client_logo_url(),
+                classes: {
+                  root: "grid min-w-0 gap-3 [&_.border-dashed]:py-6 [&_.border-dashed]:bg-muted/30",
+                },
+                accept: "image/*",
+                canClear: true,
+                locale: getLocale(),
+                file: model.file ? Redacted.value(model.file) : undefined,
+                image: {
+                  alt: "",
+                  width: 140,
+                  height: 40,
+                  src: model.removed ? undefined : assetUrl(h.props.project?.logo) || undefined,
+                },
               },
-            },
-            onEmit: (event) =>
-              event._tag === "Change"
-                ? Message.Logo({ file: event.file })
-                : event._tag === "Clear"
-                  ? Message.Logo({})
-                  : undefined,
-          }),
-          field(h, m.oauth_client_theme_css(), model.css, (value) => Message.Css({ value }), {
-            multiline: true,
-          }),
-          toggle(
-            h,
-            m.oauth_client_auth_email_password(),
-            model.methods.emailPassword,
-            Message.Toggle({ key: "emailPassword" }),
+              onEmit: (event) =>
+                event._tag === "Change"
+                  ? Message.Logo({ file: event.file })
+                  : event._tag === "Clear"
+                    ? Message.Logo({})
+                    : undefined,
+            }),
+            h.p.class("text-muted-foreground leading-normal").children(m.project_logo_size()),
           ),
-          toggle(
-            h,
-            m.oauth_client_auth_email_otp(),
-            model.methods.emailOtp,
-            Message.Toggle({ key: "emailOtp" }),
+          h.div.class("grid gap-3 text-sm [&_textarea]:min-h-16").children(
+            field(h, m.oauth_client_theme_css(), model.css, (value) => Message.Css({ value }), {
+              multiline: true,
+            }),
+            h.p.class("text-muted-foreground").children(m.oauth_client_theme_css_description()),
           ),
-          toggle(
-            h,
-            m.oauth_client_auth_google(),
-            model.methods.google,
-            Message.Toggle({ key: "google" }),
-          ),
+          h.div
+            .class("grid gap-3 rounded-lg border p-4 md:grid-cols-3")
+            .children(
+              toggle(
+                h,
+                m.oauth_client_auth_email_password(),
+                model.methods.emailPassword,
+                Message.Toggle({ key: "emailPassword" }),
+              ),
+              toggle(
+                h,
+                m.oauth_client_auth_email_otp(),
+                model.methods.emailOtp,
+                Message.Toggle({ key: "emailOtp" }),
+              ),
+              toggle(
+                h,
+                m.oauth_client_auth_google(),
+                model.methods.google,
+                Message.Toggle({ key: "google" }),
+              ),
+            ),
           submit(
             h,
-            h.props.project ? m.project_edit_title() : m.project_create(),
+            m.form_submit(),
             model.status,
-            !model.name.trim(),
+            !model.name.trim() ||
+              (!!h.props.project &&
+                !model.file &&
+                !model.removed &&
+                model.name === h.props.project.name &&
+                model.css === (h.props.project.data.branding?.themeCss ?? "") &&
+                Struct.keys(model.methods).every(
+                  (key) =>
+                    model.methods[key] === (h.props.project?.data.authOptions?.[key] ?? true),
+                )),
           ),
         ),
     ),

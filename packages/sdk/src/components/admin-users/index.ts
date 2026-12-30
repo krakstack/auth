@@ -117,6 +117,7 @@ export class ListAdminUsers extends UiQuery.Service<ListAdminUsers>()(
   {
     args: {
       baseUrl: AdminUsersTablePropsSchema.fields.baseUrl,
+      scopeKey: AdminUsersTablePropsSchema.fields.scopeKey,
       key: Schema.String,
     },
     success: PaginatedAdminUsers,
@@ -149,6 +150,7 @@ export const adminUsersResult = (
   });
 
 export const AdminUsersTableMessage = UiSchema.TaggedEnum({
+  TotalChanged: { total: Schema.Finite },
   SearchChanged: { search: Schema.toType(Query) },
   RefreshRequested: {},
   ActionRequested: { action: AdminUserAction, user: AdminUserBanTarget },
@@ -159,6 +161,7 @@ export const AdminUsersTableMessage = UiSchema.TaggedEnum({
 }).annotate({ identifier: "AdminUsersTableMessage" });
 
 export const AdminUsersTableEvents = UiSchema.TaggedEnum({
+  TotalChanged: { total: Schema.Finite },
   SearchChanged: { search: Schema.toType(Query) },
 }).annotate({ identifier: "AdminUsersTableEvents" });
 
@@ -211,8 +214,12 @@ export const adminUsersTableOptions = {
         model: { search: QueryType; refreshKey: number };
       }) => ({
         baseUrl: props.baseUrl,
+        scopeKey: props.scopeKey,
         key: adminUsersFamilyKey(props.search ?? model.search, props.projectId, (props.reloadKey ?? 0) + model.refreshKey),
       }),
+      onChange: (result: Parameters<typeof adminUsersResult>[0]) =>
+        Message.TotalChanged({ total: adminUsersResult(result).total }),
+      dropPrevious: true,
       restore: false,
     },
   },
@@ -229,6 +236,7 @@ const update: (
   message: Msg,
 ) => Model | Component.Step<Model, Msg, Events, ImpersonateAdminUser> =
   Component.define(adminUsersTableOptions).update({
+    TotalChanged: ($, { total }) => $.emit(AdminUsersTableEvents.TotalChanged({ total })),
     SearchChanged: ($, { search }) =>
       ($.props.search === undefined
         ? $.evolve({ search })

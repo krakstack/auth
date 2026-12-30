@@ -1,4 +1,15 @@
-import { table, editActions, confirmDelete } from "@/components/registry-table";
+import {
+  table,
+  editActions,
+  confirmDelete,
+  TableSearch,
+  text,
+  reference,
+  badges,
+} from "@/components/registry-table";
+import { replaceSearch } from "@/components/table-search";
+import { Eye, Plus } from "@krak-stack/registry/lucide-effect";
+import { formDialog } from "@/components/form-dialog";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Router, UiSchema } from "effect/ui";
@@ -21,6 +32,7 @@ const Preview = Command.make("Projects/Preview", { args: { id: Schema.String } }
   }),
 );
 const Message = UiSchema.TaggedEnum({
+  Search: TableSearch,
   Toggle: {},
   Open: { id: Schema.String, action: Schema.String },
   Confirm: { id: Schema.String },
@@ -45,6 +57,7 @@ export const Projects = Html.component({
 }).make({
   init: () => ({ creating: false, confirm: "", error: false }),
   update: {
+    Search: ($, { search }) => $.run(replaceSearch(search)),
     Toggle: ($) => $.evolve({ creating: !$.model.creating }),
     Open: ($, { id, action }) => {
       if (action === "preview") return $.run(Preview.make({ id }).pipe(Command.asNoop));
@@ -66,17 +79,28 @@ export const Projects = Html.component({
     Failed: ($) => $.evolve({ error: true }),
   },
   view: (h, model) =>
-    h.section.class("grid gap-5").children(
+    h.section.class("grid gap-6").children(
       SidebarPageHeader(h, {
-        props: { title: m.projects_title(), description: m.projects_description() },
+        props: {
+          title: m.projects_title(),
+          description: m.projects_description(),
+          badge: { label: m.admin_badge_admin() },
+        },
         slots: {
           actions: Button(h, { onPress: Message.Toggle() }).children(
-            model.creating ? m.actions_cancel() : m.project_create(),
+            Plus(h, { size: 16 }),
+            m.project_create(),
           ),
         },
       }),
       model.creating &&
-        ProjectForm(h, { props: h.props, onEmit: { Submit: () => Message.Toggle() } }),
+        formDialog(
+          h,
+          m.project_create_title(),
+          m.project_form_description(),
+          Message.Toggle(),
+          ProjectForm(h, { props: h.props, onEmit: { Submit: () => Message.Toggle() } }),
+        ),
       model.error && failed(h, m.project_delete_error()),
       AsyncResult.match(h.queries.projects, {
         onInitial: () => loading(h),
@@ -90,43 +114,50 @@ export const Projects = Html.component({
                 m.project_delete_description({ name: selected.name }),
                 Message.Delete(),
                 Message.Confirm({ id: "" }),
+                m.project_delete_title(),
               ),
             table(
               h,
               "projects",
               m.projects_title(),
-              {
-                name: m.project(),
-                id: "ID",
-                methods: m.oauth_client_auth_options(),
-                branding: m.oauth_client_branding(),
-              },
+              [
+                {
+                  id: "name",
+                  headerName: m.project(),
+                  type: "reference",
+                  typeOptions: { imageVariant: "square" },
+                },
+                text("authOptions", m.oauth_client_auth_options(), badges("secondary")),
+                text("branding", m.oauth_client_branding(), badges("outline", m.admin_none())),
+              ],
               value.map(({ id, name, data, logo }) => ({
                 id,
                 label: name,
                 cells: {
-                  name,
-                  id,
-                  methods: [
+                  name: reference(name, id, logo),
+                  authOptions: [
                     data.authOptions?.emailPassword !== false &&
                       m.oauth_client_auth_email_password(),
                     data.authOptions?.emailOtp !== false && m.oauth_client_auth_email_otp(),
                     data.authOptions?.google !== false && m.oauth_client_auth_google(),
                   ]
                     .filter(Boolean)
-                    .join(", "),
-                  branding:
-                    [
-                      logo && m.oauth_client_logo_configured(),
-                      data.branding?.themeCss && m.oauth_client_theme_configured(),
-                    ]
-                      .filter(Boolean)
-                      .join(", ") || m.admin_none(),
+                    .join("\n"),
+                  branding: [
+                    logo && m.oauth_client_logo_configured(),
+                    data.branding?.themeCss && m.oauth_client_theme_configured(),
+                  ]
+                    .filter(Boolean)
+                    .join("\n"),
                 },
-                actions: [{ id: "preview", name: m.admin_action_preview() }, ...editActions()],
+                actions: [
+                  { id: "preview", name: m.admin_action_preview(), icon: Eye },
+                  ...editActions(),
+                ],
               })),
               (id, action) =>
                 action === "delete" ? Message.Confirm({ id }) : Message.Open({ id, action }),
+              Message.Search,
             ),
           ];
         },

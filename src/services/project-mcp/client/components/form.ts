@@ -74,31 +74,40 @@ export const ProjectMcpSettings = Html.component({
     return h.form.on("submit", Message.Save()).children(
       h.fieldset
         .disabled(model.status === "saving")
-        .class("grid gap-4 max-w-xl")
+        .class("grid gap-4 max-w-3xl pt-4")
         .children(
-          h.h3.class("font-medium").children(m.project_mcp_title()),
-          h.p.children(m.project_mcp_description()),
+          h.div
+            .class("grid gap-3 -mb-1")
+            .children(
+              h.h3.class("font-medium").children(m.project_mcp_title()),
+              h.p.class("text-sm text-muted-foreground").children(m.project_mcp_description()),
+            ),
           field(h, m.project_mcp_url(), model.url ?? config?.url ?? "", (url) =>
             Message.Url({ url }),
           ),
-          h.small.children(m.project_mcp_domain_help()),
+          h.p.class("text-sm text-muted-foreground").children(m.project_mcp_domain_help()),
           toggle(
             h,
             m.project_mcp_enabled(),
             model.enabled ?? config?.enabled ?? false,
             Message.Toggle(),
           ),
-          choice(
-            h,
-            m.project_mcp_access(),
-            write ? "write" : "read",
-            [
-              { label: m.project_mcp_access_read(), value: "read" },
-              { label: m.project_mcp_access_read_write(), value: "write" },
-            ],
-            (value) => Message.Access({ write: value === "write" }),
+          h.div.class("grid gap-3").children(
+            choice(
+              h,
+              m.project_mcp_access(),
+              write ? "write" : "read",
+              [
+                { label: m.project_mcp_access_read(), value: "read" },
+                { label: m.project_mcp_access_read_write(), value: "write" },
+              ],
+              (value) => Message.Access({ write: value === "write" }),
+            ),
+            h.p
+              .class("text-sm leading-normal text-muted-foreground")
+              .children(m.project_mcp_access_help()),
           ),
-          h.small.children(m.project_mcp_access_help(), " ", m.project_mcp_disable_help()),
+          h.p.class("text-sm text-muted-foreground").children(m.project_mcp_disable_help()),
           submit(h, m.project_mcp_save(), model.status),
         ),
     );

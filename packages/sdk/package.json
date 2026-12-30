@@ -78,6 +78,7 @@
     "build": "bun run build.ts",
     "build:watch": "bun run build.ts --watch",
     "dev": "bun run build:watch",
+    "test:e2e": "bun --bun playwright test",
     "prepack": "bun run build"
   },
   "dependencies": {
@@ -87,6 +88,7 @@
   "devDependencies": {
     "@base-ui/react": "^1.8.0",
     "@krak-stack/registry": "0.11.46",
+    "@playwright/test": "1.65.0",
     "@tanstack/react-router": "^1.170.38",
     "@tanstack/react-virtual": "^3.14.13",
     "@types/react": "^19.3.0",

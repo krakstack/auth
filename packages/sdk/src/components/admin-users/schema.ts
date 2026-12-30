@@ -11,6 +11,7 @@ export const AdminUsersTablePropsSchema = Schema.Struct({
   projectId: Schema.optional(Schema.NullOr(Schema.String)),
   locale: Schema.optional(Schema.String),
   reloadKey: Schema.optional(Schema.Finite),
+  scopeKey: Schema.optional(Schema.String),
   search: Schema.optional(Schema.toType(Query)),
 }).annotate({ identifier: "AdminUsersTableProps" });
 export type AdminUsersTableProps = typeof AdminUsersTablePropsSchema.Type;

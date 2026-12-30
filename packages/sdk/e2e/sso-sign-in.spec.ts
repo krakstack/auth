@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Schema } from "effect";
-import { SignInSsoPayload, SendVerificationOtpPayload } from "../packages/sdk/src/auth/schema";
+import { SignInSsoPayload, SendVerificationOtpPayload } from "../src/auth/schema";
 
 const mockSignIn = async (page: Page, emailMethods = true, google = false) => {
   const requests = {

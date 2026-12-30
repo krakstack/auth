@@ -85,38 +85,51 @@ export const Home = Html.component({
               props: { label: m.sidebar_brand(), subtitle: m.sidebar_brand_subtitle() },
               slots: { icon: Users(h, { size: 18 }) },
             }),
-            h.div
-              .class("ml-auto flex shrink-0 items-center gap-2 text-sm")
-              .children(
-                h.a
-                  .class(
-                    "text-muted-foreground hover:text-foreground hidden px-2 transition-colors md:inline-flex",
-                  )
-                  .attr("href", localizeHref("/docs"))
-                  .children(m.home_view_docs()),
-                h.a
-                  .class(
-                    "text-muted-foreground hover:text-foreground hidden items-center gap-1.5 px-2 transition-colors md:inline-flex",
-                  )
-                  .attr("href", "https://github.com/krakcons/krakstack-auth")
-                  .attr("target", "_blank")
-                  .attr("rel", "noreferrer")
-                  .children(m.home_github()),
-                h.details
-                  .class("md:hidden relative")
-                  .children(
-                    h.summary.class("cursor-pointer").children(m.home_menu()),
-                    h.div
-                      .class("absolute top-full right-0 grid gap-3 bg-card p-4 border rounded w-52")
-                      .children(
-                        h.a.attr("href", localizeHref("/docs")).children(m.home_view_docs()),
-                        h.a
-                          .attr("href", "https://github.com/krakcons/krakstack-auth")
-                          .children(m.home_github()),
+            h.div.class("ml-auto flex shrink-0 items-center gap-2 text-sm").children(
+              h.a
+                .class(
+                  "text-muted-foreground hover:text-foreground hidden px-2 transition-colors md:inline-flex",
+                )
+                .attr("href", localizeHref("/docs"))
+                .children(m.home_view_docs()),
+              h.a
+                .class(
+                  "text-muted-foreground hover:text-foreground hidden items-center gap-1.5 px-2 transition-colors md:inline-flex",
+                )
+                .attr("href", "https://github.com/krakcons/krakstack-auth")
+                .attr("target", "_blank")
+                .attr("rel", "noreferrer")
+                .children(
+                  h.svg
+                    .attrs({
+                      "aria-hidden": "true",
+                      viewBox: "0 0 16 16",
+                      fill: "currentColor",
+                      class: "size-4",
+                    })
+                    .children(
+                      h.path.attr(
+                        "d",
+                        "M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.19 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z",
                       ),
-                  ),
-                Preferences(h, {}),
-              ),
+                    ),
+                  m.home_github(),
+                ),
+              h.details
+                .class("md:hidden relative")
+                .children(
+                  h.summary.class("cursor-pointer").children(m.home_menu()),
+                  h.div
+                    .class("absolute top-full right-0 grid gap-3 bg-card p-4 border rounded w-52")
+                    .children(
+                      h.a.attr("href", localizeHref("/docs")).children(m.home_view_docs()),
+                      h.a
+                        .attr("href", "https://github.com/krakcons/krakstack-auth")
+                        .children(m.home_github()),
+                    ),
+                ),
+              Preferences(h, {}),
+            ),
           ),
         ),
       h.main.children(
@@ -152,11 +165,17 @@ export const Home = Html.component({
                   .children(m.home_description()),
                 h.div.class("mt-9 flex flex-col gap-3 sm:flex-row").children(
                   h.a
-                    .class(buttonVariants({ size: "lg" }))
+                    .class(buttonVariants({ size: "lg", class: "px-2.5 shadow-none" }))
                     .attr("href", localizeHref("/docs/setup"))
                     .children(m.home_view_docs(), ArrowRight(h, { className: "size-4" })),
                   h.a
-                    .class(buttonVariants({ size: "lg", variant: "outline" }))
+                    .class(
+                      buttonVariants({
+                        size: "lg",
+                        variant: "outline",
+                        class: "px-2.5 shadow-none",
+                      }),
+                    )
                     .attr("href", "https://github.com/krakcons/krakstack-auth")
                     .attr("target", "_blank")
                     .attr("rel", "noreferrer")
@@ -260,7 +279,7 @@ export const Home = Html.component({
                         .key(feature.title())
                         .children(
                           feature.icon(h, { className: "text-secondary mb-5 size-6" }),
-                          h.h3.class("font-semibold").children(feature.title()),
+                          h.h3.class("text-base font-semibold").children(feature.title()),
                           h.p
                             .class("text-background/65 mt-2 text-sm leading-6")
                             .children(feature.description()),
@@ -322,7 +341,7 @@ export const Home = Html.component({
 });
 const AuthPreview = <M>(h: Html.H<M>) =>
   h.div
-    .class("relative mx-auto w-full max-w-lg lg:ml-auto")
+    .class("relative isolate mx-auto w-full max-w-lg lg:ml-auto")
     .children(
       h.div
         .class("bg-card shadow-foreground/10 overflow-hidden rounded-xl border shadow-2xl")

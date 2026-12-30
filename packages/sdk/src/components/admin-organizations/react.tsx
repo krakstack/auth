@@ -80,7 +80,7 @@ export const AdminOrganizationsTable = (props: AdminOrganizationsTableReactProps
   const session = AsyncResult.getOrElse(useSession(), () => null);
   const actorUserId = session?.user.id;
   const projectId = auth?.projectId;
-  return <ScopedTable key={JSON.stringify([baseUrl, projectId, actorUserId])} {...props} scope={{ baseUrl, projectId, actorUserId, locale }} />;
+  return <ScopedTable key={JSON.stringify([baseUrl, projectId, actorUserId, props.scopeKey])} {...props} scope={{ baseUrl, projectId, actorUserId, locale }} />;
 };
 
 const ScopedTable = ({ onSearchChange, scope, classNames, ...props }: AdminOrganizationsTableReactProps & {

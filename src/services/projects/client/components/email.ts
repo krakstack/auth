@@ -2,6 +2,7 @@ import { Effect, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ChevronDown, Send } from "@krak-stack/registry/lucide-effect";
 import { Form } from "effect/ui/kit";
 import { UnsavedChangesGuard } from "@krak-stack/registry/unsaved-changes-guard/html";
 import { Scope } from "@/api-client";
@@ -188,9 +189,18 @@ export const ProjectEmailEditor = Html.component({
         { placeholder: defaults[key], multiline: key === "body" || key === "footer" },
       );
     const action = (label: string, onPress: typeof Message.Type, disabled = false) =>
-      Button(h, { variant: "outline", props: { type: "button", disabled }, onPress }).children(
-        label,
-      );
+      Button(h, {
+        variant: "outline",
+        class: "h-9 text-sm text-destructive bg-destructive/10 border-transparent px-2.5",
+        props: { type: "button", disabled },
+        onPress,
+      }).children(label);
+    const summary = (label: string) =>
+      h.summary
+        .class(
+          "flex cursor-pointer list-none items-center justify-between text-sm font-medium [&::-webkit-details-marker]:hidden",
+        )
+        .children(label, ChevronDown(h, { className: "size-4 text-muted-foreground" }));
     const group = (role: EmailTextRole, label: string, key?: keyof AuthEmailContent) => {
       const style = settings.typography?.[role];
       const visibility =
@@ -211,7 +221,7 @@ export const ProjectEmailEditor = Html.component({
         });
       return h.div
         .key(role)
-        .class("relative rounded border p-3")
+        .class("relative rounded-lg border p-4")
         .children(
           visibility &&
             h.button
@@ -222,14 +232,16 @@ export const ProjectEmailEditor = Html.component({
                 "aria-checked": shown ? "true" : "false",
                 "aria-describedby": h.id(role),
               })
-              .class("absolute top-3 right-3 rounded-full bg-muted w-9 h-5 aria-checked:bg-primary")
+              .class(
+                "absolute top-3 right-11 rounded-full bg-muted w-14 h-7 aria-checked:bg-primary",
+              )
               .on("click", changeAppearance({ [visibility]: !shown }))
               .children(
-                h.span.class(`block size-4 bg-white rounded-full ${shown ? "ml-4" : "ml-1"}`),
+                h.span.class(`block size-6 bg-white rounded-full ${shown ? "ml-7.5" : "ml-0.5"}`),
               ),
           visibility && h.span.id(h.id(role)).class("sr-only").children(description),
           h.details.attr("aria-label", label).children(
-            h.summary.class("cursor-pointer text-sm font-medium").children(label),
+            summary(label),
             h.div.class("grid gap-3 mt-3 min-w-0").children(
               key && content(key, label),
               visibility && h.small.children(description),
@@ -270,9 +282,9 @@ export const ProjectEmailEditor = Html.component({
       );
     const card = h.details
       .attr("aria-label", m.project_email_card_appearance())
-      .class("rounded border p-3")
+      .class("rounded-lg border p-4")
       .children(
-        h.summary.children(m.project_email_card_appearance()),
+        summary(m.project_email_card_appearance()),
         appearanceColor("card"),
         appearanceColor("border"),
       );
@@ -285,9 +297,9 @@ export const ProjectEmailEditor = Html.component({
     };
     const details = h.details
       .attr("aria-label", m.project_email_email_details())
-      .class("rounded border p-3")
+      .class("rounded-lg border p-4")
       .children(
-        h.summary.class("cursor-pointer font-medium").children(m.project_email_email_details()),
+        summary(m.project_email_email_details()),
         h.div.class("grid gap-3 pt-4").children(
           content("subject", m.project_email_subject()),
           content("preview", m.project_email_preheader()),
@@ -335,29 +347,186 @@ export const ProjectEmailEditor = Html.component({
     const preview = AsyncResult.getOrElse(h.queries.preview, () => undefined);
     const tabLabel = m[`project_email_section_${tab}`]();
     return h.section
-      .id("email")
-      .class("grid gap-4 min-w-0")
+      .id("emails")
+      .class("flex flex-col gap-5 min-w-0")
       .children(
-        UnsavedChangesGuard(h, { props: { dirty, protectBeforeUnload: true } }),
-        h.h2.class("text-lg font-semibold").children(m.project_email_title()),
-        h.p.class("text-sm text-muted-foreground").children(m.project_email_description()),
+        h.div
+          .class("absolute")
+          .children(UnsavedChangesGuard(h, { props: { dirty, protectBeforeUnload: true } })),
+        h.header
+          .class("grid gap-2")
+          .children(
+            h.h2.class("font-medium").children(m.project_email_title()),
+            h.p.class("text-sm text-muted-foreground").children(m.project_email_description()),
+          ),
         Form(h, {
           onEmit: () => Message.Save(),
           view: (form) =>
-            form.root(h.form.class("grid gap-5 min-w-0")).children(
+            form.root(h.form.class("flex flex-col gap-5 min-w-0")).children(
+              !valid && h.p.attr("role", "alert").children(m.project_email_invalid()),
+              status === "saved" && h.p.attr("role", "status").children(m.project_email_saved()),
+              status === "sent" && h.p.attr("role", "status").children(m.project_email_test_sent()),
+              status === "failed" && h.p.attr("role", "alert").children(m.project_email_error()),
+              status === "testFailed" &&
+                h.p.attr("role", "alert").children(m.project_email_test_error()),
               h.div
-                .class("flex items-center gap-2 flex-wrap")
+                .class(
+                  "grid items-end gap-3 rounded-xl border bg-muted/25 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)_auto]",
+                )
                 .children(
-                  Button(h, {
-                    props: { type: "submit", disabled: !valid || !dirty || busy },
-                    loading: status === "saving",
-                  }).children(m.project_email_save()),
-                  action(m.project_email_test(), Message.Test(), !valid || busy),
-                  action(
-                    m.project_email_discard(),
-                    Message.Confirm({ text: m.project_email_confirm_discard(), settings: saved }),
-                    !dirty || busy,
+                  choice(
+                    h,
+                    m.project_email_kind(),
+                    kind,
+                    AuthEmailKind.literals.map((value) => ({ value, label: kinds()[value] })),
+                    (kind) => Message.Kind({ kind }),
+                    "kind",
                   ),
+                  choice(
+                    h,
+                    m.project_email_language(),
+                    locale,
+                    [
+                      { value: "en", label: m.project_email_english() },
+                      { value: "fr", label: m.project_email_french() },
+                    ],
+                    (locale) => Message.Language({ locale }),
+                    "language",
+                  ),
+                  Button(h, {
+                    variant: "outline",
+                    class: "h-9 text-sm px-2.5",
+                    props: { type: "button", disabled: !valid || busy },
+                    onPress: Message.Test(),
+                  }).children(Send(h, { size: 16 }), m.project_email_test()),
+                ),
+              h.div
+                .class(
+                  "grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]",
+                )
+                .children(
+                  h.fieldset
+                    .disabled(busy)
+                    .class("min-w-0 grid gap-4 content-start")
+                    .children(
+                      details,
+                      h.div
+                        .attr("role", "tablist")
+                        .class(
+                          "grid grid-cols-3 gap-1 rounded-lg bg-muted p-1 [&_button]:h-7 [&_button]:text-sm",
+                        )
+                        .children(
+                          Tab.literals.map((value) =>
+                            Button(h, {
+                              props: { type: "button" },
+                              variant: value === tab ? "outline" : "ghost",
+                              onPress: Message.Tab({ tab: value }),
+                            })
+                              .attr("role", "tab")
+                              .attr("aria-selected", tab === value ? "true" : "false")
+                              .children(m[`project_email_section_${value}`]()),
+                          ),
+                        ),
+                      h.section
+                        .key(tab)
+                        .attr("aria-label", tabLabel)
+                        .class("grid min-w-0 gap-4")
+                        .children(
+                          tab === "body"
+                            ? [
+                                h.p
+                                  .class("text-xs text-muted-foreground")
+                                  .children(m.project_email_content_scope()),
+                                card,
+                                group("heading", m.project_email_heading(), "title"),
+                                group("body", m.project_email_message(), "body"),
+                                kind === "reset-password"
+                                  ? group("button", m.project_email_action(), "action")
+                                  : group("code", m.project_email_role_code()),
+                                group("help", m.project_email_help_text(), "footer"),
+                                group("projectName", m.project_email_role_name()),
+                              ]
+                            : blocksView(
+                                h,
+                                tab,
+                                settings,
+                                locale,
+                                selected,
+                                menu,
+                                (menu) => Message.Menu({ menu }),
+                                (selected) => Message.Select({ selected }),
+                                edit,
+                                Message.Confirm({
+                                  text: m.project_email_confirm_clear(),
+                                  settings: {
+                                    ...settings,
+                                    layout: {
+                                      ...settings.layout,
+                                      [tab]: { ...settings.layout?.[tab], blocks: [] },
+                                    },
+                                  },
+                                }),
+                              ),
+                        ),
+                    ),
+                  h.aside
+                    .class(
+                      "min-w-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto",
+                    )
+                    .children(
+                      h.section
+                        .class("flex flex-col gap-3 rounded-xl border bg-muted/25 p-4")
+                        .children(
+                          h.h3.class("text-sm font-medium").children(m.project_email_preview()),
+                          !previewable(settings) &&
+                            h.p.attr("role", "status").children(m.project_email_preview_invalid()),
+                          AsyncResult.isFailure(h.queries.preview) &&
+                            h.p.attr("role", "alert").children(m.project_email_preview_error()),
+                          preview
+                            ? [
+                                h.p
+                                  .class(
+                                    "rounded-md border bg-background px-3 py-2 text-sm break-words",
+                                  )
+                                  .children(
+                                    h.strong.children(m.project_email_subject(), ": "),
+                                    preview.subject,
+                                  ),
+                                h.iframe
+                                  .attrs({
+                                    title: m.project_email_preview(),
+                                    sandbox: "",
+                                    srcdoc: preview.html,
+                                  })
+                                  .class(
+                                    "h-[480px] w-full rounded-lg border bg-white sm:h-[540px]",
+                                  ),
+                                h.details.children(
+                                  h.summary
+                                    .class(
+                                      "flex cursor-pointer items-center justify-between text-xs text-muted-foreground",
+                                    )
+                                    .children(
+                                      m.project_email_plain_text(),
+                                      ChevronDown(h, { size: 16 }),
+                                    ),
+                                  h.pre
+                                    .class("whitespace-pre-wrap break-words")
+                                    .children(preview.text),
+                                ),
+                              ]
+                            : h.p.children(m.project_email_preview_loading()),
+                        ),
+                    ),
+                ),
+              h.div
+                .class(
+                  "sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t bg-background/95 py-3 backdrop-blur-sm",
+                )
+                .children(
+                  h.span
+                    .class("mr-auto text-sm text-muted-foreground")
+                    .children(dirty ? m.project_email_unsaved() : m.project_email_up_to_date()),
                   action(
                     m.project_email_restore_layout(),
                     Message.Confirm({
@@ -366,120 +535,17 @@ export const ProjectEmailEditor = Html.component({
                     }),
                     busy || (!settings.appearance && !settings.layout && !settings.typography),
                   ),
-                  !valid && h.p.attr("role", "alert").children(m.project_email_invalid()),
-                  status === "saved" &&
-                    h.p.attr("role", "status").children(m.project_email_saved()),
-                  status === "sent" &&
-                    h.p.attr("role", "status").children(m.project_email_test_sent()),
-                  status === "failed" &&
-                    h.p.attr("role", "alert").children(m.project_email_error()),
-                  status === "testFailed" &&
-                    h.p.attr("role", "alert").children(m.project_email_test_error()),
+                  action(
+                    m.project_email_discard(),
+                    Message.Confirm({ text: m.project_email_confirm_discard(), settings: saved }),
+                    !dirty || busy,
+                  ),
+                  Button(h, {
+                    class: "h-9 text-sm px-2.5",
+                    props: { type: "submit", disabled: !valid || !dirty || busy },
+                    loading: status === "saving",
+                  }).children(m.project_email_save()),
                 ),
-              h.div.class("grid min-w-0 gap-5 lg:grid-cols-2").children(
-                h.fieldset
-                  .disabled(busy)
-                  .class("min-w-0 grid gap-3 content-start")
-                  .children(
-                    h.div.class("grid gap-2 sm:grid-cols-2").children(
-                      choice(
-                        h,
-                        m.project_email_kind(),
-                        kind,
-                        AuthEmailKind.literals.map((value) => ({ value, label: kinds()[value] })),
-                        (kind) => Message.Kind({ kind }),
-                      ),
-                      choice(
-                        h,
-                        m.project_email_language(),
-                        locale,
-                        [
-                          { value: "en", label: m.project_email_english() },
-                          { value: "fr", label: m.project_email_french() },
-                        ],
-                        (locale) => Message.Language({ locale }),
-                      ),
-                    ),
-                    details,
-                    h.div
-                      .attr("role", "tablist")
-                      .class("flex gap-1")
-                      .children(
-                        Tab.literals.map((value) =>
-                          Button(h, {
-                            props: { type: "button" },
-                            variant: value === tab ? "secondary" : "ghost",
-                            onPress: Message.Tab({ tab: value }),
-                          })
-                            .attr("role", "tab")
-                            .attr("aria-selected", tab === value ? "true" : "false")
-                            .children(m[`project_email_section_${value}`]()),
-                        ),
-                      ),
-                    h.section
-                      .key(tab)
-                      .attr("aria-label", tabLabel)
-                      .class("grid min-w-0 gap-3")
-                      .children(
-                        tab === "body"
-                          ? [
-                              card,
-                              group("heading", m.project_email_heading(), "title"),
-                              group("body", m.project_email_message(), "body"),
-                              kind === "reset-password"
-                                ? group("button", m.project_email_action(), "action")
-                                : group("code", m.project_email_role_code()),
-                              group("help", m.project_email_help_text(), "footer"),
-                              group("projectName", m.project_email_role_name()),
-                            ]
-                          : blocksView(
-                              h,
-                              tab,
-                              settings,
-                              locale,
-                              selected,
-                              menu,
-                              (menu) => Message.Menu({ menu }),
-                              (selected) => Message.Select({ selected }),
-                              edit,
-                              Message.Confirm({
-                                text: m.project_email_confirm_clear(),
-                                settings: {
-                                  ...settings,
-                                  layout: {
-                                    ...settings.layout,
-                                    [tab]: { ...settings.layout?.[tab], blocks: [] },
-                                  },
-                                },
-                              }),
-                            ),
-                      ),
-                  ),
-                h.aside
-                  .class("grid gap-3 min-w-0 content-start lg:sticky lg:top-5 self-start")
-                  .children(
-                    !previewable(settings) &&
-                      h.p.attr("role", "status").children(m.project_email_preview_invalid()),
-                    AsyncResult.isFailure(h.queries.preview) &&
-                      h.p.attr("role", "alert").children(m.project_email_preview_error()),
-                    preview
-                      ? [
-                          h.strong.children(preview.subject),
-                          h.iframe
-                            .attrs({
-                              title: m.project_email_preview(),
-                              sandbox: "",
-                              srcdoc: preview.html,
-                            })
-                            .class("h-[640px] w-full rounded border bg-white"),
-                          h.details.children(
-                            h.summary.children(m.project_email_plain_text()),
-                            h.pre.class("whitespace-pre-wrap break-words").children(preview.text),
-                          ),
-                        ]
-                      : h.p.children(m.project_email_preview_loading()),
-                  ),
-              ),
             ),
         }),
       );

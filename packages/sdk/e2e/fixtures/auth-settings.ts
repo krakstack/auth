@@ -1,6 +1,6 @@
-import { registerAuthFixtureTransport } from "../../packages/sdk/src/components/auth-client-api";
-import { registerAuthPreview } from "../../packages/sdk/src/components/auth-data.fixture";
-import "../../src/styles.css";
+import { registerAuthFixtureTransport } from "../../src/components/auth-client-api";
+import { registerAuthPreview } from "../../src/components/auth-data.fixture";
+import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 const component = params.get("component");
@@ -36,8 +36,8 @@ window.addEventListener("capture-auth-write", () => {
 
 const { mountPreview } =
   component === "organization"
-    ? await import("../../packages/sdk/src/components/organization-switcher/html.preview")
-    : await import("../../packages/sdk/src/components/user-button/html.preview");
+    ? await import("../../src/components/organization-switcher/html.preview")
+    : await import("../../src/components/user-button/html.preview");
 const controller = new AbortController();
 window.addEventListener("pagehide", () => controller.abort(), { once: true });
 await mountPreview(props)(root, controller.signal);

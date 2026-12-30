@@ -7,10 +7,8 @@ import {
   associatedProjectsNoticeData,
   associatedProjectsNoticeLayers,
 } from "../associated-projects-notice/index.js";
-import {
-  DataTable as RegistryDataTable,
-  type DataTableColumn,
-} from "@krak-stack/registry/data-table/html";
+import { DataTable } from "@/components/data-table";
+import type { DataTableColumn } from "@krak-stack/registry/data-table/html";
 import {
   Building2,
   ChevronsUpDown,
@@ -115,22 +113,6 @@ export { RunOrganizationAction } from "./actions.js";
 
 const contentClass = "grid gap-3";
 const dataChanged = () => Message.DataChanged();
-// The registry's HTML table provides its own commands.
-type SelfContained<T> =
-  T extends Component.Component<
-    infer N,
-    infer P,
-    infer M,
-    infer Msg,
-    infer E,
-    infer _R,
-    infer H,
-    infer Q,
-    infer S
-  >
-    ? Component.Component<N, P, M, Msg, E, never, H, Q, S>
-    : never;
-const DataTable = RegistryDataTable as SelfContained<typeof RegistryDataTable>;
 
 const activeOrganizationArgs = ({
   props,

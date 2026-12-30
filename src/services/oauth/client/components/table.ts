@@ -1,4 +1,15 @@
-import { table, editActions, confirmDelete } from "@/components/registry-table";
+import {
+  table,
+  editActions,
+  confirmDelete,
+  TableSearch,
+  TableActions,
+  text,
+  reference,
+  codeCell,
+} from "@/components/registry-table";
+import { replaceSearch } from "@/components/table-search";
+import { formDialog } from "@/components/form-dialog";
 import { Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, UiSchema } from "effect/ui";
@@ -22,10 +33,12 @@ const Credentials = Schema.Struct({
   secret: Schema.Redacted(Schema.String, { disallowJsonEncode: true }),
 });
 const Message = UiSchema.TaggedEnum({
+  Search: TableSearch,
   Edit: { clientId: Schema.String },
   Change: { draft: Draft },
   Cancel: {},
   Assign: { clientId: Schema.String },
+  Choose: {},
   Save: {},
   Created: Credentials.fields,
   Confirm: { id: Schema.String },
@@ -41,6 +54,7 @@ export const Clients = Html.component({
   restore: false,
   model: Schema.Struct({
     draft: Schema.optional(Draft),
+    choosing: Schema.optional(Schema.Boolean),
     credentials: Schema.optional(Credentials),
     confirm: Schema.String,
     status: Status,
@@ -56,6 +70,7 @@ export const Clients = Html.component({
 }).make({
   init: () => ({ confirm: "", status: "idle" }),
   update: {
+    Search: ($, { search }) => $.run(replaceSearch(search)),
     Edit: ($, { clientId }) => {
       const row = AsyncResult.getOrElse($.queries.clients, () => []).find(
         (row) => row.clientId === clientId,
@@ -72,6 +87,7 @@ export const Clients = Html.component({
     },
     Change: ($, { draft }) => $.evolve({ draft, status: "idle" }),
     Cancel: () => ({ status: "idle", confirm: "" }),
+    Choose: ($) => $.evolve({ choosing: true }),
     Assign: ($, { clientId }) =>
       $.evolve({ status: "saving" }).run(
         UpdateOAuthClient.make({
@@ -132,111 +148,157 @@ export const Clients = Html.component({
       ["email", m.oauth_client_scope_email()],
       ["offline_access", m.oauth_client_scope_offline_access()],
     ];
-    return h.section.class("grid gap-4").children(
-      h.h2.class("font-semibold").children(m.admin_clients_title()),
-      h.p.children(m.admin_clients_description()),
+    return h.section.class("grid min-w-0 gap-4").children(
       credentials &&
-        h.section
-          .class("grid gap-2 rounded border p-4")
-          .children(
-            h.h3.children(m.admin_client_credentials_title()),
-            h.p.children(m.admin_client_secret_warning()),
-            h.code.children(credentials.clientId),
-            CopyButton(h, { key: "client", props: { value: Redacted.make(credentials.clientId) } }),
-            h.code.class("break-all").children(Redacted.value(credentials.secret)),
-            CopyButton(h, { key: "secret", props: { value: credentials.secret } }),
-            Button(h, { onPress: Message.Cancel() }).children(m.actions_cancel()),
-          ),
+        formDialog(
+          h,
+          m.admin_client_credentials_title(),
+          m.admin_client_credentials_description(),
+          Message.Cancel(),
+          h.section
+            .class("grid gap-2 rounded border p-4")
+            .children(
+              h.p.children(m.admin_client_secret_warning()),
+              h.code.children(credentials.clientId),
+              CopyButton(h, {
+                key: "client",
+                props: { value: Redacted.make(credentials.clientId) },
+              }),
+              h.code.class("break-all").children(Redacted.value(credentials.secret)),
+              CopyButton(h, { key: "secret", props: { value: credentials.secret } }),
+              Button(h, { onPress: Message.Cancel() }).children(m.actions_cancel()),
+            ),
+        ),
       d
-        ? h.form.on("submit", Message.Save()).children(
-            h.fieldset
-              .disabled(model.status === "saving")
-              .class("grid max-w-xl gap-3")
-              .children(
-                field(h, m.admin_field_display_name(), d.name, (name) =>
-                  Message.Change({ draft: { ...d, name } }),
-                ),
-                field(
-                  h,
-                  m.admin_field_redirect_uris(),
-                  d.redirectUris,
-                  (redirectUris) => Message.Change({ draft: { ...d, redirectUris } }),
-                  { multiline: true },
-                ),
-                h.small.children(m.admin_field_redirect_uris_description()),
-                scopes.map(([key, label]) =>
-                  toggle(
-                    h,
-                    label,
-                    d.scope.includes(key),
-                    Message.Change({
-                      draft: {
-                        ...d,
-                        scope: d.scope.includes(key)
-                          ? d.scope.filter((s) => s !== key)
-                          : [...d.scope, key],
-                      },
-                    }),
+        ? formDialog(
+            h,
+            d.clientId ? m.admin_edit_client_title() : m.admin_create_client_title(),
+            d.clientId
+              ? m.admin_edit_client_description({ id: d.clientId })
+              : m.admin_create_client_description(),
+            Message.Cancel(),
+            h.form.on("submit", Message.Save()).children(
+              h.fieldset
+                .disabled(model.status === "saving")
+                .class("grid max-w-xl gap-3")
+                .children(
+                  d.clientId &&
+                    h.div
+                      .class("flex items-center gap-2")
+                      .children(
+                        h.code.children(d.clientId),
+                        CopyButton(h, {
+                          key: "editing",
+                          props: { value: Redacted.make(d.clientId) },
+                        }),
+                      ),
+                  field(h, m.admin_field_display_name(), d.name, (name) =>
+                    Message.Change({ draft: { ...d, name } }),
                   ),
+                  field(
+                    h,
+                    m.admin_field_redirect_uris(),
+                    d.redirectUris,
+                    (redirectUris) => Message.Change({ draft: { ...d, redirectUris } }),
+                    { multiline: true },
+                  ),
+                  h.small.children(m.admin_field_redirect_uris_description()),
+                  scopes.map(([key, label]) =>
+                    toggle(
+                      h,
+                      label,
+                      d.scope.includes(key),
+                      Message.Change({
+                        draft: {
+                          ...d,
+                          scope: d.scope.includes(key)
+                            ? d.scope.filter((s) => s !== key)
+                            : [...d.scope, key],
+                        },
+                      }),
+                    ),
+                  ),
+                  submit(h, m.project_email_save(), model.status),
+                  Button(h, {
+                    variant: "outline",
+                    props: { type: "button" },
+                    onPress: Message.Cancel(),
+                  }).children(m.actions_cancel()),
                 ),
-                submit(h, m.project_email_save(), model.status),
-                Button(h, {
-                  variant: "outline",
-                  props: { type: "button" },
-                  onPress: Message.Cancel(),
-                }).children(m.actions_cancel()),
-              ),
+            ),
+            model.status === "saving",
           )
-        : Button(h, {
-            class: "justify-self-start",
-            onPress: Message.Edit({ clientId: "" }),
-          }).children(m.admin_create_client()),
+        : null,
       !d && model.status === "failed" && failed(h, m.site_error()),
       model.confirm &&
-        confirmDelete(h, model.confirm, Message.Delete(), Message.Confirm({ id: "" })),
-      table(
-        h,
-        "oauth-clients",
-        m.admin_clients_title(),
-        {
-          name: m.admin_column_client(),
-          clientId: m.admin_client_id_label(),
-          uris: m.admin_column_redirect_uris(),
-          scopes: m.admin_column_scopes(),
-        },
-        result.value
-          .filter((row) => row.projectId === h.props.projectId)
-          .map((row) => ({
-            id: row.clientId,
-            label: row.name ?? row.clientId,
-            cells: {
-              name: row.name ?? "",
-              clientId: row.clientId,
-              uris: row.redirectUris.join(", "),
-              scopes: row.scope ?? "",
+        confirmDelete(
+          h,
+          m.admin_delete_client_description({
+            name: result.value.find((r) => r.clientId === model.confirm)?.name ?? model.confirm,
+          }),
+          Message.Delete(),
+          Message.Confirm({ id: "" }),
+          m.admin_delete_client_title(),
+        ),
+      h.div.class("table-with-actions").children(
+        TableActions(h, {
+          props: {
+            items: [
+              { value: "create", label: m.admin_create_client() },
+              { value: "assign", label: m.oauth_client_assign_existing() },
+            ],
+          },
+          onEmit: ({ value }) =>
+            value === "create" ? Message.Edit({ clientId: "" }) : Message.Choose(),
+        }),
+        table(
+          h,
+          "oauth-clients",
+          m.admin_clients_title(),
+          [
+            {
+              id: "name",
+              type: "reference",
+              headerName: m.admin_column_client(),
+              typeOptions: { imageVariant: "square" },
             },
-            actions: editActions(),
-          })),
-        (clientId, action) =>
-          action === "delete" ? Message.Confirm({ id: clientId }) : Message.Edit({ clientId }),
-      ),
-      d?.clientId &&
-        h.div
-          .class("flex items-center gap-2")
-          .children(
-            h.code.children(d.clientId),
-            CopyButton(h, { key: "editing", props: { value: Redacted.make(d.clientId) } }),
-          ),
-      h.details.children(
-        h.summary.children(m.oauth_client_assign_existing()),
-        !unassigned.length && m.oauth_client_no_unassigned(),
-        unassigned.map((row) =>
-          Button(h, {
-            variant: "outline",
-            onPress: Message.Assign({ clientId: row.clientId }),
-          }).children(row.name ?? row.clientId),
+            text("redirectUris", m.admin_column_redirect_uris(), codeCell),
+            text("scope", m.admin_column_scopes()),
+          ],
+          result.value
+            .filter((row) => row.projectId === h.props.projectId)
+            .map((row) => ({
+              id: row.clientId,
+              label: row.name ?? row.clientId,
+              cells: {
+                name: reference(row.name ?? row.clientId, row.clientId, row.icon),
+                redirectUris: row.redirectUris.join("\n") || m.admin_none(),
+                scope: row.scope ?? m.admin_none(),
+              },
+              actions: editActions(),
+            })),
+          (clientId, action) =>
+            action === "delete" ? Message.Confirm({ id: clientId }) : Message.Edit({ clientId }),
+          Message.Search,
         ),
       ),
+      model.choosing &&
+        formDialog(
+          h,
+          m.oauth_client_assign_existing(),
+          m.admin_clients_description(),
+          Message.Cancel(),
+          h.div.class("grid gap-2").children(
+            !unassigned.length && m.oauth_client_no_unassigned(),
+            unassigned.map((row) =>
+              Button(h, {
+                variant: "outline",
+                onPress: Message.Assign({ clientId: row.clientId }),
+              }).children(row.name ?? row.clientId),
+            ),
+          ),
+          model.status === "saving",
+        ),
     );
   },
 });

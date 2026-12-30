@@ -6,7 +6,11 @@ import {
   WebhookDeliveryQuerySchema,
   WebhookDeliveryTable as Table,
 } from "@krak-stack/registry/webhook-delivery-table/html";
-import { table, type SelfContainedTable } from "@/components/registry-table";
+import { table, TableSearch, text } from "@/components/registry-table";
+import type { SelfContainedTable } from "@/components/data-table";
+import { History, TriangleAlert } from "@krak-stack/registry/lucide-effect";
+import { auditEventOptions } from "@/services/audit/client/events";
+import { WebhookDeliveriesQuery } from "../../schema";
 import { readSearch, replaceSearch } from "@/components/table-search";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
 import { Scope, ProjectScope } from "@/api-client";
@@ -22,30 +26,37 @@ const summaries = {
   restore: false,
   dropPrevious: true,
 } as const;
+const SummaryMessage = UiSchema.TaggedEnum({
+  Search: TableSearch,
+  Open: { projectId: Schema.String },
+});
 export const Webhooks = Html.component({
   name: "Webhooks",
   props: Scope,
   model: Schema.Null,
-  message: Schema.String,
+  message: SummaryMessage,
   queries: { summaries },
   restore: false,
 }).make({
   init: () => null,
-  update: ($, projectId) =>
-    $.run(
-      Router.push(
-        SiteRoute,
-        SiteRoute.Deliveries({
-          params: { projectId, locale: getLocale() },
-        }),
-      ).pipe(Command.asNoop),
-    ),
+  update: {
+    Search: ($, { search }) => $.run(replaceSearch(search)),
+    Open: ($, { projectId }) =>
+      $.run(
+        Router.push(
+          SiteRoute,
+          SiteRoute.Deliveries({
+            params: { projectId, locale: getLocale() },
+          }),
+        ).pipe(Command.asNoop),
+      ),
+  },
   view: (h) =>
     AsyncResult.match(h.queries.summaries, {
       onInitial: () => loading(h),
       onFailure: () => failed(h, m.webhooks_load_error()),
       onSuccess: ({ value }) =>
-        h.section.class("grid gap-4").children(
+        h.section.class("grid gap-6").children(
           SidebarPageHeader(h, {
             props: { title: m.project_webhook_title(), description: m.webhooks_description() },
           }),
@@ -53,32 +64,41 @@ export const Webhooks = Html.component({
             h,
             "webhooks",
             m.project_webhook_title(),
-            { name: m.project(), url: m.project_webhook_url(), status: m.webhooks_status() },
+            [
+              text("projectName", m.project()),
+              text("url", m.project_webhook_url()),
+              text("enabled", m.webhooks_status()),
+            ],
             value.map((row) => ({
               id: row.projectId,
               label: row.projectName,
               cells: {
-                name: row.projectName,
+                projectName: row.projectName,
                 url: row.url ?? m.webhooks_not_configured(),
-                status: row.enabled ? m.webhooks_enabled() : m.webhooks_disabled(),
+                enabled:
+                  row.enabled === null
+                    ? m.webhooks_not_configured()
+                    : row.enabled
+                      ? m.webhooks_enabled()
+                      : m.webhooks_disabled(),
               },
+              actions: [{ id: "activity", name: m.webhooks_activity(), icon: History }],
             })),
-            (id) => id,
+            (projectId) => SummaryMessage.Open({ projectId }),
+            SummaryMessage.Search,
           ),
         ),
     }),
 });
 const WebhookDeliveryTable = Table as SelfContainedTable<typeof Table>;
 const Query = Schema.toType(WebhookDeliveryQuerySchema);
-const Message = UiSchema.TaggedEnum({ Changed: { query: Query } });
-export const Deliveries = Html.component({
-  name: "Deliveries",
+const DeliveryPage = Html.component({
+  name: "DeliveryPage",
   props: ProjectScope,
   model: Query,
-  message: Message,
+  message: UiSchema.TaggedEnum({ Changed: { query: Query } }),
   restore: false,
   queries: {
-    summaries,
     page: {
       query: ListProjectWebhookDeliveries,
       args: ({ model, props }) => ({ ...props, query: model }),
@@ -87,10 +107,41 @@ export const Deliveries = Html.component({
     },
   },
 }).make({
-  init: () => readSearch(WebhookDeliveryQuerySchema, { page: 0, pageSize: 20 }),
+  init: () => readSearch(WebhookDeliveriesQuery, { page: 0, pageSize: 100 }),
   update: ($, { query }) => $.set(query).run(replaceSearch(query)),
   view: (h, query) => {
     const result = h.queries.page;
+    const page = AsyncResult.getOrElse(result, () => undefined);
+    return WebhookDeliveryTable(h, {
+      props: {
+        query,
+        locale: getLocale(),
+        entries: page?.data ?? [],
+        rowCount: page?.meta.total ?? 0,
+        status: AsyncResult.isFailure(result) ? "error" : result.waiting ? "loading" : "ready",
+        events: auditEventOptions().filter(
+          ({ value }) =>
+            value === "user.deletion_requested" || value === "organization.deletion_requested",
+        ),
+      },
+      onEmit: {
+        QueryChanged: ({ query }) => ({ _tag: "Changed", query }),
+        ExportRequested: () => undefined,
+      },
+    });
+  },
+});
+export const Deliveries = Html.component({
+  name: "Deliveries",
+  props: ProjectScope,
+  model: Schema.Null,
+  message: Schema.Never,
+  restore: false,
+  queries: { summaries },
+}).make({
+  init: () => null,
+  update: () => null,
+  view: (h) => {
     const project = AsyncResult.getOrElse(h.queries.summaries, () => []).find(
       (p) => p.projectId === h.props.projectId,
     );
@@ -99,31 +150,29 @@ export const Deliveries = Html.component({
       return AsyncResult.isInitial(h.queries.summaries)
         ? loading(h)
         : failed(h, m.webhooks_project_unavailable());
-    return h.section.class("grid gap-4").children(
+    return h.section.class("grid gap-6").children(
       (!project.url || !project.enabled) &&
-        h.p.class("rounded border p-4").children(
-          m.webhooks_disabled_warning(),
-          " ",
-          h.a
-            .class("underline")
-            .attr(
-              "href",
-              localizeHref(
-                `/admin/projects/${encodeURIComponent(project.projectId)}/settings#webhooks`,
-              ),
-            )
-            .children(m.webhooks_open_project_settings()),
-        ),
-      project.url &&
-        AsyncResult.match(result, {
-          onInitial: () => loading(h),
-          onFailure: () => failed(h, m.webhooks_load_error()),
-          onSuccess: ({ value }) =>
-            WebhookDeliveryTable(h, {
-              props: { query, entries: value.data, rowCount: value.meta.total },
-              onEmit: { QueryChanged: Message.Changed, ExportRequested: () => undefined },
-            }),
-        }),
+        h.div
+          .attr("role", "status")
+          .class(
+            "flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm",
+          )
+          .children(
+            TriangleAlert(h, { className: "size-5 shrink-0 text-amber-600 dark:text-amber-400" }),
+            h.div.class("space-y-2 font-medium").children(
+              h.p.children(m.webhooks_disabled_warning()),
+              h.a
+                .class("underline underline-offset-4")
+                .attr(
+                  "href",
+                  localizeHref(
+                    `/admin/projects/${encodeURIComponent(project.projectId)}/settings#webhooks`,
+                  ),
+                )
+                .children(m.webhooks_open_project_settings()),
+            ),
+          ),
+      project.url && DeliveryPage(h, { props: h.props }),
     );
   },
 });

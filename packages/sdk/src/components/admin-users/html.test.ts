@@ -66,6 +66,34 @@ it.effect(
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 );
 
+it.effect("drops an open ban confirmation and cached users when the session changes", () =>
+  Effect.gen(function* () {
+    const baseUrl = "https://admin-users-session-test.example.invalid";
+    const [first, second] = adminUsersPreviewRows("en");
+    let current: typeof first | typeof second = first;
+    registerAuthFixtureTransport(
+      baseUrl,
+      Object.assign(
+        async () => Response.json({
+          data: [current],
+          meta: { page: 0, pageSize: 100, total: 1, pageCount: 1 },
+        }),
+        { preconnect: () => {} },
+      ),
+    );
+    const play = yield* HtmlPlay.make(AdminUsersTable, { baseUrl, scopeKey: "first" });
+    const actions = (email: string) => HtmlLocator.role("button", { name: `Actions: ${email}` });
+    yield* play.click(actions(first.email));
+    yield* play.click(HtmlLocator.role("menuitem", { name: "Ban" }));
+    yield* play.expect(HtmlLocator.role("alertdialog")).toExist();
+    current = second;
+    play.root.setProps({ baseUrl, scopeKey: "second" });
+    yield* play.expect(actions(second.email)).toExist();
+    yield* play.expect(actions(first.email)).toBeAbsent();
+    yield* play.expect(HtmlLocator.role("alertdialog")).toBeAbsent();
+  }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+);
+
 it.effect("honors host-owned search when the route changes A → B → A", () =>
   Effect.gen(function* () {
     const props = adminUsersPreview("en");

@@ -23,7 +23,7 @@ export const page = <M>(h: Html.H<M>, props: typeof ProjectScope.Type, project: 
   const { scopeKey } = props;
   return h.div
     .onMount(ScrollToSettings({}))
-    .class("grid gap-6 min-w-0 max-w-7xl")
+    .class("grid gap-6 min-w-0 max-w-7xl text-base [&>section]:scroll-mt-6")
     .children(
       h.section.id("project-details").children(ProjectForm(h, { props: { scopeKey, project } })),
       h.hr,

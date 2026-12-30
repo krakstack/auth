@@ -83,15 +83,15 @@ const SwitchAccount = Html.component(switchAccountOptions).make({
       ? new URL(h.props.continueHref, "https://auth-return.invalid")
       : undefined;
     return h.section
-      .class(classes.root)
+      .class("grid w-full max-w-md gap-3 rounded-xl bg-card p-6 text-sm text-card-foreground ring-1 ring-foreground/10")
       .attr("aria-labelledby", h.id("title"))
       .children(
         h.header
-          .class(classes.header)
+          .class("mb-3 grid gap-1")
           .children(
             h.h2
               .attr("id", h.id("title"))
-              .class(classes.title)
+              .class("text-base font-medium leading-normal")
               .children(copy.switch_account),
             h.p
               .class(classes.description)
@@ -106,7 +106,7 @@ const SwitchAccount = Html.component(switchAccountOptions).make({
             .attr("role", "alert")
             .class(classes.error)
             .children(copy.switch_account_error),
-        Button(h, { props: { type: "button", disabled: status === "pending" } })
+        Button(h, { class: "h-9 text-sm", props: { type: "button", disabled: status === "pending" } })
           .on("click", SwitchAccountMessage.Requested())
           .children(copy.switch_account),
         continueTo &&
@@ -121,7 +121,7 @@ const SwitchAccount = Html.component(switchAccountOptions).make({
               ),
               Button(h, {
                 variant: "outline",
-                class: "w-full",
+                class: "h-9 w-full text-sm",
                 props: { type: "submit" },
               }).children(copy.switch_account_continue),
             ),
@@ -326,7 +326,7 @@ export const Signin = Html.component({
                 AsyncResult.isFailure(result) ? copy.config : copy.waiting,
               )
           : h.form
-              .class(classes.form)
+              .class(`${classes.form} [&_button]:h-9 [&_button]:text-sm [&_input]:h-9 [&_input]:text-sm [&_label]:text-sm [&_label]:leading-snug [&>div:has(>label)]:gap-3`)
               .attrs({
                 novalidate: "",
                 "aria-busy": model.pending ? "true" : "false",

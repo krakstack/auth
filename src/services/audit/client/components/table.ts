@@ -6,7 +6,7 @@ import {
   AuditLogTable as Table,
   AuditLogQuerySchema,
 } from "@krak-stack/registry/audit-log-table/html";
-import type { SelfContainedTable } from "@/components/registry-table";
+import type { SelfContainedTable } from "@/components/data-table";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
 import { Scope } from "@/api-client";
 import { readSearch, replaceSearch } from "@/components/table-search";

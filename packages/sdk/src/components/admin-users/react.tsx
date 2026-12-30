@@ -62,12 +62,12 @@ export function AdminUsersTable({
     input.projectId === undefined && baseUrl === auth?.baseUrl
       ? auth?.projectId
       : input.projectId;
-  const { search, reloadKey = 0 } = input;
+  const { search, reloadKey = 0, scopeKey } = input;
   const locale = useKrakstackLocale(input.locale ?? auth?.locale);
   return <ScopedAdminUsersTable
-    key={JSON.stringify([baseUrl, projectId])}
+    key={JSON.stringify([baseUrl, projectId, scopeKey])}
     input={input}
-    scope={{ baseUrl, projectId, reloadKey, locale, search }}
+    scope={{ baseUrl, projectId, reloadKey, locale, search, scopeKey }}
     onSearchChange={onSearchChange}
     onTotalChange={onTotalChange}
   />;

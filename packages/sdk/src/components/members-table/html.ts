@@ -1,7 +1,6 @@
-import { DataTable as RegistryDataTable } from "@krak-stack/registry/data-table/html";
+import { DataTable } from "@/components/data-table";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { Schema } from "effect";
-import type { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { memberActions, membersTableCopy } from "./index.js";
 import { MembersTableEvent, MembersTablePropsSchema } from "./schema.js";
@@ -9,22 +8,6 @@ import { MembersTableEvent, MembersTablePropsSchema } from "./schema.js";
 export { MembersTableEvent, MembersTablePropsSchema };
 export type { MembersTableMessages, MembersTableProps, MembersTableRow } from "./schema.js";
 
-// The registry table provides its own commands.
-type SelfContained<T> =
-  T extends Component.Component<
-    infer N,
-    infer P,
-    infer M,
-    infer Msg,
-    infer E,
-    infer _R,
-    infer H,
-    infer Q,
-    infer S
-  >
-    ? Component.Component<N, P, M, Msg, E, never, H, Q, S>
-    : never;
-const DataTable = RegistryDataTable as SelfContained<typeof RegistryDataTable>;
 
 export const MembersTable = Html.component({
   name: "MembersTable",

@@ -2,11 +2,8 @@ import { makeHtmlPreviewMount } from "../html-preview.fixture.js";
 import { Effect, Redacted, Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
-import {
-  previewEmail,
-  previewSession,
-  previewSwitchEmail,
-} from "../auth-preview-data.fixture.js";
+import { m } from "@/paraglide/messages";
+import { previewEmail, previewSession, previewSwitchEmail } from "../auth-preview-data.fixture.js";
 import { GetAuthSession, SignOut } from "../auth-provider/index.js";
 import {
   GetSigninMethods,
@@ -23,9 +20,7 @@ const demoSignin = (locale: "en" | "fr") =>
         Effect.succeed({ emailPassword: true, emailOtp: true, google: true }),
       ),
       GetAuthSession.toLayer(({ baseUrl }) =>
-        Effect.succeed(
-          Redacted.make(baseUrl === switchUrl ? previewSession(locale) : null),
-        ),
+        Effect.succeed(Redacted.make(baseUrl === switchUrl ? previewSession(locale) : null)),
       ),
       SignOut.toLayer(() => Effect.fail("Unavailable")),
       ReloadAfterSwitchAccount.toLayer(() => Effect.void),
@@ -51,8 +46,12 @@ export const Preview = Html.component({
 }).make({
   init: () => null,
   update: () => null,
-  view: (h) =>
-    h.div.class("grid gap-6").children(
+  view: (h) => {
+    const note = () =>
+      h.p
+        .class("mt-3 text-xs text-muted-foreground")
+        .children(m.component_docs_demo_note({}, { locale: h.props.locale }));
+    return h.div.class("grid gap-6").children(
       demos[h.props.locale](h, {
         key: "guest",
         props: {
@@ -61,6 +60,7 @@ export const Preview = Html.component({
           sso: true,
         },
       }),
+      note(),
       demos[h.props.locale](h, {
         key: "switch",
         props: {
@@ -71,7 +71,9 @@ export const Preview = Html.component({
           sso: true,
         },
       }),
-    ),
+      note(),
+    );
+  },
 });
 export const mountPreview = (props: { locale: "en" | "fr" }) =>
   makeHtmlPreviewMount(Preview, props);

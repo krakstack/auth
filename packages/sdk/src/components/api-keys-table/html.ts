@@ -1,7 +1,5 @@
-import {
-  DataTable as RegistryDataTable,
-  type DataTableRow,
-} from "@krak-stack/registry/data-table/html";
+import { DataTable } from "@/components/data-table";
+import type { DataTableRow } from "@krak-stack/registry/data-table/html";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
@@ -21,22 +19,6 @@ import {
 export type { ApiKeysTableProps } from "./schema.js";
 export { ApiKeysTableEvent } from "./schema.js";
 
-// The registry table provides its own commands.
-type SelfContained<T> =
-  T extends Component.Component<
-    infer N,
-    infer P,
-    infer M,
-    infer Msg,
-    infer E,
-    infer _R,
-    infer H,
-    infer Q,
-    infer S
-  >
-    ? Component.Component<N, P, M, Msg, E, never, H, Q, S>
-    : never;
-const DataTable = RegistryDataTable as SelfContained<typeof RegistryDataTable>;
 
 export const ApiKeysTable = Html.component({
   ...apiKeysTableOptions,

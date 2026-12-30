@@ -2,7 +2,7 @@ import { Effect, Layer, Schema } from "effect";
 import { BrowserHost, Html } from "effect/ui/html";
 import { SigninLive } from "@krak-stack/auth/signin/html";
 import { authContext } from "@/services/auth/client";
-import "../../src/styles.css";
+import "@/styles.css";
 const Fixture = Html.component({
   name: "SignInFixture",
   model: Schema.Boolean,

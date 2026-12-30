@@ -1,8 +1,5 @@
-import {
-  DataTable as RegistryDataTable,
-  type DataTableColumn,
-  type DataTableRow,
-} from "@krak-stack/registry/data-table/html";
+import type { DataTableColumn, DataTableRow } from "@krak-stack/registry/data-table/html";
+import { DataTable, tableMessages } from "@/components/data-table";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import {
   Ban,
@@ -46,26 +43,6 @@ import { AdminUserAction, AdminUsersTablePropsSchema } from "./schema.js";
 
 export type { AdminUsersTableProps } from "./schema.js";
 export { AdminUsersTableEvents } from "./index.js";
-
-// The registry declaration widens DataTable's requirements to `any`.
-// Its built-in commands do not require a consumer-provided service.
-type DataTableWithoutRequirements<T> =
-  T extends Component.Component<
-    infer N,
-    infer P,
-    infer M,
-    infer Msg,
-    infer E,
-    infer _R,
-    infer H,
-    infer Q,
-    infer S
-  >
-    ? Component.Component<N, P, M, Msg, E, never, H, Q, S>
-    : never;
-const DataTable = RegistryDataTable as DataTableWithoutRequirements<
-  typeof RegistryDataTable
->;
 
 const columns = (
   m: AdminUsersLabels,
@@ -197,6 +174,7 @@ const Table = Html.component(adminUsersTableOptions).make({
       DataTable(h, {
         props: {
           className: h.props.className,
+          messages: tableMessages,
           initialState: { columnVisibility: { projects: false } },
           locale: h.props.locale,
           label: m.admin_table,
@@ -317,7 +295,7 @@ export const AdminUsersTable = Html.component({
         ? auth?.projectId
         : h.props.projectId;
       return Table(h, {
-        key: JSON.stringify([baseUrl, projectId]),
+        key: JSON.stringify([baseUrl, projectId, h.props.scopeKey]),
         props: {
           ...h.props,
           baseUrl,
@@ -325,7 +303,7 @@ export const AdminUsersTable = Html.component({
           locale:
             h.props.locale ?? h.reads.auth?.locale ?? h.reads.locale?.locale,
         },
-        onEmit: { SearchChanged: (event) => event },
+        onEmit: (event) => event,
       });
     },
   })

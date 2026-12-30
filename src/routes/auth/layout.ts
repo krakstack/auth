@@ -59,16 +59,16 @@ export const AuthPage = Html.component({
       slots: { icon: Users(h, { size: 18 }) },
     });
     return h.main
-      .class("relative grid min-h-screen place-items-center px-6 py-24")
+      .class("relative grid min-h-screen place-items-center px-6 py-10")
       .attr("data-project-theme", config?.projectKey)
       .children(
         config?.themeCss && h.el("style").children(config.themeCss),
         h.div
-          .class("absolute top-6 left-6")
+          .class("absolute top-6 left-6 md:top-10 md:left-10")
           .children(
             config?.rootDomain ? h.a.attr("href", `//${config.rootDomain}`).children(brand) : brand,
           ),
-        h.div.class("absolute top-6 right-6").children(Preferences(h, {})),
+        h.div.class("absolute top-6 right-6 md:top-10 md:right-10").children(Preferences(h, {})),
         h.div.class("flex w-full flex-col items-center").children(
           AuthRoutes.match(route, {
             SignIn: () => SignIn(h, { ...context, methods: config?.authOptions }),

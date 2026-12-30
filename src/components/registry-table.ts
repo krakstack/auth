@@ -1,54 +1,128 @@
-import type { Component } from "effect/ui";
-import type { Html } from "effect/ui/html";
+import { UiSchema } from "effect/ui";
+import { DataTable, tableMessages } from "./data-table";
+import { Menu } from "effect/ui/kit";
+import { MenuTrigger, MenuPositioner, MenuPopup, MenuItem } from "./effectcn/menu";
+import { Schema } from "effect";
+import { Query } from "@krak-stack/registry/query";
+import { Pencil, Trash2 } from "@krak-stack/registry/lucide-effect";
+import { readSearch } from "./table-search";
+import { Badge, type BadgeVariant } from "./effectcn/badge";
+import { assetUrl } from "@/lib/assets";
+import { authBaseUrl } from "@/services/auth/client";
+import { Html } from "effect/ui/html";
 import {
-  DataTable as RegistryTable,
   type DataTableProps,
+  type DataTableCellRenderer,
 } from "@krak-stack/registry/data-table/html";
 import { getLocale } from "@/paraglide/runtime";
 import { Button } from "./effectcn/button";
+import { formDialog } from "./form-dialog";
 import { m } from "@/paraglide/messages";
 
-// The registry declarations widen the tables' requirements to `any`.
-// They receive data from the parent and provide their own UI commands.
-export type SelfContainedTable<T> =
-  T extends Component.Component<
-    infer N,
-    infer P,
-    infer M,
-    infer Msg,
-    infer E,
-    infer _R,
-    infer H,
-    infer Q,
-    infer S
-  >
-    ? Component.Component<N, P, M, Msg, E, never, H, Q, S>
-    : never;
-
-const DataTable = RegistryTable as SelfContainedTable<typeof RegistryTable>;
+const Pick = UiSchema.TaggedEnum({ Picked: { value: Schema.String } });
+const MenuMessage = UiSchema.TaggedEnum({
+  Open: { open: Schema.Boolean },
+  Picked: { value: Schema.String },
+});
+export const TableActions = Html.component({
+  name: "TableActions",
+  props: Schema.Struct({
+    items: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
+  }),
+  model: Schema.Boolean,
+  message: MenuMessage,
+  events: Pick,
+  restore: false,
+}).make({
+  init: () => false,
+  update: {
+    Open: (_, { open }) => open,
+    Picked: ($, { value }) => $.set(false).emit(Pick.Picked({ value })),
+  },
+  view: (h, open) =>
+    Menu(h, {
+      props: { open, items: h.props.items, align: "end", sideOffset: 4 },
+      onEmit: (event) =>
+        event._tag === "Picked"
+          ? MenuMessage.Picked({ value: event.value })
+          : event._tag === "RequestedOpen" || event._tag === "RequestedClose"
+            ? MenuMessage.Open({ open: event._tag === "RequestedOpen" })
+            : undefined,
+      view: (menu) =>
+        h.div
+          .class("table-actions")
+          .children(
+            MenuTrigger(h, menu).children(m.actions_title()),
+            MenuPositioner(h, menu).children(
+              MenuPopup(h, menu).children(
+                h.props.items.map(({ value, label }) =>
+                  MenuItem(h, menu, { value }).children(label),
+                ),
+              ),
+            ),
+          ),
+    }),
+});
+export const TableSearch = { search: Schema.toType(Query) };
+export const reference = (label: string, description: string, logo?: string | null) => ({
+  label,
+  description,
+  imageSrc: assetUrl(logo, authBaseUrl) || null,
+});
+export const text = (id: string, headerName: string, cellRenderer?: DataTableCellRenderer) => ({
+  id,
+  headerName,
+  type: "text" as const,
+  ...(cellRenderer && { cellRenderer }),
+});
+export const codeCell: DataTableCellRenderer = (h, { value }) =>
+  h.code
+    .class("text-muted-foreground text-xs whitespace-pre-line")
+    .children(typeof value === "string" ? value : "");
+export const badges =
+  (variant: BadgeVariant, empty = ""): DataTableCellRenderer =>
+  (h, { value }) =>
+    typeof value === "string" && value
+      ? h.div
+          .class("flex flex-wrap gap-1.5")
+          .children(value.split("\n").map((label) => Badge(h, { variant }).children(label)))
+      : h.span.class("text-muted-foreground text-sm").children(empty);
+export const statusColumn = (id: string, headerName: string, yes: string, no: string) => ({
+  id,
+  headerName,
+  type: "text" as const,
+  display: "badge" as const,
+  typeOptions: {
+    options: [
+      { value: "true", label: yes, variant: "default" as const },
+      { value: "false", label: no, variant: "secondary" as const },
+    ],
+  },
+});
 export const table = <M>(
   h: Html.H<M>,
   baseName: string,
   label: string,
-  columns: Record<string, string>,
+  columnDefs: DataTableProps["columnDefs"],
   rowData: DataTableProps["rowData"],
   action: (id: string, action: string) => M | undefined,
+  search: (change: { search: typeof Query.Type }) => M,
 ) =>
   DataTable(h, {
+    key: baseName,
     props: {
       locale: getLocale(),
+      messages: tableMessages,
       label,
       rowActivation: true,
+      initialState: readSearch(Query, Schema.decodeSync(Query)({})),
       features: {
-        pagination: { mode: "client" },
+        search: true,
+        pagination: false,
         columnVisibility: true,
-        export: { baseName, scope: "filteredRows" },
+        ...(baseName !== "webhooks" && { export: { baseName, scope: "filteredRows" as const } }),
       },
-      columnDefs: Object.entries(columns).map(([id, headerName]) => ({
-        id,
-        headerName,
-        type: "text" as const,
-      })),
+      columnDefs,
       rowData,
     },
     onEmit: (event) =>
@@ -56,19 +130,31 @@ export const table = <M>(
         ? action(event.rowId, "open")
         : event._tag === "RowActionRequested"
           ? action(event.rowId, event.actionId)
-          : undefined,
+          : event._tag === "StateChanged"
+            ? search({ search: event.state })
+            : undefined,
   });
 
 export const editActions = () => [
-  { id: "edit", name: m.admin_action_edit() },
-  { id: "delete", name: m.actions_delete(), variant: "destructive" as const },
+  { id: "edit", name: m.admin_action_edit(), icon: Pencil },
+  { id: "delete", name: m.actions_delete(), icon: Trash2, variant: "destructive" as const },
 ];
-export const confirmDelete = <M>(h: Html.H<M>, description: string, confirm: M, cancel: M) =>
-  h.div
-    .class("flex flex-wrap gap-3 rounded border p-4 items-center")
-    .attr("role", "alert")
-    .children(
-      h.p.class("mr-auto").children(description),
-      Button(h, { variant: "destructive", onPress: confirm }).children(m.site_confirm()),
-      Button(h, { variant: "outline", onPress: cancel }).children(m.actions_cancel()),
-    );
+export const confirmDelete = <M>(
+  h: Html.H<M>,
+  description: string,
+  confirm: M,
+  cancel: M,
+  title = m.actions_delete(),
+) =>
+  formDialog(
+    h,
+    title,
+    description,
+    cancel,
+    h.div
+      .class("flex justify-end gap-2")
+      .children(
+        Button(h, { variant: "outline", onPress: cancel }).children(m.actions_cancel()),
+        Button(h, { variant: "destructive", onPress: confirm }).children(m.actions_delete()),
+      ),
+  );

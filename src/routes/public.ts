@@ -12,16 +12,28 @@ import { SiteRoute, docsRequest } from "@/router";
 import { Home } from "./home";
 import { DocsPage } from "./docs";
 
-const Message = UiSchema.TaggedEnum({ Navigate: { href: Schema.String } });
+const Message = UiSchema.TaggedEnum({
+  Navigate: { href: Schema.String },
+  PlatformSelected: { platform: Schema.String },
+});
 export const PublicSite = Html.component({
   name: "PublicSite",
   props: Schema.Struct({ route: SiteRoute }),
-  model: Schema.Null,
+  model: Schema.String,
   message: Message,
-  queries: { document: { query: DocsDocument, args: ({ props }) => docsRequest(props.route) } },
+  queries: {
+    document: {
+      query: DocsDocument,
+      args: ({ props }) => docsRequest(props.route),
+      dropPrevious: true,
+    },
+  },
 }).make({
-  init: () => null,
-  update: ($, { href }) => $.run(follow(href)),
+  init: () => "react",
+  update: {
+    Navigate: ($, { href }) => $.run(follow(href)),
+    PlatformSelected: (_, { platform }) => platform,
+  },
   head: ({ props, queries }) => {
     const locale = props.route.params.locale;
     const page = AsyncResult.getOrElse(queries.document, () => undefined)?.page;
@@ -54,7 +66,7 @@ export const PublicSite = Html.component({
       }),
     ];
   },
-  view: (h) => {
+  view: (h, platform) => {
     const { route } = h.props;
     const request = docsRequest(route);
     const result = h.queries.document;
@@ -69,7 +81,7 @@ export const PublicSite = Html.component({
         if (AsyncResult.isFailure(result))
           return h.p.attr("role", "alert").children(m.docs_page_load_failed());
         if (AsyncResult.isInitial(result)) return Loading(h, { props: { variant: "centered" } });
-        return DocsPage(h, request, result.value, Message.Navigate);
+        return DocsPage(h, request, result.value, platform, Message);
       },
     });
   },

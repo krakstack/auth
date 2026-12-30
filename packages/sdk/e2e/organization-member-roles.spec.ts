@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { Schema } from "effect";
-import { UpdateMemberRolePayload } from "../packages/sdk/src/auth/schema";
+import { UpdateMemberRolePayload } from "../src/auth/schema";
 
 test("saves a member's role changes together and shows rejected saves in the editor", async ({
   page,

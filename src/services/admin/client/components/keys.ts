@@ -1,4 +1,16 @@
-import { table, editActions, confirmDelete } from "@/components/registry-table";
+import {
+  table,
+  editActions,
+  confirmDelete,
+  TableSearch,
+  badges,
+  text,
+  statusColumn,
+} from "@/components/registry-table";
+import { replaceSearch } from "@/components/table-search";
+import { Badge } from "@/components/effectcn/badge";
+import { Plus } from "@krak-stack/registry/lucide-effect";
+import { formDialog } from "@/components/form-dialog";
 import { Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, UiSchema } from "effect/ui";
@@ -32,6 +44,7 @@ const Draft = Schema.Struct({
 });
 const Action = Schema.Literals(["delete", "reset", "enable", "disable"]);
 const Message = UiSchema.TaggedEnum({
+  Search: TableSearch,
   Change: { draft: Draft },
   Edit: { id: Schema.String },
   Save: {},
@@ -42,6 +55,14 @@ const Message = UiSchema.TaggedEnum({
   Run: { id: Schema.String, action: Action },
 });
 const finish = { onSuccess: () => Message.Done(), onFailure: () => Message.Failed() };
+const formatWindow = (ms: number | null) => {
+  if (!ms) return m.admin_api_key_none();
+  const seconds = Math.round(ms / 1000);
+  if (seconds % 86400 === 0) return m.admin_api_key_window_days({ count: seconds / 86400 });
+  if (seconds % 3600 === 0) return m.admin_api_key_window_hours({ count: seconds / 3600 });
+  if (seconds % 60 === 0) return m.admin_api_key_window_minutes({ count: seconds / 60 });
+  return m.admin_api_key_window_seconds({ count: seconds });
+};
 const positive = Schema.decodeUnknownOption(
   Schema.NumberFromString.check(Schema.isFinite(), Schema.isGreaterThan(0)),
 );
@@ -62,6 +83,7 @@ export const Keys = Html.component({
 }).make({
   init: () => ({ confirm: "", status: "idle" }),
   update: {
+    Search: ($, { search }) => $.run(replaceSearch(search)),
     Edit: ($, { id }) => {
       const row = AsyncResult.getOrElse($.queries.keys, () => []).find((item) => item.id === id);
       return $.evolve({
@@ -139,61 +161,80 @@ export const Keys = Html.component({
         props: { type: "button", disabled: model.status === "saving" },
         onPress,
       }).children(label);
-    return h.section.class("grid gap-5").children(
+    return h.section.class("grid gap-6").children(
       SidebarPageHeader(h, {
-        props: { title: m.admin_api_keys_title(), description: m.admin_api_keys_description() },
+        props: {
+          title: m.admin_api_keys_title(),
+          description: m.admin_api_keys_description(),
+          badge: { label: m.admin_badge_admin() },
+        },
         slots: {
-          actions: !d && !secret && action(m.admin_create_api_key(), Message.Edit({ id: "" })),
+          actions: Button(h, { onPress: Message.Edit({ id: "" }) }).children(
+            Plus(h, { size: 16 }),
+            m.admin_create_api_key(),
+          ),
         },
       }),
       secret &&
-        h.div
-          .class("grid gap-3 rounded border p-4")
-          .children(
-            m.admin_api_key_created_title(),
-            h.p.children(m.admin_api_key_warning()),
-            h.code.class("break-all").children(Redacted.value(secret)),
-            CopyButton(h, { props: { value: secret } }),
-            action(m.actions_cancel(), Message.Done()),
-          ),
+        formDialog(
+          h,
+          m.admin_api_key_created_title(),
+          m.admin_api_key_created_description(),
+          Message.Done(),
+          h.div
+            .class("grid gap-3 rounded border p-4")
+            .children(
+              h.p.children(m.admin_api_key_warning()),
+              h.code.class("break-all").children(Redacted.value(secret)),
+              CopyButton(h, { props: { value: secret } }),
+              action(m.actions_cancel(), Message.Done()),
+            ),
+        ),
       d
-        ? h.form.on("submit", Message.Save()).children(
-            h.fieldset
-              .class("max-w-xl grid gap-3")
-              .disabled(model.status === "saving")
-              .children(
-                field(h, m.admin_api_key_name(), d.name, (name) =>
-                  Message.Change({ draft: { ...d, name } }),
+        ? formDialog(
+            h,
+            d.id ? m.admin_api_key_edit_title() : m.admin_create_api_key(),
+            d.id ? m.admin_api_key_edit_description() : m.admin_api_key_create_description(),
+            Message.Done(),
+            h.form.on("submit", Message.Save()).children(
+              h.fieldset
+                .class("max-w-xl grid gap-3")
+                .disabled(model.status === "saving")
+                .children(
+                  field(h, m.admin_api_key_name(), d.name, (name) =>
+                    Message.Change({ draft: { ...d, name } }),
+                  ),
+                  toggle(
+                    h,
+                    m.admin_api_key_enabled(),
+                    d.enabled,
+                    Message.Change({ draft: { ...d, enabled: !d.enabled } }),
+                  ),
+                  toggle(
+                    h,
+                    m.admin_api_key_rate_limit_enabled(),
+                    d.rateLimitEnabled,
+                    Message.Change({ draft: { ...d, rateLimitEnabled: !d.rateLimitEnabled } }),
+                  ),
+                  field(h, m.admin_api_key_max_requests(), d.max, (max) =>
+                    Message.Change({ draft: { ...d, max } }),
+                  ),
+                  field(h, m.admin_api_key_window_minutes_label(), d.minutes, (minutes) =>
+                    Message.Change({ draft: { ...d, minutes } }),
+                  ),
+                  field(
+                    h,
+                    m.admin_api_key_referrers(),
+                    d.referrers,
+                    (referrers) => Message.Change({ draft: { ...d, referrers } }),
+                    { multiline: true },
+                  ),
+                  h.small.children(m.admin_api_key_referrers_description()),
+                  submit(h, d.id ? m.project_email_save() : m.admin_create_api_key(), model.status),
+                  action(m.actions_cancel(), Message.Done()),
                 ),
-                toggle(
-                  h,
-                  m.admin_api_key_enabled(),
-                  d.enabled,
-                  Message.Change({ draft: { ...d, enabled: !d.enabled } }),
-                ),
-                toggle(
-                  h,
-                  m.admin_api_key_rate_limit_enabled(),
-                  d.rateLimitEnabled,
-                  Message.Change({ draft: { ...d, rateLimitEnabled: !d.rateLimitEnabled } }),
-                ),
-                field(h, m.admin_api_key_max_requests(), d.max, (max) =>
-                  Message.Change({ draft: { ...d, max } }),
-                ),
-                field(h, m.admin_api_key_window_minutes_label(), d.minutes, (minutes) =>
-                  Message.Change({ draft: { ...d, minutes } }),
-                ),
-                field(
-                  h,
-                  m.admin_api_key_referrers(),
-                  d.referrers,
-                  (referrers) => Message.Change({ draft: { ...d, referrers } }),
-                  { multiline: true },
-                ),
-                h.small.children(m.admin_api_key_referrers_description()),
-                submit(h, d.id ? m.project_email_save() : m.admin_create_api_key(), model.status),
-                action(m.actions_cancel(), Message.Done()),
-              ),
+            ),
+            model.status === "saving",
           )
         : model.status === "failed" && failed(h, m.admin_api_key_update_error()),
       model.confirm &&
@@ -207,31 +248,107 @@ export const Keys = Html.component({
         h,
         "api-keys",
         m.admin_api_keys_title(),
-        {
-          name: m.admin_api_key_name(),
-          type: m.admin_api_key_type(),
-          status: m.admin_column_status(),
-          usage: m.admin_api_key_usage(),
-          permissions: m.admin_api_key_permissions(),
-          referrers: m.admin_api_key_referrers(),
-          used: m.admin_api_key_last_used(),
-          created: m.admin_column_created(),
-        },
+        [
+          {
+            id: "name",
+            headerName: m.admin_api_key_name(),
+            type: "reference",
+            typeOptions: { imageVariant: "none" },
+          },
+          {
+            id: "configId",
+            headerName: m.admin_api_key_type(),
+            type: "text",
+            display: "badge",
+            typeOptions: {
+              options: (["default", "service", "organization", "user"] as const).map((value) => ({
+                value,
+                label: m[`admin_api_key_type_${value}`](),
+              })),
+            },
+          },
+          statusColumn(
+            "enabled",
+            m.admin_api_key_status(),
+            m.admin_api_key_enabled(),
+            m.admin_api_key_disabled(),
+          ),
+          text(
+            "referrers",
+            m.admin_api_key_referrers_column(),
+            badges("secondary", m.admin_api_key_referrers_any()),
+          ),
+          text("rateLimit", m.admin_api_key_rate_limit(), (h, { row: { cells } }) => {
+            if (!cells.limited)
+              return Badge(h, { variant: "secondary" }).children(m.admin_api_key_disabled());
+            if (!cells.max)
+              return h.span.class("text-muted-foreground").children(m.admin_api_key_unlimited());
+            const percent = Number(cells.rateLimit);
+            return h.div.class("min-w-28 space-y-1 text-muted-foreground text-xs").children(
+              h.div
+                .class("flex justify-between gap-2")
+                .children(
+                  h.span.children(`${Number(cells.count)}/${Number(cells.max)}`),
+                  h.span.children(`${percent}%`),
+                ),
+              h.div
+                .attrs({
+                  role: "progressbar",
+                  "aria-label": m.admin_api_key_usage(),
+                  "aria-valuemax": "100",
+                  "aria-valuemin": "0",
+                  "aria-valuenow": String(percent),
+                })
+                .class("bg-muted h-2 overflow-hidden rounded-full")
+                .children(
+                  h.div
+                    .class("bg-primary h-full rounded-full transition-[width]")
+                    .style({ width: `${percent}%` }),
+                ),
+              h.p.children(typeof cells.window === "string" ? cells.window : ""),
+            );
+          }),
+          {
+            id: "permissions",
+            headerName: m.admin_api_key_permissions(),
+            type: "list",
+            visibleCount: 1,
+            emptyLabel: m.admin_api_key_permissions_none(),
+          },
+          text("lastRequest", m.admin_api_key_last_used()),
+          text("createdAt", m.admin_api_key_created()),
+        ],
         result.value.map((row) => ({
           id: row.id,
           label: row.name ?? row.id,
           cells: {
-            name: `${row.name ?? m.admin_api_key_unnamed()} · ${row.start ?? m.admin_api_key_hidden()}`,
-            type: row.configId,
-            status: row.enabled ? m.admin_api_key_enabled() : m.admin_api_key_disabled(),
-            usage: `${row.requestCount} / ${row.rateLimitMax ?? m.admin_api_key_unlimited()}`,
+            name: {
+              label: row.name ?? m.admin_api_key_unnamed(),
+              description: row.start
+                ? m.admin_api_key_starts_with({ start: row.start })
+                : m.admin_api_key_hidden(),
+            },
+            configId: row.configId,
+            enabled: String(row.enabled),
+            rateLimit: row.rateLimitMax
+              ? Math.min(100, Math.round((row.requestCount * 100) / row.rateLimitMax))
+              : 0,
+            limited: row.rateLimitEnabled,
+            max: row.rateLimitMax,
+            count: row.requestCount,
+            window: formatWindow(row.rateLimitTimeWindow),
             permissions:
-              Object.entries(row.permissions)
-                .map(([k, v]) => `${k}: ${v.join(", ")}`)
-                .join("; ") || m.admin_api_key_permissions_none(),
-            referrers: row.referrers.join(", ") || m.admin_api_key_referrers_any(),
-            used: row.lastRequest?.toLocaleString() ?? m.admin_api_key_never(),
-            created: row.createdAt.toLocaleDateString(),
+              row.configId === "service" && !Object.keys(row.permissions).length
+                ? [{ value: "all", label: m.admin_api_key_permissions_all() }]
+                : Object.entries(row.permissions).flatMap(([resource, actions]) =>
+                    actions.map((action) => ({
+                      value: `${resource}:${action}`,
+                      label: `${resource}:${action}`,
+                    })),
+                  ),
+            referrers: row.referrers.join("\n"),
+            lastRequest: row.lastRequest?.toLocaleString() ?? m.admin_api_key_never(),
+            createdAt: row.createdAt.toLocaleDateString(),
           },
           actions: [
             { id: "reset", name: m.admin_api_key_rate_limit_reset() },
@@ -247,6 +364,7 @@ export const Keys = Html.component({
             : Schema.is(Action)(action)
               ? Message.Run({ id, action })
               : Message.Edit({ id }),
+        Message.Search,
       ),
     );
   },
