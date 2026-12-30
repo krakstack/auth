@@ -119,9 +119,8 @@ export const Domains = Html.component({
   view: (h, model) => {
     const d = model.draft;
     const result = h.queries.rows;
-    if (AsyncResult.isInitial(result)) return loading(h);
     if (AsyncResult.isFailure(result)) return failed(h, m.domain_fetch_error());
-    const rows = result.value.filter(
+    const rows = AsyncResult.getOrElse(result, () => []).filter(
       (row) => !h.props.projectId || row.projectId === h.props.projectId,
     );
     const selected = rows.find((row) => row.id === model.confirm);
@@ -209,6 +208,7 @@ export const Domains = Html.component({
             { id: "organizationId", type: "reference", headerName: m.admin_column_organization() },
             text("createdAt", m.admin_column_created()),
           ],
+          result,
           rows.map((row) => ({
             id: row.id,
             label: row.hostname,

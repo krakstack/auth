@@ -17,7 +17,7 @@ import { Scope, ProjectScope } from "@/api-client";
 import { m } from "@/paraglide/messages";
 import { getLocale, localizeHref } from "@/paraglide/runtime";
 import { SiteRoute } from "@/router";
-import { failed, loading } from "@/components/fields";
+import { failed } from "@/components/fields";
 import { ListProjectWebhookDeliveries, ListProjectWebhooks } from "..";
 
 const summaries = {
@@ -51,57 +51,57 @@ export const Webhooks = Html.component({
         ).pipe(Command.asNoop),
       ),
   },
-  view: (h) =>
-    AsyncResult.match(h.queries.summaries, {
-      onInitial: () => loading(h),
-      onFailure: () => failed(h, m.webhooks_load_error()),
-      onSuccess: ({ value }) =>
-        h.section.class("flex min-h-0 flex-1 flex-col gap-6").children(
-          SidebarPageHeader(h, {
-            props: { title: m.project_webhook_title(), description: m.webhooks_description() },
-          }),
-          table(
-            h,
-            "webhooks",
-            m.project_webhook_title(),
-            [
-              text("projectName", m.project()),
-              text("url", m.project_webhook_url()),
-              text("enabled", m.webhooks_status()),
-            ],
-            value.map((row) => ({
-              id: row.projectId,
-              label: row.projectName,
-              cells: {
-                projectName: row.projectName,
-                url: row.url ?? m.webhooks_not_configured(),
-                enabled:
-                  row.enabled === null
-                    ? m.webhooks_not_configured()
-                    : row.enabled
-                      ? m.webhooks_enabled()
-                      : m.webhooks_disabled(),
-              },
-              actions: [{ id: "activity", name: m.webhooks_activity(), icon: History }],
-            })),
-            (projectId) => SummaryMessage.Open({ projectId }),
-            SummaryMessage.Search,
-          ),
-        ),
-    }),
+  view: (h) => {
+    const result = h.queries.summaries;
+    if (AsyncResult.isFailure(result)) return failed(h, m.webhooks_load_error());
+    return h.section.class("flex min-h-0 flex-1 flex-col gap-6").children(
+      SidebarPageHeader(h, {
+        props: { title: m.project_webhook_title(), description: m.webhooks_description() },
+      }),
+      table(
+        h,
+        "webhooks",
+        m.project_webhook_title(),
+        [
+          text("projectName", m.project()),
+          text("url", m.project_webhook_url()),
+          text("enabled", m.webhooks_status()),
+        ],
+        result,
+        AsyncResult.getOrElse(result, () => []).map((row) => ({
+          id: row.projectId,
+          label: row.projectName,
+          cells: {
+            projectName: row.projectName,
+            url: row.url ?? m.webhooks_not_configured(),
+            enabled:
+              row.enabled === null
+                ? m.webhooks_not_configured()
+                : row.enabled
+                  ? m.webhooks_enabled()
+                  : m.webhooks_disabled(),
+          },
+          actions: [{ id: "activity", name: m.webhooks_activity(), icon: History }],
+        })),
+        (projectId) => SummaryMessage.Open({ projectId }),
+        SummaryMessage.Search,
+      ),
+    );
+  },
 });
 const WebhookDeliveryTable = Table as SelfContainedTable<typeof Table>;
 const Query = Schema.toType(WebhookDeliveryQuerySchema);
 const DeliveryPage = Html.component({
   name: "DeliveryPage",
-  props: ProjectScope,
+  props: Schema.Struct({ ...ProjectScope.fields, enabled: Schema.Boolean }),
   model: Query,
   message: UiSchema.TaggedEnum({ Changed: { query: Query } }),
   restore: false,
   queries: {
     page: {
       query: ListProjectWebhookDeliveries,
-      args: ({ model, props }) => ({ ...props, query: model }),
+      args: ({ model, props: { enabled, scopeKey, projectId } }) =>
+        enabled ? { scopeKey, projectId, query: model } : undefined,
       dropPrevious: true,
       restore: false,
     },
@@ -118,7 +118,11 @@ const DeliveryPage = Html.component({
         locale: getLocale(),
         entries: page?.data ?? [],
         rowCount: page?.meta.total ?? 0,
-        status: AsyncResult.isFailure(result) ? "error" : result.waiting ? "loading" : "ready",
+        status: AsyncResult.isFailure(result)
+          ? "error"
+          : AsyncResult.isInitial(result) || result.waiting
+            ? "loading"
+            : "ready",
         events: auditEventOptions().filter(
           ({ value }) =>
             value === "user.deletion_requested" || value === "organization.deletion_requested",
@@ -146,12 +150,11 @@ export const Deliveries = Html.component({
       (p) => p.projectId === h.props.projectId,
     );
     if (AsyncResult.isFailure(h.queries.summaries)) return failed(h, m.webhooks_load_error());
-    if (!project)
-      return AsyncResult.isInitial(h.queries.summaries)
-        ? loading(h)
-        : failed(h, m.webhooks_project_unavailable());
+    const pending = AsyncResult.isInitial(h.queries.summaries);
+    if (!project && !pending) return failed(h, m.webhooks_project_unavailable());
     return h.section.class("flex grow flex-col gap-6").children(
-      (!project.url || !project.enabled) &&
+      project &&
+        (!project.url || !project.enabled) &&
         h.div
           .attr("role", "status")
           .class(
@@ -172,7 +175,7 @@ export const Deliveries = Html.component({
                 .children(m.webhooks_open_project_settings()),
             ),
           ),
-      project.url && DeliveryPage(h, { props: h.props }),
+      (pending || project?.url) && DeliveryPage(h, { props: { ...h.props, enabled: !pending } }),
     );
   },
 });

@@ -230,7 +230,6 @@ const Table = Html.component(adminOrganizationsOptions)
             state: organizationSearch(model, h.props.search),
             sortMode: "server",
             features: {
-              virtualization: false,
               columnVisibility: true,
               export: { baseName: "organizations" },
               pagination: { mode: "server", rowCount: total },

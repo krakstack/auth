@@ -34,7 +34,7 @@ const Users = Html.component({
         },
       }),
       AdminUsersTableWithTotal(h, {
-        props: { ...h.props, search: model.search, className: "grow grid-rows-[auto_1fr_auto]" },
+        props: { ...h.props, search: model.search },
         onEmit: { SearchChanged: Message.Search, TotalChanged: Message.TotalChanged },
       }),
     ),

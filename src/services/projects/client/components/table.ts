@@ -17,7 +17,7 @@ import { Html } from "effect/ui/html";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
 import { Scope } from "@/api-client";
 import { Button } from "@/components/effectcn/button";
-import { failed, loading } from "@/components/fields";
+import { failed } from "@/components/fields";
 import { m } from "@/paraglide/messages";
 import { getLocale, localizeHref } from "@/paraglide/runtime";
 import { SiteRoute } from "@/router";
@@ -78,8 +78,11 @@ export const Projects = Html.component({
     Deleted: ($) => $.evolve({ confirm: "" }),
     Failed: ($) => $.evolve({ error: true }),
   },
-  view: (h, model) =>
-    h.section.class("flex min-h-0 flex-1 flex-col gap-6").children(
+  view: (h, model) => {
+    const result = h.queries.projects;
+    const projects = AsyncResult.getOrElse(result, () => []);
+    const selected = projects.find((p) => p.id === model.confirm);
+    return h.section.class("flex min-h-0 flex-1 flex-col gap-6").children(
       SidebarPageHeader(h, {
         props: {
           title: m.projects_title(),
@@ -101,65 +104,59 @@ export const Projects = Html.component({
           ProjectForm(h, { props: h.props, onEmit: { Submit: () => Message.Toggle() } }),
         ),
       model.error && failed(h, m.project_delete_error()),
-      AsyncResult.match(h.queries.projects, {
-        onInitial: () => loading(h),
-        onFailure: () => failed(h, m.project_fetch_error()),
-        onSuccess: ({ value }) => {
-          const selected = value.find((p) => p.id === model.confirm);
-          return [
-            selected &&
-              confirmDelete(
-                h,
-                m.project_delete_description({ name: selected.name }),
-                Message.Delete(),
-                Message.Confirm({ id: "" }),
-                m.project_delete_title(),
-              ),
-            table(
-              h,
-              "projects",
-              m.projects_title(),
-              [
-                {
-                  id: "name",
-                  headerName: m.project(),
-                  type: "reference",
-                  typeOptions: { imageVariant: "square" },
-                },
-                text("authOptions", m.oauth_client_auth_options(), badges("secondary")),
-                text("branding", m.oauth_client_branding(), badges("outline", m.admin_none())),
+      selected &&
+        confirmDelete(
+          h,
+          m.project_delete_description({ name: selected.name }),
+          Message.Delete(),
+          Message.Confirm({ id: "" }),
+          m.project_delete_title(),
+        ),
+      AsyncResult.isFailure(result)
+        ? failed(h, m.project_fetch_error())
+        : table(
+            h,
+            "projects",
+            m.projects_title(),
+            [
+              {
+                id: "name",
+                headerName: m.project(),
+                type: "reference",
+                typeOptions: { imageVariant: "square" },
+              },
+              text("authOptions", m.oauth_client_auth_options(), badges("secondary")),
+              text("branding", m.oauth_client_branding(), badges("outline", m.admin_none())),
+            ],
+            result,
+            projects.map(({ id, name, data, logo }) => ({
+              id,
+              label: name,
+              cells: {
+                name: reference(name, id, logo),
+                authOptions: [
+                  data.authOptions?.emailPassword !== false && m.oauth_client_auth_email_password(),
+                  data.authOptions?.emailOtp !== false && m.oauth_client_auth_email_otp(),
+                  data.authOptions?.google !== false && m.oauth_client_auth_google(),
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
+                branding: [
+                  logo && m.oauth_client_logo_configured(),
+                  data.branding?.themeCss && m.oauth_client_theme_configured(),
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
+              },
+              actions: [
+                { id: "preview", name: m.admin_action_preview(), icon: Eye },
+                ...editActions(),
               ],
-              value.map(({ id, name, data, logo }) => ({
-                id,
-                label: name,
-                cells: {
-                  name: reference(name, id, logo),
-                  authOptions: [
-                    data.authOptions?.emailPassword !== false &&
-                      m.oauth_client_auth_email_password(),
-                    data.authOptions?.emailOtp !== false && m.oauth_client_auth_email_otp(),
-                    data.authOptions?.google !== false && m.oauth_client_auth_google(),
-                  ]
-                    .filter(Boolean)
-                    .join("\n"),
-                  branding: [
-                    logo && m.oauth_client_logo_configured(),
-                    data.branding?.themeCss && m.oauth_client_theme_configured(),
-                  ]
-                    .filter(Boolean)
-                    .join("\n"),
-                },
-                actions: [
-                  { id: "preview", name: m.admin_action_preview(), icon: Eye },
-                  ...editActions(),
-                ],
-              })),
-              (id, action) =>
-                action === "delete" ? Message.Confirm({ id }) : Message.Open({ id, action }),
-              Message.Search,
-            ),
-          ];
-        },
-      }),
-    ),
+            })),
+            (id, action) =>
+              action === "delete" ? Message.Confirm({ id }) : Message.Open({ id, action }),
+            Message.Search,
+          ),
+    );
+  },
 });

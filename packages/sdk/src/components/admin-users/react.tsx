@@ -10,6 +10,7 @@ import { Component } from "effect/ui";
 import { Ban, Loader2, ShieldOff, UserCog, UserIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { AdminUser } from "../../admin/schema.js";
+import { Badge } from "../../react-ui/badge.js";
 import { AdminUserBanForm } from "../admin-user-ban-form/react.js";
 import { adminUserBanFormLabels } from "../admin-user-ban-form/index.js";
 import {
@@ -295,8 +296,11 @@ const userColumns = (
       field: "role",
       headerName: headers.role,
       filterValueGetter: ({ data }) => data.role ?? "user",
-      cellRenderer: ({ data }) =>
-        adminUserRoles(data.role).join(", ") || m.user_role_default,
+      cellRenderer: ({ data }) => (
+        <Badge variant="secondary">
+          {adminUserRoles(data.role).join(", ") || m.user_role_default}
+        </Badge>
+      ),
     },
     {
       field: "banned",

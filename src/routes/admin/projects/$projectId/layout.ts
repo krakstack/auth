@@ -57,12 +57,14 @@ export const ProjectPage = Html.component({
     } = route;
     const props = { scopeKey, projectId };
     const result = h.queries.projects;
-    if (AsyncResult.isInitial(result)) return loading(h);
     if (AsyncResult.isFailure(result)) return failed(h, m.project_fetch_error());
-    const project = result.value.find((row) => row.id === projectId);
-    if (!project) return failed(h, m.webhooks_project_unavailable());
+    const project = AsyncResult.getOrElse(result, () => []).find((row) => row.id === projectId);
+    if (!project && !AsyncResult.isInitial(result))
+      return failed(h, m.webhooks_project_unavailable());
     return h.section.class("flex min-h-0 min-w-0 flex-1 flex-col gap-6").children(
-      SidebarPageHeader(h, { props: { title: project.name, description: projectId } }),
+      SidebarPageHeader(h, {
+        props: { title: project?.name ?? m.project(), description: projectId },
+      }),
       h.nav
         .class("mt-2 flex shrink-0 gap-1 overflow-x-auto border-b")
         .attr("aria-label", m.project_navigation())
@@ -78,7 +80,11 @@ export const ProjectPage = Html.component({
           ),
         ),
 
-      pages[tab].page(h, props, project),
+      tab === "Settings" || tab === "Project"
+        ? project
+          ? pages[tab].page(h, props, project)
+          : loading(h)
+        : h.div.attr("inert", project ? undefined : "").children(pages[tab].page(h, props)),
     );
   },
 });

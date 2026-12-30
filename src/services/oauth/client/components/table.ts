@@ -18,7 +18,7 @@ import { Html } from "effect/ui/html";
 import { CopyButton } from "@krak-stack/registry/copy-button/html";
 import { ProjectScope } from "@/api-client";
 import { Button } from "@/components/effectcn/button";
-import { Status, field, failed, loading, submit, toggle } from "@/components/fields";
+import { Status, field, failed, submit, toggle } from "@/components/fields";
 import { m } from "@/paraglide/messages";
 import { CreateOAuthClient, DeleteOAuthClient, ListOAuthClients, UpdateOAuthClient } from "..";
 import { valuesToCreatePayload, valuesToPayload } from "../form";
@@ -140,9 +140,9 @@ export const Clients = Html.component({
   view: (h, model) => {
     const { draft: d, credentials } = model;
     const result = h.queries.clients;
-    if (AsyncResult.isInitial(result)) return loading(h);
     if (AsyncResult.isFailure(result)) return failed(h, m.admin_error_fetch_clients());
-    const unassigned = result.value.filter((row) => !row.projectId);
+    const clients = AsyncResult.getOrElse(result, () => []);
+    const unassigned = clients.filter((row) => !row.projectId);
     const scopes = [
       ["openid", m.oauth_client_scope_openid()],
       ["profile", m.oauth_client_scope_profile()],
@@ -235,7 +235,7 @@ export const Clients = Html.component({
         confirmDelete(
           h,
           m.admin_delete_client_description({
-            name: result.value.find((r) => r.clientId === model.confirm)?.name ?? model.confirm,
+            name: clients.find((r) => r.clientId === model.confirm)?.name ?? model.confirm,
           }),
           Message.Delete(),
           Message.Confirm({ id: "" }),
@@ -266,7 +266,8 @@ export const Clients = Html.component({
             text("redirectUris", m.admin_column_redirect_uris(), codeCell),
             text("scope", m.admin_column_scopes()),
           ],
-          result.value
+          result,
+          clients
             .filter((row) => row.projectId === h.props.projectId)
             .map((row) => ({
               id: row.clientId,

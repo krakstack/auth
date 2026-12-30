@@ -19,7 +19,7 @@ import { CopyButton } from "@krak-stack/registry/copy-button/html";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
 import { Scope } from "@/api-client";
 import { Button } from "@/components/effectcn/button";
-import { field, failed, loading, Status, submit, toggle } from "@/components/fields";
+import { field, failed, Status, submit, toggle } from "@/components/fields";
 import { m } from "@/paraglide/messages";
 import { parseApiKeyReferrers } from "@/services/auth/api-key-referrers";
 import {
@@ -152,8 +152,8 @@ export const Keys = Html.component({
   },
   view: (h, model) => {
     const result = h.queries.keys;
-    if (AsyncResult.isInitial(result)) return loading(h);
     if (AsyncResult.isFailure(result)) return failed(h, m.admin_api_keys_load_error());
+    const keys = AsyncResult.getOrElse(result, () => []);
     const { draft: d, secret } = model;
     const action = (label: string, onPress: typeof Message.Type) =>
       Button(h, {
@@ -239,7 +239,7 @@ export const Keys = Html.component({
       model.confirm &&
         confirmDelete(
           h,
-          result.value.find((row) => row.id === model.confirm)?.name ?? model.confirm,
+          keys.find((row) => row.id === model.confirm)?.name ?? model.confirm,
           Message.Run({ id: model.confirm, action: "delete" }),
           Message.Confirm({ id: "" }),
         ),
@@ -317,7 +317,8 @@ export const Keys = Html.component({
           text("lastRequest", m.admin_api_key_last_used()),
           text("createdAt", m.admin_api_key_created()),
         ],
-        result.value.map((row) => ({
+        result,
+        keys.map((row) => ({
           id: row.id,
           label: row.name ?? row.id,
           cells: {

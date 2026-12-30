@@ -67,7 +67,6 @@ const Organizations = Html.component({
           ...h.props,
           search: model.search,
           reloadKey: model.reload,
-          className: "grow grid-rows-[auto_1fr_auto]",
         },
         onEmit: { SearchChanged: Message.Search },
       }),

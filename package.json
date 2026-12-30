@@ -42,7 +42,7 @@
     "@effect/sql-pg": "4.2.2",
     "@krak-stack/auth": "workspace:*",
     "@krak-stack/notifications": "0.4.8",
-    "@krak-stack/registry": "0.11.46",
+    "@krak-stack/registry": "0.11.47",
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/exporter-trace-otlp-http": "^0.219.0",
     "@opentelemetry/resources": "^2.11.0",

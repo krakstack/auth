@@ -1,6 +1,6 @@
 import { UiSchema } from "effect/ui";
-import { tableMessages } from "./data-table";
-import { DataTable } from "./page-table";
+import { AsyncResult } from "effect/reactivity";
+import { DataTable, tableMessages } from "./data-table";
 import { Menu } from "effect/ui/kit";
 import { MenuTrigger, MenuPositioner, MenuPopup, MenuItem } from "./effectcn/menu";
 import { Schema } from "effect";
@@ -25,8 +25,7 @@ const MenuMessage = UiSchema.TaggedEnum({
   Open: { open: Schema.Boolean },
   Picked: { value: Schema.String },
 });
-export const tableWithActions =
-  "table-with-actions grow grid-rows-[auto_auto_1fr_auto] min-[641px]:grid-rows-[auto_1fr_auto]";
+export const tableWithActions = "table-with-actions";
 
 export const TableActions = Html.component({
   name: "TableActions",
@@ -108,6 +107,7 @@ export const table = <M>(
   baseName: string,
   label: string,
   columnDefs: DataTableProps["columnDefs"],
+  result: AsyncResult.AsyncResult<unknown, unknown>,
   rowData: DataTableProps["rowData"],
   action: (id: string, action: string) => M | undefined,
   search: (change: { search: typeof Query.Type }) => M,
@@ -118,6 +118,7 @@ export const table = <M>(
       locale: getLocale(),
       messages: tableMessages,
       label,
+      status: { loading: AsyncResult.isInitial(result) || result.waiting },
       rowActivation: true,
       initialState: readSearch(Query, Schema.decodeSync(Query)({})),
       features: {

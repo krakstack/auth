@@ -89,7 +89,7 @@ const columns = (
         falseLabel: m.admin_column_unverified,
       },
     },
-    { id: "role", headerName: labels.role, type: "text" },
+    { id: "role", headerName: labels.role, type: "text", display: "badge" },
     {
       id: "banned",
       headerName: labels.banned,
@@ -196,7 +196,6 @@ const Table = Html.component(adminUsersTableOptions).make({
           },
           sortMode: "server",
           features: {
-            virtualization: false,
             columnVisibility: true,
             export: { baseName: "users" },
             pagination: { mode: "server", rowCount: total },
