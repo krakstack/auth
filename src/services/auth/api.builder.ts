@@ -173,23 +173,22 @@ const requestAuth = (
     Effect.mapError(authError(fallback)),
   );
 
-const requestAuthSession = (request: HttpServerRequest.HttpServerRequest) =>
-  Effect.gen(function* () {
-    const client = yield* BetterAuthRequest.pipe(
-      Effect.provide(BetterAuthRequest.make(request)),
-      Effect.mapError(internalServerError),
-    );
-
-    return yield* Effect.tryPromise({
-      try: () => client.api.getSession({ headers: client.headers }),
-      catch: internalServerError,
-    });
-  });
-
-const requireMutableUserSession = (
+const requestAuthSession = Effect.fn("Auth.requestAuthSession")(function* (
   request: HttpServerRequest.HttpServerRequest,
-) =>
-  Effect.gen(function* () {
+) {
+  const client = yield* BetterAuthRequest.pipe(
+    Effect.provide(BetterAuthRequest.make(request)),
+    Effect.mapError(internalServerError),
+  );
+
+  return yield* Effect.tryPromise({
+    try: () => client.api.getSession({ headers: client.headers }),
+    catch: internalServerError,
+  });
+});
+
+const requireMutableUserSession = Effect.fn("Auth.requireMutableUserSession")(
+  function* (request: HttpServerRequest.HttpServerRequest) {
     const session = yield* requestAuthSession(request);
 
     if (!session) return yield* new HttpApiError.Unauthorized({});
@@ -198,7 +197,8 @@ const requireMutableUserSession = (
     }
 
     return session;
-  });
+  },
+);
 
 export const authExtraHandler = HttpApiBuilder.group(
   KrakstackAuthApi,

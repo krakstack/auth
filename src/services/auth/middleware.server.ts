@@ -25,7 +25,7 @@ const userRole = (value: typeof Schema.Unknown.Type) =>
   ).pipe(Option.getOrUndefined);
 
 const internalServerError = (cause: unknown) => {
-  console.error("Failed to authorize API request:", cause);
+  Effect.runSync(Effect.logError("Failed to authorize API request:", cause));
   return new HttpApiError.InternalServerError({});
 };
 
@@ -105,7 +105,9 @@ export const adminAuthMiddlewareLayer = Layer.succeed(
         return yield* new HttpApiError.Forbidden({});
       }
 
-      const organizationId = yield* eventOrganizationId.pipe(Effect.mapError(internalServerError));
+      const organizationId = yield* eventOrganizationId.pipe(
+        Effect.mapError(internalServerError),
+      );
       return yield* effect.pipe(
         Effect.annotateLogs({
           "app.actor.type": "user",
@@ -165,7 +167,9 @@ export const serviceApiKeyMiddlewareLayer = Layer.succeed(
         });
       }
 
-      const organizationId = yield* eventOrganizationId.pipe(Effect.mapError(internalServerError));
+      const organizationId = yield* eventOrganizationId.pipe(
+        Effect.mapError(internalServerError),
+      );
       return yield* effect.pipe(
         Effect.annotateLogs({
           "app.actor.type": "api_key",

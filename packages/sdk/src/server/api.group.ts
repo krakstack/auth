@@ -226,7 +226,12 @@ export const ServerDomainsApiGroup = HttpApiGroup.make("domains")
         HttpApiError.NotFound,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Get domain",
+        description: "Returns the domain identified by its registration ID.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.get("getDomainByHost", "/domains/by-host/:hostname", {
@@ -237,7 +242,12 @@ export const ServerDomainsApiGroup = HttpApiGroup.make("domains")
         HttpApiError.NotFound,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Look up domain",
+        description: "Returns the domain registered for the supplied hostname.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.get("getDomainRecords", "/domains/:id/records", {
@@ -248,7 +258,12 @@ export const ServerDomainsApiGroup = HttpApiGroup.make("domains")
         HttpApiError.NotFound,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Get DNS records",
+        description: "Lists the verification records for a registered domain.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.delete("deleteDomain", "/domains/:id", {
@@ -259,7 +274,13 @@ export const ServerDomainsApiGroup = HttpApiGroup.make("domains")
         HttpApiError.NotFound,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Delete domain",
+        description:
+          "Removes a registered hostname and returns the deleted domain.",
+      }),
+    ),
   )
   .annotateMerge(
     OpenApi.annotations({

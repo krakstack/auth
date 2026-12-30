@@ -166,41 +166,42 @@ export const proxyAuthRequest = async (
       // The standalone Web adapter has no trusted parent trace to propagate.
       Effect.provideService(HttpClient.TracerPropagationEnabled, false),
       Effect.provide(FetchHttpClient.layer),
-      Effect.map((result) => Option.getOrThrow(HttpClientResponse.toWeb(result))),
+      Effect.map((result) =>
+        Option.getOrThrow(HttpClientResponse.toWeb(result)),
+      ),
     ),
   );
 
   return proxyResponse(request, response, options);
 };
 
-const upstream = (
+const upstream = Effect.fn("Auth.upstream")(function* (
   request: Request,
   baseUrl: string | URL,
   options?: ProxyAuthRequestOptions,
-) =>
-  Effect.gen(function* () {
-    const originHeaders = yield* proxyOriginHeaders(request, options?.apiKey);
-    const redactedNames = yield* HttpHeaders.CurrentRedactedNames;
-    return yield* HttpClient.execute(
-      HttpClientRequest.fromWeb(proxyRequest(request, baseUrl, originHeaders)),
-    ).pipe(
-      Effect.provideService(HttpHeaders.CurrentRedactedNames, [
-        ...redactedNames,
-        authProxyKeyHeader,
-      ]),
-      Effect.mapError(() => new AuthProxyError({ reason: "upstream" })),
-      Effect.provideService(FetchHttpClient.RequestInit, {
-        redirect: "manual",
-      }),
-    );
-  });
+) {
+  const originHeaders = yield* proxyOriginHeaders(request, options?.apiKey);
+  const redactedNames = yield* HttpHeaders.CurrentRedactedNames;
+  return yield* HttpClient.execute(
+    HttpClientRequest.fromWeb(proxyRequest(request, baseUrl, originHeaders)),
+  ).pipe(
+    Effect.provideService(HttpHeaders.CurrentRedactedNames, [
+      ...redactedNames,
+      authProxyKeyHeader,
+    ]),
+    Effect.mapError(() => new AuthProxyError({ reason: "upstream" })),
+    Effect.provideService(FetchHttpClient.RequestInit, {
+      redirect: "manual",
+    }),
+  );
+});
 
-export const proxyAuthRequestEffect = (
-  request: Request,
-  baseUrl: string | URL,
-  options?: ProxyAuthRequestOptions,
-) =>
-  Effect.gen(function* () {
+export const proxyAuthRequestEffect = Effect.fn("Auth.proxyAuthRequestEffect")(
+  function* (
+    request: Request,
+    baseUrl: string | URL,
+    options?: ProxyAuthRequestOptions,
+  ) {
     const response = yield* upstream(request, baseUrl, options);
     const cookieDomain = sharedCookieDomain(request, options);
     const cookies = Cookies.fromSetCookie(
@@ -214,13 +215,11 @@ export const proxyAuthRequestEffect = (
       headers: HttpHeaders.remove(response.headers, "set-cookie"),
       cookies,
     });
-  });
+  },
+);
 
-export const proxyAuthHttpEffect = (
-  baseUrl: string | URL,
-  options?: ProxyAuthRequestOptions,
-) =>
-  Effect.gen(function* () {
+export const proxyAuthHttpEffect = Effect.fn("Auth.proxyAuthHttpEffect")(
+  function* (baseUrl: string | URL, options?: ProxyAuthRequestOptions) {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const webRequest = yield* HttpServerRequest.toWeb(request);
     if (!options?.trustForwardedProto) {
@@ -241,4 +240,5 @@ export const proxyAuthHttpEffect = (
       baseUrl,
       options,
     );
-  });
+  },
+);

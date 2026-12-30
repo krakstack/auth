@@ -135,13 +135,14 @@ const authHandlerEffect = Effect.gen(function* () {
     ),
   ),
   Effect.catch((error) =>
-    Effect.sync(() => {
-      console.error("[HTTP] auth handler failed:", error);
-      return HttpServerResponse.jsonUnsafe(
-        { error: "Internal server error" },
-        { status: 500 },
-      );
-    }),
+    Effect.logError("[HTTP] auth handler failed:", error).pipe(
+      Effect.as(
+        HttpServerResponse.jsonUnsafe(
+          { error: "Internal server error" },
+          { status: 500 },
+        ),
+      ),
+    ),
   ),
 );
 

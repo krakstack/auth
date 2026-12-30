@@ -197,99 +197,93 @@ export class AuthService extends Context.Service<AuthService>()(
             .pipe(Effect.mapError(serviceUnavailable));
         };
 
-        const getApiKeySession = (
+        const getApiKeySession = Effect.fn("Auth.getApiKeySession")(function* (
           key: string,
-        ): Effect.Effect<
-          AuthSession,
-          HttpApiError.Unauthorized | HttpApiError.ServiceUnavailable,
-          never
-        > =>
-          Effect.gen(function* () {
-            const payload = { key };
-            const verifyPayload = apiKeyConfigId
-              ? { ...payload, configId: apiKeyConfigId }
-              : payload;
-            const verified = yield* api.authExtra
-              .verifyApiKey({ payload: verifyPayload })
-              .pipe(Effect.mapError(serviceUnavailable));
+        ) {
+          const payload = { key };
+          const verifyPayload = apiKeyConfigId
+            ? { ...payload, configId: apiKeyConfigId }
+            : payload;
+          const verified = yield* api.authExtra
+            .verifyApiKey({ payload: verifyPayload })
+            .pipe(Effect.mapError(serviceUnavailable));
 
-            if (!verified.valid || !verified.key) {
-              return yield* unauthorized();
-            }
+          if (!verified.valid || !verified.key) {
+            return yield* unauthorized();
+          }
 
-            const user = yield* userForApiKey(verified.key);
-            const activeOrganization = yield* activeOrganizationIdForApiKey(
-              verified.key,
-              user,
-            );
-            const now = new Date();
+          const user = yield* userForApiKey(verified.key);
+          const activeOrganization = yield* activeOrganizationIdForApiKey(
+            verified.key,
+            user,
+          );
+          const now = new Date();
 
-            return {
-              session: {
-                id: `api-key:${verified.key.id}`,
-                token: verified.key.id,
-                userId: user?.id ?? `api-key:${verified.key.id}`,
-                activeOrganizationId: activeOrganization.id,
-                createdAt: now,
-                updatedAt: now,
-                expiresAt:
-                  verified.key.expiresAt ?? new Date(now.getTime() + 3600000),
-              },
-              user,
-              isSuperAdminImpersonation: false as const,
-              authMethod: {
-                type: "apiKey" as const,
-                apiKey: verified.key,
-              },
-            } satisfies AuthSession;
-          });
+          return {
+            session: {
+              id: `api-key:${verified.key.id}`,
+              token: verified.key.id,
+              userId: user?.id ?? `api-key:${verified.key.id}`,
+              activeOrganizationId: activeOrganization.id,
+              createdAt: now,
+              updatedAt: now,
+              expiresAt:
+                verified.key.expiresAt ?? new Date(now.getTime() + 3600000),
+            },
+            user,
+            isSuperAdminImpersonation: false as const,
+            authMethod: {
+              type: "apiKey" as const,
+              apiKey: verified.key,
+            },
+          } satisfies AuthSession;
+        });
 
-        const getOAuthSession = () =>
-          Effect.gen(function* () {
-            // An explicit Authorization header must never downgrade to cookies
-            // or an API key, even if OAuth is not configured for this service.
-            const match = authorization?.match(/^Bearer ([^\s]+)$/i);
-            if (!options.oauth || !match?.[1]) return yield* unauthorized();
-            const { verifyOAuthAccessToken } = yield* Effect.promise(
-              () => import("./oauth/verify.js"),
-            );
-            const claims = yield* verifyOAuthAccessToken(
-              match[1],
-              options.oauth,
-            ).pipe(Effect.provideService(HttpClient.HttpClient, http));
-            const user = yield* api.users
-              .getUser({ params: { id: claims.sub } })
-              .pipe(Effect.mapError(serviceUnavailable));
-            if (user.banned) return yield* unauthorized();
-            // Consent binds the organization. A caller header or a later browser
-            // organization switch must not change the grant's tenant.
-            yield* api.organizations
-              .getActiveMember({
-                params: {
-                  organizationId: claims.organization_id,
-                  userId: user.id,
-                },
-              })
-              .pipe(Effect.mapError(() => new HttpApiError.Forbidden({})));
-            return {
-              session: {
-                id: `oauth:${claims.azp}:${claims.sub}`,
-                token: "",
+        const getOAuthSession = Effect.fn("Auth.getOAuthSession")(function* () {
+          // An explicit Authorization header must never downgrade to cookies
+          // or an API key, even if OAuth is not configured for this service.
+          const match = authorization?.match(/^Bearer ([^\s]+)$/i);
+          if (!options.oauth || !match?.[1]) return yield* unauthorized();
+          const { verifyOAuthAccessToken } = yield* Effect.promise(
+            () => import("./oauth/verify.js"),
+          );
+          const claims = yield* verifyOAuthAccessToken(
+            match[1],
+            options.oauth,
+          ).pipe(Effect.provideService(HttpClient.HttpClient, http));
+          const user = yield* api.users
+            .getUser({ params: { id: claims.sub } })
+            .pipe(Effect.mapError(serviceUnavailable));
+          if (user.banned) return yield* unauthorized();
+          // Consent binds the organization. A caller header or a later browser
+          // organization switch must not change the grant's tenant.
+          yield* api.organizations
+            .getActiveMember({
+              params: {
+                organizationId: claims.organization_id,
                 userId: user.id,
-                activeOrganizationId: claims.organization_id,
-                createdAt: new Date(claims.iat * 1000),
-                updatedAt: new Date(claims.iat * 1000),
-                expiresAt: new Date(claims.exp * 1000),
               },
-              user,
-              isSuperAdminImpersonation: false as const,
-              authMethod: {
-                type: "oauth" as const,
-                clientId: claims.azp,
-                scopes: claims.scope.split(/\s+/).filter(Boolean),
-              },
-            } satisfies AuthSession;
-          });
+            })
+            .pipe(Effect.mapError(() => new HttpApiError.Forbidden({})));
+          return {
+            session: {
+              id: `oauth:${claims.azp}:${claims.sub}`,
+              token: "",
+              userId: user.id,
+              activeOrganizationId: claims.organization_id,
+              createdAt: new Date(claims.iat * 1000),
+              updatedAt: new Date(claims.iat * 1000),
+              expiresAt: new Date(claims.exp * 1000),
+            },
+            user,
+            isSuperAdminImpersonation: false as const,
+            authMethod: {
+              type: "oauth" as const,
+              clientId: claims.azp,
+              scopes: claims.scope.split(/\s+/).filter(Boolean),
+            },
+          } satisfies AuthSession;
+        });
 
         const getSession = (
           read?: SessionReadOptions,

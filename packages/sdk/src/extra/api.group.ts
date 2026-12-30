@@ -27,10 +27,22 @@ export * from "./schema.js";
 export type { Organization, OrganizationMetadata } from "../schema.js";
 
 export const ExtraApiGroup = HttpApiGroup.make("authExtra")
-  .add(HttpApiEndpoint.get("getAccountDeletionPlan", "/auth/account-deletion", {
-    success: ExtraAccountDeletionPlan,
-    error: [HttpApiError.Unauthorized, HttpApiError.Forbidden, HttpApiError.InternalServerError],
-  }))
+  .add(
+    HttpApiEndpoint.get("getAccountDeletionPlan", "/auth/account-deletion", {
+      success: ExtraAccountDeletionPlan,
+      error: [
+        HttpApiError.Unauthorized,
+        HttpApiError.Forbidden,
+        HttpApiError.InternalServerError,
+      ],
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Get account deletion plan",
+        description:
+          "Returns the consequences and blockers for deleting the current account.",
+      }),
+    ),
+  )
   .add(
     HttpApiEndpoint.get("getProjectPublicConfig", "/auth/project-config", {
       query: ExtraProjectPublicConfigQuery.fields,

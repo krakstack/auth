@@ -14,13 +14,15 @@ const internalServerError = (cause: unknown) => {
     Schema.decodeUnknownOption(FailureWithCause)(cause),
     (failure) => failure.cause,
   );
-  console.error(
-    "Failed to handle OAuth client request:",
-    Cause.isCause(cause)
-      ? Cause.pretty(cause)
-      : Option.isSome(nestedCause) && Cause.isCause(nestedCause.value)
-        ? Cause.pretty(nestedCause.value)
-        : cause,
+  Effect.runSync(
+    Effect.logError(
+      "Failed to handle OAuth client request:",
+      Cause.isCause(cause)
+        ? Cause.pretty(cause)
+        : Option.isSome(nestedCause) && Cause.isCause(nestedCause.value)
+          ? Cause.pretty(nestedCause.value)
+          : cause,
+    ),
   );
   return new HttpApiError.InternalServerError({});
 };

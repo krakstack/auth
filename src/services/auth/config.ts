@@ -18,7 +18,12 @@ import { organizationSso } from "./sso";
 import { SsoSessionContext, ssoIdpOrigins } from "./sso/schema";
 import { isAPIError } from "better-auth/api";
 import { Config, Data, Effect, Option, Redacted, Schema } from "effect";
-import { googleConfigured, googleCredentials, nodeEnvironment, readServerConfig } from "@/lib/server-config";
+import {
+  googleConfigured,
+  googleCredentials,
+  nodeEnvironment,
+  readServerConfig,
+} from "@/lib/server-config";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { IdRow, OrganizationRow, RoleRow, UserRow } from "@/db/schema";
 import { coreSqlFields, withSqlNames } from "./database-schema";
@@ -172,16 +177,16 @@ const organizationParentId = (value: OrganizationParentInput) =>
     Schema.decodeUnknownOption(Schema.NonEmptyString)(value.parentId),
   );
 
-const validateOrganizationParent = ({
-  organizationId,
-  parentId,
-  userId,
-}: {
-  organizationId?: string;
-  parentId: string | null;
-  userId: string;
-}) =>
-  Effect.gen(function* () {
+const validateOrganizationParent = Effect.fn("Auth.validateOrganizationParent")(
+  function* ({
+    organizationId,
+    parentId,
+    userId,
+  }: {
+    organizationId?: string;
+    parentId: string | null;
+    userId: string;
+  }) {
     if (!parentId) return;
     if (parentId === organizationId) {
       return yield* Effect.fail(
@@ -235,7 +240,8 @@ const validateOrganizationParent = ({
         }),
       );
     }
-  });
+  },
+);
 
 const projectContextCookie = "krakstack-auth.project_context";
 
@@ -306,7 +312,9 @@ const connectSessionProject = async (
       }),
     );
   } catch (error) {
-    console.error("Failed to connect auth session to project", error);
+    Effect.runSync(
+      Effect.logError("Failed to connect auth session to project", error),
+    );
   }
 };
 
@@ -319,6 +327,7 @@ export const createAuth = ({
   mcpResource,
   mcpDynamicClientRegistration = Boolean(mcpResource),
   mcpScopes = ["mcp:read"],
+  runDiagnostic = Effect.runSync,
   auditRun = (effect) => nativeAuditRuntime.runPromise(effect),
   deletionRun = (effect) => accountDeletionRuntime.runPromise(effect),
 }: {
@@ -330,6 +339,7 @@ export const createAuth = ({
   mcpResource?: string;
   mcpDynamicClientRegistration?: boolean;
   mcpScopes?: readonly ("mcp:read" | "mcp:write")[];
+  runDiagnostic?: (effect: Effect.Effect<void>) => void;
   auditRun?: Parameters<typeof makeNativeAudit>[0];
   deletionRun?: <E>(
     effect: Effect.Effect<void, E, AccountDeletions>,
@@ -486,10 +496,13 @@ export const createAuth = ({
   };
   const origin = authOrigin();
   oauthOptions.resources = mcpResource ? [origin, mcpResource] : [origin];
-  const secret = Redacted.value(readServerConfig(
-    Config.Redacted("APP_SECRET").pipe(Config.withDefault(Redacted.make(""))),
-  ));
-  if (!secret || secret.length < 32) throw new Error("APP_SECRET must be at least 32 characters");
+  const secret = Redacted.value(
+    readServerConfig(
+      Config.Redacted("APP_SECRET").pipe(Config.withDefault(Redacted.make(""))),
+    ),
+  );
+  if (!secret || secret.length < 32)
+    throw new Error("APP_SECRET must be at least 32 characters");
   const socialProviderOptions =
     googleConfigured && googleCredentials
       ? {
@@ -512,7 +525,8 @@ export const createAuth = ({
     // errors. Keep diagnostic severity, not their untrusted text or arguments.
     logger: {
       level: "warn",
-      log: (level) => console.warn("Better Auth diagnostic", { level }),
+      log: (level) =>
+        runDiagnostic(Effect.logWarning("Better Auth diagnostic", { level })),
     },
     onAPIError: {
       onError: (error) => {
@@ -520,7 +534,7 @@ export const createAuth = ({
         // Otherwise better-call prints the raw exception (including SQL and
         // provider errors). A generic APIError also gives every audit-outage
         // rejection the same response, independent of reset-token validity.
-        console.error("Better Auth native handler failed");
+        Effect.runSync(Effect.logError("Better Auth native handler failed"));
         throw new APIError("INTERNAL_SERVER_ERROR", {
           message: "Authentication request failed",
         });
@@ -661,8 +675,10 @@ export const createAuth = ({
                 );
             };
             await record().catch(() =>
-              console.warn(
-                "OAuth authentication activity could not be recorded",
+              Effect.runSync(
+                Effect.logWarning(
+                  "OAuth authentication activity could not be recorded",
+                ),
               ),
             );
           },
@@ -778,7 +794,9 @@ export const createAuth = ({
       },
     },
     plugins: [
-      withSqlNames(organizationSso(trustedOriginsForRequest, sharedSsoRedirectURI)),
+      withSqlNames(
+        organizationSso(trustedOriginsForRequest, sharedSsoRedirectURI),
+      ),
       withSqlNames(openAPI()),
       withSqlNames(admin()),
       withSqlNames(anonymous()),
@@ -805,7 +823,10 @@ export const createAuth = ({
           storeInDatabase: true,
           customResolveMethod: (context) => {
             if (context.path === "/sign-in/email-otp") return "email-otp";
-            if (context.path === "/sso/callback" || context.path === "/sso/callback/:providerId")
+            if (
+              context.path === "/sso/callback" ||
+              context.path === "/sso/callback/:providerId"
+            )
               return "sso";
             return null;
           },

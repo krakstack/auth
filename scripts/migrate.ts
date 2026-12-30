@@ -4,7 +4,9 @@ import * as BunStdio from "@effect/platform-bun/BunStdio";
 
 import { migrate } from "../src/db/migrate";
 
-const args = await Effect.runPromise(Stdio.Stdio.use((stdio) => stdio.args).pipe(Effect.provide(BunStdio.layer)));
+const args = await Effect.runPromise(
+  Stdio.Stdio.use((stdio) => stdio.args).pipe(Effect.provide(BunStdio.layer)),
+);
 const databaseLayer = PgClient.layerConfig({
   url: Config.Redacted(
     args.includes("--test") ? "TEST_DATABASE_URL" : "DATABASE_URL",
@@ -17,4 +19,4 @@ const databaseLayer = PgClient.layerConfig({
 const applied = await Effect.runPromise(
   migrate.pipe(Effect.provide(databaseLayer)),
 );
-console.log("Applied migrations:", applied);
+Effect.runSync(Effect.log("Applied migrations:", applied));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Interaction from "alchemy/Interaction";
 import { inMemoryState } from "alchemy/State";
-import { Effect, Schema } from "effect";
+import { Effect, Redacted, Schema } from "effect";
 import { vi } from "vitest";
 import { makeClient, origin } from "./client.js";
 
@@ -14,6 +14,45 @@ describe("Auth admin login", () => {
     expect(() => origin("http://auth.example.com")).toThrow();
     expect(() => origin("https://user:pass@auth.example.com")).toThrow();
   });
+
+  it.effect("keeps request context on transport and HTTP failures", () =>
+    Effect.gen(function* () {
+      const fetch = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce(new Response(null, { status: 403 }));
+      vi.stubGlobal("fetch", fetch);
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
+          vi.unstubAllGlobals();
+        }),
+      );
+      const client = yield* makeClient({
+        backend: { url: "localhost:3001", adminKey: Redacted.make("test-key") },
+      });
+      expect(
+        yield* Effect.flip(client.remove("admin/projects/one")),
+      ).toMatchObject({
+        _tag: "KrakstackAuthError",
+        message:
+          "Cannot reach http://localhost:3001 (DELETE admin/projects/one)",
+      });
+      expect(
+        yield* Effect.flip(client.remove("admin/projects/two")),
+      ).toMatchObject({
+        _tag: "KrakstackAuthError",
+        message:
+          "DELETE admin/projects/two: HTTP 403. Sign in as an administrator or check the backend admin key.",
+      });
+    }).pipe(
+      Effect.scoped,
+      Effect.provideService(
+        Interaction.Interaction,
+        Interaction.makeNonInteractive(),
+      ),
+      Effect.provide(inMemoryState()),
+    ),
+  );
 
   it.effect(
     "logs in once, checks admin access and forwards only the session cookie",

@@ -340,7 +340,7 @@ export const providers = (options: Connection) =>
     }),
   );
 
-export const App = Effect.fn(function* (
+export const App = Effect.fn("AuthAlchemy.App")(function* (
   id: string,
   props: {
     name: string;
@@ -383,7 +383,7 @@ export const App = Effect.fn(function* (
 });
 
 export type App = Effect.Success<ReturnType<typeof App>>;
-const bind = Effect.fn(function* (app: App) {
+const bind = Effect.fn("AuthAlchemy.bind")(function* (app: App) {
   return {
     url: yield* app.env.KRAKSTACK_AUTH_URL,
     projectId: yield* app.env.VITE_KRAKSTACK_AUTH_PROJECT_ID,

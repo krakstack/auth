@@ -9,81 +9,82 @@ import {
 import { parseRoleList } from "../roles.js";
 import { AuthService } from "../service.js";
 
-const activeMemberRoles = ({
+const activeMemberRoles = Effect.fn("Auth.activeMemberRoles")(function* ({
   organizationId,
   userId,
 }: {
   organizationId: string;
   userId: string;
-}) =>
-  Effect.gen(function* () {
-    const auth = yield* AuthService;
-    const role = yield* auth
-      .getActiveMemberRole({ organizationId, userId })
-      .pipe(Effect.mapError(() => new HttpApiError.Forbidden({})));
-    return parseRoleList(role);
-  });
+}) {
+  const auth = yield* AuthService;
+  const role = yield* auth
+    .getActiveMemberRole({ organizationId, userId })
+    .pipe(Effect.mapError(() => new HttpApiError.Forbidden({})));
+  return parseRoleList(role);
+});
 
-const resolveCurrentActor = <Project extends string, Action extends string>(
+const resolveCurrentActor = Effect.fn("Auth.resolveCurrentActor")(function* <
+  Project extends string,
+  Action extends string,
+>(
   access: ProjectAccessDefinition<Project, Action>,
   allowNoOrganization = false,
-) =>
-  Effect.gen(function* () {
-    const auth = yield* AuthService;
-    const session = yield* auth.requireSession();
+) {
+  const auth = yield* AuthService;
+  const session = yield* auth.requireSession();
 
-    if (session.authMethod.type === "apiKey") {
-      const apiKey = session.authMethod.apiKey;
-      const grant = yield* Schema.decodeEffect(ApiKeyPermissionGrant)(
-        apiKey.permissions ?? {},
-      ).pipe(Effect.mapError(() => new HttpApiError.Unauthorized({})));
+  if (session.authMethod.type === "apiKey") {
+    const apiKey = session.authMethod.apiKey;
+    const grant = yield* Schema.decodeEffect(ApiKeyPermissionGrant)(
+      apiKey.permissions ?? {},
+    ).pipe(Effect.mapError(() => new HttpApiError.Unauthorized({})));
 
-      const organizationId = session.session.activeOrganizationId;
-      if (apiKey.configId === "organization") {
-        if (!organizationId) return yield* new HttpApiError.Unauthorized({});
-        return access.actorForApiKey({
-          apiKeyId: apiKey.id,
-          owner: { type: "organization", organizationId },
-          grant,
-        });
-      }
-
-      if (apiKey.configId === "user" && session.user) {
-        if (!organizationId && !allowNoOrganization) {
-          return yield* new HttpApiError.Unauthorized({});
-        }
-        const roles = organizationId
-          ? yield* activeMemberRoles({ organizationId, userId: session.user.id })
-          : [];
-        return access.actorForApiKey({
-          apiKeyId: apiKey.id,
-          owner: {
-            type: "user",
-            userId: session.user.id,
-            organizationId: organizationId ?? null,
-            roles,
-          },
-          grant,
-        });
-      }
-
-      return yield* new HttpApiError.Unauthorized({});
-    }
-
-    if (!session.user) return yield* new HttpApiError.Unauthorized({});
     const organizationId = session.session.activeOrganizationId;
-    if (!organizationId && !allowNoOrganization) {
-      return yield* new HttpApiError.Unauthorized({});
+    if (apiKey.configId === "organization") {
+      if (!organizationId) return yield* new HttpApiError.Unauthorized({});
+      return access.actorForApiKey({
+        apiKeyId: apiKey.id,
+        owner: { type: "organization", organizationId },
+        grant,
+      });
     }
-    const roles = organizationId
-      ? yield* activeMemberRoles({ organizationId, userId: session.user.id })
-      : [];
-    return access.actorForUser({
-      userId: session.user.id,
-      organizationId: organizationId ?? null,
-      roles,
-    });
+
+    if (apiKey.configId === "user" && session.user) {
+      if (!organizationId && !allowNoOrganization) {
+        return yield* new HttpApiError.Unauthorized({});
+      }
+      const roles = organizationId
+        ? yield* activeMemberRoles({ organizationId, userId: session.user.id })
+        : [];
+      return access.actorForApiKey({
+        apiKeyId: apiKey.id,
+        owner: {
+          type: "user",
+          userId: session.user.id,
+          organizationId: organizationId ?? null,
+          roles,
+        },
+        grant,
+      });
+    }
+
+    return yield* new HttpApiError.Unauthorized({});
+  }
+
+  if (!session.user) return yield* new HttpApiError.Unauthorized({});
+  const organizationId = session.session.activeOrganizationId;
+  if (!organizationId && !allowNoOrganization) {
+    return yield* new HttpApiError.Unauthorized({});
+  }
+  const roles = organizationId
+    ? yield* activeMemberRoles({ organizationId, userId: session.user.id })
+    : [];
+  return access.actorForUser({
+    userId: session.user.id,
+    organizationId: organizationId ?? null,
+    roles,
   });
+});
 
 class AnyActorRequired extends HttpApiMiddleware.Service<
   AnyActorRequired,

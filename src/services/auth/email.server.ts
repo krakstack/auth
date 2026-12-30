@@ -14,22 +14,36 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { DomainRow, OrganizationRow, ProjectRow } from "@/db/schema";
 import { hostFromRequest } from "@/services/domains";
 import { m } from "@/paraglide/messages";
-import { notificationLayer, sendNotificationEmail } from "@/services/auth/notification.server";
+import {
+  notificationLayer,
+  sendNotificationEmail,
+} from "@/services/auth/notification.server";
 import { resolveRecipientLocale } from "@/services/auth/locale.server";
 import { organizationBranding } from "@/services/organizations/branding";
-import { AuthEmailSettings, type AuthEmailPreviewPayload } from "@/services/auth-emails/schema";
+import {
+  AuthEmailSettings,
+  type AuthEmailPreviewPayload,
+} from "@/services/auth-emails/schema";
 import { renderAuthEmail } from "@/services/auth-emails/render";
 import type { Project } from "@/services/projects/schema";
 import { brandingEmailSender } from "@/services/auth/email-sender";
 
-const emailConfig = readServerConfig(Config.all({
-  name: Config.String("AUTH_EMAIL_NAME").pipe(Config.withDefault("")),
-  from: Config.String("AUTH_EMAIL_FROM").pipe(Config.withDefault("")),
-  notificationFrom: Config.String("NOTIFICATION_EMAIL_FROM").pipe(Config.withDefault("")),
-  accessKeyId: Config.Redacted("SES_ACCESS_KEY_ID").pipe(Config.withDefault(Redacted.make(""))),
-  secretAccessKey: Config.Redacted("SES_SECRET_ACCESS_KEY").pipe(Config.withDefault(Redacted.make(""))),
-  region: Config.String("SES_REGION").pipe(Config.withDefault("")),
-}));
+const emailConfig = readServerConfig(
+  Config.all({
+    name: Config.String("AUTH_EMAIL_NAME").pipe(Config.withDefault("")),
+    from: Config.String("AUTH_EMAIL_FROM").pipe(Config.withDefault("")),
+    notificationFrom: Config.String("NOTIFICATION_EMAIL_FROM").pipe(
+      Config.withDefault(""),
+    ),
+    accessKeyId: Config.Redacted("SES_ACCESS_KEY_ID").pipe(
+      Config.withDefault(Redacted.make("")),
+    ),
+    secretAccessKey: Config.Redacted("SES_SECRET_ACCESS_KEY").pipe(
+      Config.withDefault(Redacted.make("")),
+    ),
+    region: Config.String("SES_REGION").pipe(Config.withDefault("")),
+  }),
+);
 const fallbackAppName = emailConfig.name.trim() || "Krakstack Auth";
 const fallbackFrom =
   emailConfig.from.trim() ||
@@ -49,21 +63,24 @@ const fallbackSender = {
 };
 const projectContextCookie = "krakstack-auth.project_context";
 const sesConfigured = Boolean(
-  Redacted.value(emailConfig.accessKeyId) && Redacted.value(emailConfig.secretAccessKey) && emailConfig.region,
+  Redacted.value(emailConfig.accessKeyId) &&
+  Redacted.value(emailConfig.secretAccessKey) &&
+  emailConfig.region,
 );
 
-const emailThemeVariables: ReadonlyArray<readonly [string, keyof EmailTheme]> = [
-  ["--background", "background"],
-  ["--foreground", "foreground"],
-  ["--card", "card"],
-  ["--primary", "primary"],
-  ["--primary-foreground", "primaryForeground"],
-  ["--secondary", "secondary"],
-  ["--secondary-foreground", "secondaryForeground"],
-  ["--muted", "muted"],
-  ["--muted-foreground", "mutedForeground"],
-  ["--border", "border"],
-];
+const emailThemeVariables: ReadonlyArray<readonly [string, keyof EmailTheme]> =
+  [
+    ["--background", "background"],
+    ["--foreground", "foreground"],
+    ["--card", "card"],
+    ["--primary", "primary"],
+    ["--primary-foreground", "primaryForeground"],
+    ["--secondary", "secondary"],
+    ["--secondary-foreground", "secondaryForeground"],
+    ["--muted", "muted"],
+    ["--muted-foreground", "mutedForeground"],
+    ["--border", "border"],
+  ];
 
 const unsafeEmailThemeValue = /[{};@]|url\s*\(|expression\s*\(/i;
 
@@ -117,14 +134,18 @@ const SesLive = Layer.mergeAll(
     },
     emailConfig.region || "ca-central-1",
   ),
-  Layer.succeed(AwsRegion.Region, Effect.succeed(emailConfig.region || "ca-central-1")),
+  Layer.succeed(
+    AwsRegion.Region,
+    Effect.succeed(emailConfig.region || "ca-central-1"),
+  ),
 );
 
 const isUsableEmailDomain = (domain: string) =>
   domain.includes(".") && !domain.includes(":") && domain !== "localhost";
 
 const isVerifiedEmailIdentity = (domain: string) => {
-  if (!sesConfigured || !isUsableEmailDomain(domain)) return Promise.resolve(false);
+  if (!sesConfigured || !isUsableEmailDomain(domain))
+    return Promise.resolve(false);
 
   return Effect.runPromise(
     Sesv2.getEmailIdentity({ EmailIdentity: domain }).pipe(
@@ -138,15 +159,18 @@ const isVerifiedEmailIdentity = (domain: string) => {
           return Effect.succeed(false);
         }
 
-        console.error(`Failed to verify SES identity ${domain}:`, error);
-        return Effect.succeed(false);
+        return Effect.logError(
+          `Failed to verify SES identity ${domain}:`,
+          error,
+        ).pipe(Effect.as(false));
       }),
       Effect.provide(SesLive),
     ),
   );
 };
 
-const firstForwardedValue = (value: string | null) => value?.split(",")[0]?.trim() || null;
+const firstForwardedValue = (value: string | null) =>
+  value?.split(",")[0]?.trim() || null;
 
 const cookieValue = (headers: Headers, name: string) => {
   const cookie = headers.get("cookie");
@@ -181,7 +205,10 @@ const originFromRequest = (request: Request | undefined) => {
   return `${protocol}://${host}`;
 };
 
-const resolveEmailIdentity = async (request: Request | undefined, locale: "en" | "fr") => {
+const resolveEmailIdentity = async (
+  request: Request | undefined,
+  locale: "en" | "fr",
+) => {
   const fallback = {
     appName: fallbackAppName,
     ...fallbackSender,
@@ -192,7 +219,9 @@ const resolveEmailIdentity = async (request: Request | undefined, locale: "en" |
   if (!request) return fallback;
 
   const origin = originFromRequest(request);
-  const contextProjectId = decodeCookieValue(cookieValue(request.headers, projectContextCookie));
+  const contextProjectId = decodeCookieValue(
+    cookieValue(request.headers, projectContextCookie),
+  );
   const contextProject = contextProjectId
     ? await runWithDatabase(
         Effect.gen(function* () {
@@ -200,7 +229,8 @@ const resolveEmailIdentity = async (request: Request | undefined, locale: "en" |
           const [project] = yield* SqlSchema.findAll({
             Request: Schema.String,
             Result: ProjectRow,
-            execute: (id) => sql`SELECT * FROM project WHERE id = ${id} LIMIT 1`,
+            execute: (id) =>
+              sql`SELECT * FROM project WHERE id = ${id} LIMIT 1`,
           })(contextProjectId);
           return project;
         }),
@@ -251,7 +281,8 @@ const resolveEmailIdentity = async (request: Request | undefined, locale: "en" |
             const [organization] = yield* SqlSchema.findAll({
               Request: Schema.String,
               Result: OrganizationRow,
-              execute: (id) => sql`SELECT * FROM organization WHERE id = ${id} LIMIT 1`,
+              execute: (id) =>
+                sql`SELECT * FROM organization WHERE id = ${id} LIMIT 1`,
             })(domain.organizationId!);
             return organization;
           }),
@@ -264,7 +295,8 @@ const resolveEmailIdentity = async (request: Request | undefined, locale: "en" |
             const [project] = yield* SqlSchema.findAll({
               Request: Schema.String,
               Result: ProjectRow,
-              execute: (id) => sql`SELECT * FROM project WHERE id = ${id} LIMIT 1`,
+              execute: (id) =>
+                sql`SELECT * FROM project WHERE id = ${id} LIMIT 1`,
             })(domain.projectId!);
             return project;
           }),
@@ -272,10 +304,15 @@ const resolveEmailIdentity = async (request: Request | undefined, locale: "en" |
       : Promise.resolve(null),
   ]);
   const project = domainProject ?? contextProject;
-  const organizationDisplay = organizationBranding(organization ?? null, locale, "logo");
+  const organizationDisplay = organizationBranding(
+    organization ?? null,
+    locale,
+    "logo",
+  );
   const appName = organizationDisplay?.name ?? project?.name ?? fallbackAppName;
   const theme = emailThemeFromCss(projectThemeCss(project?.data));
-  const logo = assetUrl(organizationDisplay?.logo ?? project?.logo, origin) || undefined;
+  const logo =
+    assetUrl(organizationDisplay?.logo ?? project?.logo, origin) || undefined;
 
   return {
     appName,
@@ -293,7 +330,10 @@ const resolveEmailIdentity = async (request: Request | undefined, locale: "en" |
 };
 
 const sendAuthEmail = (email: EmailPayloadV1 & { readonly to: string }) =>
-  sendNotificationEmail(email).pipe(Effect.provide(notificationLayer), Effect.runPromise);
+  sendNotificationEmail(email).pipe(
+    Effect.provide(notificationLayer),
+    Effect.runPromise,
+  );
 
 export const sendResetPasswordEmail = async ({
   request,
@@ -304,7 +344,9 @@ export const sendResetPasswordEmail = async ({
   readonly to: string;
   readonly url: string;
 }) => {
-  const locale = await runWithDatabase(resolveRecipientLocale({ email: to, request }));
+  const locale = await runWithDatabase(
+    resolveRecipientLocale({ email: to, request }),
+  );
   const identity = await resolveEmailIdentity(request, locale);
   await sendAuthEmail({
     from: identity.from,
@@ -329,7 +371,9 @@ export const sendTwoFactorOtpEmail = async ({
   readonly to: string;
   readonly otp: string;
 }) => {
-  const locale = await runWithDatabase(resolveRecipientLocale({ email: to, request }));
+  const locale = await runWithDatabase(
+    resolveRecipientLocale({ email: to, request }),
+  );
   const identity = await resolveEmailIdentity(request, locale);
   await sendAuthEmail({
     from: identity.from,
@@ -354,10 +398,13 @@ export const sendEmailVerificationOtpEmail = async ({
   readonly request?: Request | undefined;
   readonly to: string;
   readonly otp: string;
-  readonly type: "sign-in" | "email-verification" | "forget-password" | "change-email";
+  readonly type:
+    "sign-in" | "email-verification" | "forget-password" | "change-email";
 }) => {
   await writeLocalOtp(to, type, otp);
-  const locale = await runWithDatabase(resolveRecipientLocale({ email: to, request }));
+  const locale = await runWithDatabase(
+    resolveRecipientLocale({ email: to, request }),
+  );
   const identity = await resolveEmailIdentity(request, locale);
   await sendAuthEmail({
     from: identity.from,
@@ -395,19 +442,21 @@ export const previewProjectAuthEmail = ({
         : { kind: payload.kind, otp: "000000" },
   });
 
-export const sendProjectAuthEmailTest = Effect.fn("AuthEmails.sendTest")(function* ({
-  to,
-  email,
-  locale,
-}: {
-  to: string;
-  email: { subject: string; html: string; text: string };
-  locale: "en" | "fr";
-}) {
-  yield* sendNotificationEmail({
-    ...email,
-    ...fallbackSender,
+export const sendProjectAuthEmailTest = Effect.fn("AuthEmails.sendTest")(
+  function* ({
     to,
-    subject: `${m.auth_email_test_prefix({}, { locale })} ${email.subject}`,
-  });
-});
+    email,
+    locale,
+  }: {
+    to: string;
+    email: { subject: string; html: string; text: string };
+    locale: "en" | "fr";
+  }) {
+    yield* sendNotificationEmail({
+      ...email,
+      ...fallbackSender,
+      to,
+      subject: `${m.auth_email_test_prefix({}, { locale })} ${email.subject}`,
+    });
+  },
+);

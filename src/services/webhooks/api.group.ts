@@ -1,5 +1,10 @@
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "effect/http-api";
+import {
+  HttpApiEndpoint,
+  HttpApiError,
+  HttpApiGroup,
+  OpenApi,
+} from "effect/http-api";
 import { AdminAuthMiddleware } from "@/services/auth/middleware";
 import {
   ConfigureProjectWebhook,
@@ -10,6 +15,11 @@ import {
 } from "./schema";
 
 export const AdminProjectWebhooksApiGroup = HttpApiGroup.make("projectWebhooks")
+  .annotate(OpenApi.Title, "Project webhooks")
+  .annotate(
+    OpenApi.Description,
+    "Configure event delivery and inspect delivery attempts.",
+  )
   .add(
     HttpApiEndpoint.get("listProjectWebhooks", "/admin/webhooks", {
       success: Schema.Array(ProjectWebhookSummary),
@@ -18,7 +28,12 @@ export const AdminProjectWebhooksApiGroup = HttpApiGroup.make("projectWebhooks")
         HttpApiError.Forbidden,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "List project webhooks",
+        description: "Returns a summary of webhook settings across projects.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.get(
@@ -35,6 +50,12 @@ export const AdminProjectWebhooksApiGroup = HttpApiGroup.make("projectWebhooks")
           HttpApiError.InternalServerError,
         ],
       },
+    ).annotateMerge(
+      OpenApi.annotations({
+        summary: "List delivery attempts",
+        description:
+          "Returns webhook delivery history for the selected project.",
+      }),
     ),
   )
   .add(
@@ -50,6 +71,11 @@ export const AdminProjectWebhooksApiGroup = HttpApiGroup.make("projectWebhooks")
           HttpApiError.InternalServerError,
         ],
       },
+    ).annotateMerge(
+      OpenApi.annotations({
+        summary: "Get webhook",
+        description: "Returns the webhook endpoint configured for a project.",
+      }),
     ),
   )
   .add(
@@ -68,6 +94,11 @@ export const AdminProjectWebhooksApiGroup = HttpApiGroup.make("projectWebhooks")
           HttpApiError.InternalServerError,
         ],
       },
+    ).annotateMerge(
+      OpenApi.annotations({
+        summary: "Configure webhook",
+        description: "Updates the destination for project events.",
+      }),
     ),
   )
   .add(
@@ -82,6 +113,12 @@ export const AdminProjectWebhooksApiGroup = HttpApiGroup.make("projectWebhooks")
           HttpApiError.InternalServerError,
         ],
       },
+    ).annotateMerge(
+      OpenApi.annotations({
+        summary: "Delete webhook",
+        description:
+          "Stops delivery by removing the project's webhook endpoint.",
+      }),
     ),
   )
   .middleware(AdminAuthMiddleware);

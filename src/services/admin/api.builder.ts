@@ -34,7 +34,7 @@ import {
 } from "./schema";
 
 const internalServerError = (cause: unknown) => {
-  console.error("Database request failed:", cause);
+  Effect.runSync(Effect.logError("Database request failed:", cause));
   return new HttpApiError.InternalServerError({});
 };
 const dayKey = (date: Date) => date.toISOString().slice(0, 10);
@@ -53,8 +53,9 @@ const paginationMeta = (query: AdminListQuery, total: number) => ({
 // Imported records can reference uploads even when this instance has no bucket.
 const previewImage = s3Bucket.pipe(
   Config.withDefault(""),
-  Effect.map((bucket) => (image: string | null) =>
-    !bucket && image && assetKey(image) ? null : image,
+  Effect.map(
+    (bucket) => (image: string | null) =>
+      !bucket && image && assetKey(image) ? null : image,
   ),
 );
 const previewsByResource = (
@@ -366,7 +367,9 @@ export const adminHandler = HttpApiBuilder.group(
                   sql`SELECT DISTINCT m.user_id AS resource_id, o.id, o.name, o.logo FROM member m INNER JOIN organization o ON o.id = m.organization_id WHERE ${sql.in("m.user_id", ids)}`,
               })(ids).pipe(Effect.mapError(internalServerError))
             : [];
-          const image = yield* previewImage.pipe(Effect.mapError(internalServerError));
+          const image = yield* previewImage.pipe(
+            Effect.mapError(internalServerError),
+          );
           const projectsByUser = previewsByResource(projects, image);
           const organizationsByUser = previewsByResource(organizations, image);
           return {
@@ -423,8 +426,13 @@ export const adminHandler = HttpApiBuilder.group(
                   sql`SELECT po.organization_id AS resource_id, p.id, p.name, p.logo FROM project_organization po INNER JOIN project p ON p.id = po.project_id WHERE ${sql.in("po.organization_id", ids)}`,
               })(ids).pipe(Effect.mapError(internalServerError))
             : [];
-          const resolveImage = yield* previewImage.pipe(Effect.mapError(internalServerError));
-          const projectsByOrganization = previewsByResource(projects, resolveImage);
+          const resolveImage = yield* previewImage.pipe(
+            Effect.mapError(internalServerError),
+          );
+          const projectsByOrganization = previewsByResource(
+            projects,
+            resolveImage,
+          );
           return {
             data: organizations.map((organization) => ({
               ...organization,

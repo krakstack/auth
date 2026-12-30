@@ -67,10 +67,16 @@ export type KrakstackAuthContextValue = {
   model: AuthProviderModel;
   send: (message: AuthProviderMessage) => void;
   refreshSession: () => void;
-  refreshSessionAndWait: () => Effect.Effect<GetSessionResponse, "Unavailable" | Cause.TimeoutError>;
+  refreshSessionAndWait: () => Effect.Effect<
+    GetSessionResponse,
+    "Unavailable" | Cause.TimeoutError
+  >;
 };
 
-type AuthSessionResult = AsyncResult.AsyncResult<GetSessionResponse, "Unavailable">;
+type AuthSessionResult = AsyncResult.AsyncResult<
+  GetSessionResponse,
+  "Unavailable"
+>;
 
 export const provideAuth = Component.provide(authProviderLayers);
 
@@ -317,7 +323,7 @@ export function AuthProviderView({
         Effect.tap(() => Effect.sync(notifyAuthChange)),
       ),
     ).catch((cause) => {
-      console.error("Failed to sync account language", cause);
+      Effect.runSync(Effect.logError("Failed to sync account language", cause));
       onLocaleSyncError?.(cause);
     });
   }, [baseUrl, locale, sessionResult, onLocaleSyncError]);

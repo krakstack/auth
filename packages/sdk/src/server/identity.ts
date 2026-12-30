@@ -12,6 +12,11 @@ import { ActorRequired } from "./actor.js";
 import { AuthMiddleware } from "./middleware.js";
 
 export const IdentityApiGroup = HttpApiGroup.make("identity")
+  .annotate(OpenApi.Title, "Identity")
+  .annotate(
+    OpenApi.Description,
+    "Resolve the user and organization for the current request.",
+  )
   .add(
     HttpApiEndpoint.get("getCurrentIdentity", "/identity", {
       success: Schema.Struct({
@@ -48,9 +53,7 @@ export const getCurrentIdentity = Effect.fn("Auth.getCurrentIdentity")(
     const user = userId
       ? yield* auth.users
           .getUser({ params: { id: userId } })
-          .pipe(
-            Effect.mapError(() => new HttpApiError.ServiceUnavailable({})),
-          )
+          .pipe(Effect.mapError(() => new HttpApiError.ServiceUnavailable({})))
       : null;
     if (!organizationId) return { user, organization: null };
 

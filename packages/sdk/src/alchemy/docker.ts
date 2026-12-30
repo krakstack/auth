@@ -15,7 +15,7 @@ export interface BackendOptions {
 }
 
 /** Standalone local backend. Only the HTTP port is published to the host. */
-export const Backend = Effect.fn(function* (
+export const Backend = Effect.fn("AuthAlchemy.Backend")(function* (
   id: string,
   options: BackendOptions,
 ) {

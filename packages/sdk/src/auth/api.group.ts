@@ -98,9 +98,6 @@ const errors = [
   AuthInternalServerError,
 ] as const;
 
-const docs = (title: string, description: string) =>
-  OpenApi.annotations({ title, summary: title, description });
-
 export const AuthApiGroup = HttpApiGroup.make("auth")
   .add(
     HttpApiEndpoint.get("getSsoConfig", "/sso/config", {
@@ -108,10 +105,12 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: SsoPublicConfig,
       error: errors,
     }).annotateMerge(
-      docs(
-        "Get SSO configuration",
-        "Returns the available organization SSO provider, or null.",
-      ),
+      OpenApi.annotations({
+        title: "Get SSO configuration",
+        summary: "Get SSO configuration",
+        description:
+          "Returns the available organization SSO provider, or null.",
+      }),
     ),
   )
   .add(
@@ -119,21 +118,38 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       query: OrganizationSsoQuery.fields,
       success: Schema.NullOr(OrganizationSsoConnection),
       error: errors,
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Get organization SSO",
+        description: "Returns the organization's SSO connection if configured.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("saveOrganizationSso", "/organization/sso", {
       payload: OrganizationSsoSettings,
       success: OrganizationSsoConnection,
       error: errors,
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Save organization SSO",
+        description:
+          "Stores the supplied provider settings and returns the connection.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("verifyOrganizationSso", "/organization/sso/verify", {
       payload: OrganizationSsoQuery,
       success: OrganizationSsoConnection,
       error: errors,
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Verify organization SSO",
+        description:
+          "Checks the configured connection and returns its verification status.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post(
@@ -144,6 +160,12 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         success: OrganizationSsoConnection,
         error: errors,
       },
+    ).annotateMerge(
+      OpenApi.annotations({
+        summary: "Toggle organization SSO",
+        description:
+          "Enables or disables sign-in through the configured provider.",
+      }),
     ),
   )
   .add(
@@ -151,7 +173,12 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       payload: OrganizationSsoQuery,
       success: AuthSuccessResponse,
       error: errors,
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Delete organization SSO",
+        description: "Removes the organization's SSO connection.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("signInSso", "/sign-in/sso", {
@@ -159,10 +186,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: SocialRedirectResponse,
       error: errors,
     }).annotateMerge(
-      docs(
-        "Sign in with SSO",
-        "Starts organization SSO for an existing member.",
-      ),
+      OpenApi.annotations({
+        title: "Sign in with SSO",
+        summary: "Sign in with SSO",
+        description: "Starts organization SSO for an existing member.",
+      }),
     ),
   )
   .add(
@@ -176,7 +204,12 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         AuthNotFound,
         AuthInternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Delete user",
+        description: "Requests deletion of the signed-in user's account.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.get("getSession", "/get-session", {
@@ -184,7 +217,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: GetSessionResponse,
       error: errors,
     }).annotateMerge(
-      docs("Get session", "Returns the current browser session."),
+      OpenApi.annotations({
+        title: "Get session",
+        summary: "Get session",
+        description: "Returns the current browser session.",
+      }),
     ),
   )
   .add(
@@ -192,14 +229,26 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       payload: SignOutPayload,
       success: AuthSuccessResponse,
       error: errors,
-    }).annotateMerge(docs("Sign out", "Ends the current browser session.")),
+    }).annotateMerge(
+      OpenApi.annotations({
+        title: "Sign out",
+        summary: "Sign out",
+        description: "Ends the current browser session.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("updateUser", "/update-user", {
       payload: UpdateUserPayload,
       success: AuthStatusResponse,
       error: errors,
-    }).annotateMerge(docs("Update user", "Updates the current user profile.")),
+    }).annotateMerge(
+      OpenApi.annotations({
+        title: "Update user",
+        summary: "Update user",
+        description: "Updates the current user profile.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("signInEmail", "/sign-in/email", {
@@ -207,10 +256,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: SignInEmailResponse,
       error: errors,
     }).annotateMerge(
-      docs(
-        "Sign in with email",
-        "Signs in with an email address and password.",
-      ),
+      OpenApi.annotations({
+        title: "Sign in with email",
+        summary: "Sign in with email",
+        description: "Signs in with an email address and password.",
+      }),
     ),
   )
   .add(
@@ -219,7 +269,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: SignInResponse,
       error: errors,
     }).annotateMerge(
-      docs("Sign in with email OTP", "Signs in with an email one-time code."),
+      OpenApi.annotations({
+        title: "Sign in with email OTP",
+        summary: "Sign in with email OTP",
+        description: "Signs in with an email one-time code.",
+      }),
     ),
   )
   .add(
@@ -228,7 +282,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: SocialRedirectResponse,
       error: errors,
     }).annotateMerge(
-      docs("Sign in with social provider", "Starts a social sign-in flow."),
+      OpenApi.annotations({
+        title: "Sign in with social provider",
+        summary: "Sign in with social provider",
+        description: "Starts a social sign-in flow.",
+      }),
     ),
   )
   .add(
@@ -241,7 +299,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("Send verification OTP", "Sends an email one-time code."),
+      OpenApi.annotations({
+        title: "Send verification OTP",
+        summary: "Send verification OTP",
+        description: "Sends an email one-time code.",
+      }),
     ),
   )
   .add(
@@ -250,7 +312,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: VerifyEmailOtpResponse,
       error: errors,
     }).annotateMerge(
-      docs("Verify email OTP", "Verifies an email with a one-time code."),
+      OpenApi.annotations({
+        title: "Verify email OTP",
+        summary: "Verify email OTP",
+        description: "Verifies an email with a one-time code.",
+      }),
     ),
   )
   .add(
@@ -259,7 +325,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: RequestPasswordResetResponse,
       error: errors,
     }).annotateMerge(
-      docs("Request password reset", "Sends a password reset link."),
+      OpenApi.annotations({
+        title: "Request password reset",
+        summary: "Request password reset",
+        description: "Sends a password reset link.",
+      }),
     ),
   )
   .add(
@@ -268,7 +338,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: AuthStatusResponse,
       error: errors,
     }).annotateMerge(
-      docs("Reset password", "Sets a password using a reset token."),
+      OpenApi.annotations({
+        title: "Reset password",
+        summary: "Reset password",
+        description: "Sets a password using a reset token.",
+      }),
     ),
   )
   .add(
@@ -277,7 +351,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: ChangePasswordResponse,
       error: errors,
     }).annotateMerge(
-      docs("Change password", "Changes the current user's password."),
+      OpenApi.annotations({
+        title: "Change password",
+        summary: "Change password",
+        description: "Changes the current user's password.",
+      }),
     ),
   )
   .add(
@@ -285,7 +363,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: Schema.Array(LinkedAccount),
       error: errors,
     }).annotateMerge(
-      docs("List accounts", "Lists accounts linked to the user."),
+      OpenApi.annotations({
+        title: "List accounts",
+        summary: "List accounts",
+        description: "Lists accounts linked to the user.",
+      }),
     ),
   )
   .add(
@@ -294,7 +376,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: SocialRedirectResponse,
       error: errors,
     }).annotateMerge(
-      docs("Link social account", "Links a social provider account."),
+      OpenApi.annotations({
+        title: "Link social account",
+        summary: "Link social account",
+        description: "Links a social provider account.",
+      }),
     ),
   )
   .add(
@@ -302,7 +388,13 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       payload: UnlinkAccountPayload,
       success: AuthStatusResponse,
       error: errors,
-    }).annotateMerge(docs("Unlink account", "Removes a linked account.")),
+    }).annotateMerge(
+      OpenApi.annotations({
+        title: "Unlink account",
+        summary: "Unlink account",
+        description: "Removes a linked account.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("twoFactorSendOtp", "/two-factor/send-otp", {
@@ -310,7 +402,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: AuthStatusResponse,
       error: errors,
     }).annotateMerge(
-      docs("Send two-factor OTP", "Sends a two-factor email code."),
+      OpenApi.annotations({
+        title: "Send two-factor OTP",
+        summary: "Send two-factor OTP",
+        description: "Sends a two-factor email code.",
+      }),
     ),
   )
   .add(
@@ -319,7 +415,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: SignInResponse,
       error: errors,
     }).annotateMerge(
-      docs("Verify two-factor OTP", "Verifies a two-factor email code."),
+      OpenApi.annotations({
+        title: "Verify two-factor OTP",
+        summary: "Verify two-factor OTP",
+        description: "Verifies a two-factor email code.",
+      }),
     ),
   )
   .add(
@@ -328,7 +428,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: SignInResponse,
       error: errors,
     }).annotateMerge(
-      docs("Verify TOTP", "Verifies a time-based one-time code."),
+      OpenApi.annotations({
+        title: "Verify TOTP",
+        summary: "Verify TOTP",
+        description: "Verifies a time-based one-time code.",
+      }),
     ),
   )
   .add(
@@ -341,7 +445,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("Verify backup code", "Verifies a two-factor backup code."),
+      OpenApi.annotations({
+        title: "Verify backup code",
+        summary: "Verify backup code",
+        description: "Verifies a two-factor backup code.",
+      }),
     ),
   )
   .add(
@@ -350,7 +458,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: TwoFactorEnableResponse,
       error: errors,
     }).annotateMerge(
-      docs("Enable two-factor", "Starts two-factor enrollment."),
+      OpenApi.annotations({
+        title: "Enable two-factor",
+        summary: "Enable two-factor",
+        description: "Starts two-factor enrollment.",
+      }),
     ),
   )
   .add(
@@ -359,7 +471,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: AuthStatusResponse,
       error: errors,
     }).annotateMerge(
-      docs("Disable two-factor", "Disables two-factor authentication."),
+      OpenApi.annotations({
+        title: "Disable two-factor",
+        summary: "Disable two-factor",
+        description: "Disables two-factor authentication.",
+      }),
     ),
   )
   .add(
@@ -367,7 +483,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: Schema.Array(AuthOrganization),
       error: errors,
     }).annotateMerge(
-      docs("List organizations", "Lists the user's organizations."),
+      OpenApi.annotations({
+        title: "List organizations",
+        summary: "List organizations",
+        description: "Lists the user's organizations.",
+      }),
     ),
   )
   .add(
@@ -380,10 +500,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs(
-        "Get full organization",
-        "Returns an organization with membership data.",
-      ),
+      OpenApi.annotations({
+        title: "Get full organization",
+        summary: "Get full organization",
+        description: "Returns an organization with membership data.",
+      }),
     ),
   )
   .add(
@@ -392,10 +513,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: Schema.NullOr(AuthOrganization),
       error: errors,
     }).annotateMerge(
-      docs(
-        "Set active organization",
-        "Changes the session's active organization.",
-      ),
+      OpenApi.annotations({
+        title: "Set active organization",
+        summary: "Set active organization",
+        description: "Changes the session's active organization.",
+      }),
     ),
   )
   .add(
@@ -403,7 +525,13 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       payload: CreateOrganizationPayload,
       success: AuthOrganization,
       error: errors,
-    }).annotateMerge(docs("Create organization", "Creates an organization.")),
+    }).annotateMerge(
+      OpenApi.annotations({
+        title: "Create organization",
+        summary: "Create organization",
+        description: "Creates an organization.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("organizationDelete", "/organization/delete", {
@@ -411,10 +539,12 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: AuthOrganization,
       error: errors,
     }).annotateMerge(
-      docs(
-        "Delete organization",
-        "Permanently deletes an organization owned by the current user. Personal organizations are protected.",
-      ),
+      OpenApi.annotations({
+        title: "Delete organization",
+        summary: "Delete organization",
+        description:
+          "Permanently deletes an organization owned by the current user. Personal organizations are protected.",
+      }),
     ),
   )
   .add(
@@ -422,7 +552,13 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       payload: UpdateOrganizationPayload,
       success: AuthOrganization,
       error: errors,
-    }).annotateMerge(docs("Update organization", "Updates an organization.")),
+    }).annotateMerge(
+      OpenApi.annotations({
+        title: "Update organization",
+        summary: "Update organization",
+        description: "Updates an organization.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.get(
@@ -434,10 +570,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs(
-        "List user invitations",
-        "Lists organization invitations for the user.",
-      ),
+      OpenApi.annotations({
+        title: "List user invitations",
+        summary: "List user invitations",
+        description: "Lists organization invitations for the user.",
+      }),
     ),
   )
   .add(
@@ -450,7 +587,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("List organization members", "Lists members of an organization."),
+      OpenApi.annotations({
+        title: "List organization members",
+        summary: "List organization members",
+        description: "Lists members of an organization.",
+      }),
     ),
   )
   .add(
@@ -463,7 +604,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("Invite member", "Creates an organization invitation."),
+      OpenApi.annotations({
+        title: "Invite member",
+        summary: "Invite member",
+        description: "Creates an organization invitation.",
+      }),
     ),
   )
   .add(
@@ -476,7 +621,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("Update member role", "Updates an organization member's role."),
+      OpenApi.annotations({
+        title: "Update member role",
+        summary: "Update member role",
+        description: "Updates an organization member's role.",
+      }),
     ),
   )
   .add(
@@ -488,7 +637,13 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         success: MemberResponse,
         error: errors,
       },
-    ).annotateMerge(docs("Remove member", "Removes an organization member.")),
+    ).annotateMerge(
+      OpenApi.annotations({
+        title: "Remove member",
+        summary: "Remove member",
+        description: "Removes an organization member.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("organizationLeave", "/organization/leave", {
@@ -496,7 +651,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: MemberResponse.fields.member,
       error: errors,
     }).annotateMerge(
-      docs("Leave organization", "Removes the current user's membership."),
+      OpenApi.annotations({
+        title: "Leave organization",
+        summary: "Leave organization",
+        description: "Removes the current user's membership.",
+      }),
     ),
   )
   .add(
@@ -509,10 +668,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs(
-        "List organization invitations",
-        "Lists invitations for an organization.",
-      ),
+      OpenApi.annotations({
+        title: "List organization invitations",
+        summary: "List organization invitations",
+        description: "Lists invitations for an organization.",
+      }),
     ),
   )
   .add(
@@ -525,7 +685,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("Get invitation", "Returns an organization invitation."),
+      OpenApi.annotations({
+        title: "Get invitation",
+        summary: "Get invitation",
+        description: "Returns an organization invitation.",
+      }),
     ),
   )
   .add(
@@ -538,7 +702,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("Accept invitation", "Accepts an organization invitation."),
+      OpenApi.annotations({
+        title: "Accept invitation",
+        summary: "Accept invitation",
+        description: "Accepts an organization invitation.",
+      }),
     ),
   )
   .add(
@@ -551,7 +719,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("Reject invitation", "Rejects an organization invitation."),
+      OpenApi.annotations({
+        title: "Reject invitation",
+        summary: "Reject invitation",
+        description: "Rejects an organization invitation.",
+      }),
     ),
   )
   .add(
@@ -564,7 +736,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("Cancel invitation", "Cancels an organization invitation."),
+      OpenApi.annotations({
+        title: "Cancel invitation",
+        summary: "Cancel invitation",
+        description: "Cancels an organization invitation.",
+      }),
     ),
   )
   .add(
@@ -573,7 +749,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: ListApiKeysResponse,
       error: errors,
     }).annotateMerge(
-      docs("List API keys", "Lists user or organization API keys."),
+      OpenApi.annotations({
+        title: "List API keys",
+        summary: "List API keys",
+        description: "Lists user or organization API keys.",
+      }),
     ),
   )
   .add(
@@ -581,21 +761,39 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       payload: DeleteApiKeyPayload,
       success: AuthSuccessResponse,
       error: errors,
-    }).annotateMerge(docs("Delete API key", "Deletes an API key.")),
+    }).annotateMerge(
+      OpenApi.annotations({
+        title: "Delete API key",
+        summary: "Delete API key",
+        description: "Deletes an API key.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("adminBanUser", "/admin/ban-user", {
       payload: AdminBanUserPayload,
       success: AdminUserResponse,
       error: errors,
-    }).annotateMerge(docs("Ban user", "Bans a user.")),
+    }).annotateMerge(
+      OpenApi.annotations({
+        title: "Ban user",
+        summary: "Ban user",
+        description: "Bans a user.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("adminUnbanUser", "/admin/unban-user", {
       payload: AdminUserIdPayload,
       success: AdminUserResponse,
       error: errors,
-    }).annotateMerge(docs("Unban user", "Removes a user ban.")),
+    }).annotateMerge(
+      OpenApi.annotations({
+        title: "Unban user",
+        summary: "Unban user",
+        description: "Removes a user ban.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("adminImpersonateUser", "/admin/impersonate-user", {
@@ -603,7 +801,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: AuthSessionResponse,
       error: errors,
     }).annotateMerge(
-      docs("Impersonate user", "Starts a user impersonation session."),
+      OpenApi.annotations({
+        title: "Impersonate user",
+        summary: "Impersonate user",
+        description: "Starts a user impersonation session.",
+      }),
     ),
   )
   .add(
@@ -616,7 +818,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs("Stop impersonating", "Restores the administrator session."),
+      OpenApi.annotations({
+        title: "Stop impersonating",
+        summary: "Stop impersonating",
+        description: "Restores the administrator session.",
+      }),
     ),
   )
   .add(
@@ -629,10 +835,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
         error: errors,
       },
     ).annotateMerge(
-      docs(
-        "Organization impersonate user",
-        "Creates an organization-scoped impersonation session.",
-      ),
+      OpenApi.annotations({
+        title: "Organization impersonate user",
+        summary: "Organization impersonate user",
+        description: "Creates an organization-scoped impersonation session.",
+      }),
     ),
   )
   .add(
@@ -644,10 +851,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: OAuthRedirectResponse,
       error: errors,
     }).annotateMerge(
-      docs(
-        "OAuth consent",
-        "Accepts or denies an OAuth authorization request.",
-      ),
+      OpenApi.annotations({
+        title: "OAuth consent",
+        summary: "OAuth consent",
+        description: "Accepts or denies an OAuth authorization request.",
+      }),
     ),
   )
   .add(
@@ -656,7 +864,11 @@ export const AuthApiGroup = HttpApiGroup.make("auth")
       success: OAuthPublicClient,
       error: errors,
     }).annotateMerge(
-      docs("Get OAuth public client", "Returns public OAuth client details."),
+      OpenApi.annotations({
+        title: "Get OAuth public client",
+        summary: "Get OAuth public client",
+        description: "Returns public OAuth client details.",
+      }),
     ),
   )
   .annotateMerge(

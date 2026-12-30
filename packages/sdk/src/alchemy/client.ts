@@ -25,7 +25,8 @@ export type Connection =
 export class AuthError extends Data.TaggedError("KrakstackAuthError")<{
   message: string;
 }> {}
-export const fail = (message: string) => Effect.fail(new AuthError({ message }));
+export const fail = (message: string) =>
+  Effect.fail(new AuthError({ message }));
 
 export const origin = (value: string) => {
   const url = URL.parse(/^[^/]+:\d+$/.test(value) ? `http://${value}` : value);
@@ -38,7 +39,8 @@ export const origin = (value: string) => {
     url.hash ||
     !(
       url.protocol === "https:" ||
-      (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+      (url.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
     )
   ) {
     throw new AuthError({
@@ -48,42 +50,54 @@ export const origin = (value: string) => {
   return url.origin;
 };
 
-const send = (
-  url: string,
-  headers: Record<string, string>,
-  method: HttpMethod.HttpMethod,
-  path: string,
-  body?: unknown,
-) =>
-  Effect.gen(function* () {
+const send = Effect.fn("AuthAlchemy.send")(
+  function* (
+    url: string,
+    headers: Record<string, string>,
+    method: HttpMethod.HttpMethod,
+    path: string,
+    body?: unknown,
+  ) {
     const request = HttpClientRequest.make(method)(`${url}/api/auth/${path}`, {
       headers: { ...headers, origin: url },
     });
     const response = yield* HttpClient.execute(
-      body === undefined ? request : yield* HttpClientRequest.bodyJson(request, body),
+      body === undefined
+        ? request
+        : yield* HttpClientRequest.bodyJson(request, body),
     );
     return Option.getOrThrow(HttpClientResponse.toWeb(response));
-  }).pipe(
-    Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
-    Effect.provide(FetchHttpClient.layer),
-    Effect.mapError(() => new AuthError({ message: `Cannot reach ${url} (${method} ${path})` })),
-    Effect.timeout("15 seconds"),
-    Effect.filterOrElse(
-      (response) => response.ok,
-      (response) =>
-        fail(
-          `${method} ${path}: HTTP ${response.status}${[401, 403].includes(response.status) ? ". Sign in as an administrator or check the backend admin key." : ""}`,
-        ),
+  },
+  Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
+  Effect.provide(FetchHttpClient.layer),
+  (effect, url, _headers, method, path, _body?: unknown) =>
+    effect.pipe(
+      Effect.mapError(
+        () =>
+          new AuthError({ message: `Cannot reach ${url} (${method} ${path})` }),
+      ),
+      Effect.timeout("15 seconds"),
+      Effect.filterOrElse(
+        (response) => response.ok,
+        (response) =>
+          fail(
+            `${method} ${path}: HTTP ${response.status}${[401, 403].includes(response.status) ? ". Sign in as an administrator or check the backend admin key." : ""}`,
+          ),
+      ),
     ),
-  );
+);
 
-export const makeClient = Effect.fn(function* (options: Connection) {
+export const makeClient = Effect.fn("AuthAlchemy.makeClient")(function* (
+  options: Connection,
+) {
   // Resolve stack references during the lifecycle, when Alchemy provides State.
   const interaction = yield* Interaction.Interaction;
   const connect = yield* Effect.cached(
     Effect.gen(function* () {
       const backend =
-        "backend" in options ? yield* Output.evaluate<Backend>(options.backend, {}) : options;
+        "backend" in options
+          ? yield* Output.evaluate<Backend>(options.backend, {})
+          : options;
       const url = origin(backend.url);
       const headers: Record<string, string> = {};
       if ("adminKey" in backend) {
@@ -122,7 +136,7 @@ export const makeClient = Effect.fn(function* (options: Connection) {
       return { url, headers };
     }),
   );
-  const request = Effect.fn(function* (
+  const request = Effect.fn("AuthAlchemy.request")(function* (
     method: HttpMethod.HttpMethod,
     path: string,
     body?: unknown,
@@ -139,7 +153,9 @@ export const makeClient = Effect.fn(function* (options: Connection) {
     request(method, path, body).pipe(
       Effect.flatMap((response) => Effect.tryPromise(() => response.json())),
       Effect.flatMap(Schema.decodeUnknownEffect(schema)),
-      Effect.catchTag("SchemaError", () => fail(`Unexpected response from ${method} ${path}`)),
+      Effect.catchTag("SchemaError", () =>
+        fail(`Unexpected response from ${method} ${path}`),
+      ),
     );
   return {
     json,

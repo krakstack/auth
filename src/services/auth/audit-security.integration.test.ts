@@ -6,9 +6,8 @@ import {
   EventsPersistenceError,
   type TrackEvent,
 } from "@krak-stack/registry/events/schema";
-import { Effect, Schema } from "effect";
+import { Context, Effect, Logger, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import { vi } from "vitest";
 import { symmetricEncrypt } from "better-auth/crypto";
 import { testEventsLayer } from "@/services/audit/test-layer";
 import { sqlTestLayer } from "@/services/database";
@@ -239,9 +238,7 @@ describe.skipIf(!hasTestDatabase)(
                 yield* sql`SELECT user_id, organization_id, payload_json::text AS payload FROM events WHERE payload_json::text LIKE ${`%${yield* Schema.decodeUnknownEffect(Schema.String)(event.properties?.operationId)}%`} AND event_name = ${event.name}`;
               expect(rows).toHaveLength(1);
               expect(rows[0]?.userId).toBeNull();
-              expect(rows[0]?.organizationId).toBe(
-                testEventOrganizationId,
-              );
+              expect(rows[0]?.organizationId).toBe(testEventOrganizationId);
               expect(rows[0]?.payload).toContain('"system"');
               expect(rows[0]?.payload).toContain('"better-auth"');
               expect(rows[0]?.payload).not.toMatch(/PRIVATE-|private.example/);
@@ -397,8 +394,15 @@ describe.skipIf(!hasTestDatabase)(
           const runAudit = Effect.runPromiseWith(
             yield* Effect.context<never>(),
           );
+          const diagnostics: unknown[] = [];
+          const logger = Logger.make(({ message }) => {
+            diagnostics.push(message);
+          });
           const auth = createAuth({
             allowedHosts: ["localhost:3001"],
+            runDiagnostic: Effect.runSyncWith(
+              Context.make(Logger.CurrentLoggers, new Set([logger])),
+            ),
             auditRun: (effect) =>
               runAudit(effect.pipe(Effect.provideService(Events, recording))),
           });
@@ -406,9 +410,6 @@ describe.skipIf(!hasTestDatabase)(
           const id = crypto.randomUUID();
           const email = `${id}@private.example`;
           let validatedCodes = 0;
-          const diagnostics = vi
-            .spyOn(console, "warn")
-            .mockImplementation(() => {});
           context.socialProviders.push({
             id: "audit-test",
             name: "Audit provider",
@@ -563,14 +564,16 @@ describe.skipIf(!hasTestDatabase)(
               expect(rows[0]?.payload).not.toContain(state);
               expect(rows[0]?.payload).not.toContain(loginState);
             }
-            expect(JSON.stringify(diagnostics.mock.calls)).not.toMatch(
+            const logged = JSON.stringify(diagnostics);
+            expect(logged).toContain("Better Auth diagnostic");
+            expect(logged).not.toMatch(
               /PRIVATE-|private.example|private-provider.example/,
             );
-            expect(JSON.stringify(diagnostics.mock.calls)).not.toContain(state);
+            expect(logged).not.toContain(state);
+            expect(logged).not.toContain(loginState);
           }).pipe(
             Effect.ensuring(
               Effect.gen(function* () {
-                diagnostics.mockRestore();
                 const users =
                   yield* sql`SELECT id FROM "user" WHERE email = ${email}`;
                 for (const user of users) {

@@ -63,7 +63,12 @@ export const AdminProjectsApiGroup = HttpApiGroup.make("projects")
         HttpApiError.NotFound,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Update project email",
+        description: "Saves the project's authentication email settings.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post(
@@ -80,6 +85,11 @@ export const AdminProjectsApiGroup = HttpApiGroup.make("projects")
           HttpApiError.InternalServerError,
         ],
       },
+    ).annotateMerge(
+      OpenApi.annotations({
+        summary: "Preview project email",
+        description: "Renders a preview using the supplied email settings.",
+      }),
     ),
   )
   .add(
@@ -93,7 +103,12 @@ export const AdminProjectsApiGroup = HttpApiGroup.make("projects")
         HttpApiError.NotFound,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Send test email",
+        description: "Sends a sample authentication email for this project.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.get("projectStats", "/admin/projects/:id/stats", {
@@ -106,7 +121,13 @@ export const AdminProjectsApiGroup = HttpApiGroup.make("projects")
         HttpApiError.NotFound,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Get project statistics",
+        description:
+          "Returns dashboard metrics for the requested project and period.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.get("listProjects", "/admin/projects", {
@@ -133,7 +154,13 @@ export const AdminProjectsApiGroup = HttpApiGroup.make("projects")
         HttpApiError.Forbidden,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Create project",
+        description:
+          "Registers a new authentication project and returns its configuration.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.patch("updateProject", "/admin/projects/:id", {
@@ -146,7 +173,12 @@ export const AdminProjectsApiGroup = HttpApiGroup.make("projects")
         HttpApiError.NotFound,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Update project",
+        description: "Applies the supplied changes to the selected project.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.delete("deleteProject", "/admin/projects/:id", {
@@ -158,7 +190,12 @@ export const AdminProjectsApiGroup = HttpApiGroup.make("projects")
         HttpApiError.NotFound,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Delete project",
+        description: "Removes the project identified by the supplied ID.",
+      }),
+    ),
   )
   .add(
     HttpApiEndpoint.post("uploadProjectLogo", "/admin/projects/logo/upload", {
@@ -170,7 +207,12 @@ export const AdminProjectsApiGroup = HttpApiGroup.make("projects")
         HttpApiError.Forbidden,
         HttpApiError.InternalServerError,
       ],
-    }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Upload project logo",
+        description: "Stores a multipart image and returns the uploaded asset.",
+      }),
+    ),
   )
   .annotateMerge(
     OpenApi.annotations({

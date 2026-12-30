@@ -11,16 +11,15 @@ import { EmailPayloadV1 } from "@krak-stack/notifications/transport/email";
 const localTransportLayer = NotificationTransportRegistry.layer([
   {
     channel: "email",
-    send: (input) =>
-      Effect.gen(function* () {
-        const payload = yield* Schema.decodeUnknownEffect(EmailPayloadV1)(
-          input.payload,
-        );
-        if (nodeEnvironment() === "development") {
-          yield* Effect.log({ to: input.recipientAddress, ...payload });
-        }
-        return { provider: "local", providerMessageId: null };
-      }).pipe(Effect.orDie),
+    send: Effect.fn("Auth.send")(function* (input) {
+      const payload = yield* Schema.decodeUnknownEffect(EmailPayloadV1)(
+        input.payload,
+      );
+      if (nodeEnvironment() === "development") {
+        yield* Effect.log({ to: input.recipientAddress, ...payload });
+      }
+      return { provider: "local", providerMessageId: null };
+    }, Effect.orDie),
   },
 ]);
 
