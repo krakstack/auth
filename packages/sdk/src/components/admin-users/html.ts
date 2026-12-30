@@ -35,6 +35,7 @@ import {
   adminUsersTableOptions,
   adminUsersTableLayers,
   AdminUsersTableEvents,
+  AdminUsersTableWithTotalEvents,
   AdminUsersTableMessage as Message,
   canRunAdminUserAction,
   type AdminUsersLabels,
@@ -274,12 +275,12 @@ const Table = Html.component(adminUsersTableOptions).make({
   },
 });
 
-export const AdminUsersTable = Html.component({
-  name: "AdminUsersTableContext",
+export const AdminUsersTableWithTotal = Html.component({
+  name: "AdminUsersTableWithTotal",
   props: AdminUsersTablePropsSchema,
   model: Schema.Null,
-  message: AdminUsersTableEvents,
-  events: AdminUsersTableEvents,
+  message: AdminUsersTableWithTotalEvents,
+  events: AdminUsersTableWithTotalEvents,
   reads: {
     auth: { provider: AuthProviderState, optional: true },
     locale: krakstackLocaleRead,
@@ -309,3 +310,21 @@ export const AdminUsersTable = Html.component({
     },
   })
   .pipe(Component.provide(adminUsersTableLayers));
+
+// Effect UI event maps are exhaustive. Existing consumers only handle SearchChanged.
+export const AdminUsersTable = Html.component({
+  name: "AdminUsersTableContext",
+  props: AdminUsersTablePropsSchema,
+  model: Schema.Null,
+  message: AdminUsersTableEvents,
+  events: AdminUsersTableEvents,
+  restore: false,
+}).make({
+  init: () => null,
+  update: ($, event) => $.emit(event),
+  view: (h) =>
+    AdminUsersTableWithTotal(h, {
+      props: h.props,
+      onEmit: { SearchChanged: (event) => event, TotalChanged: () => undefined },
+    }),
+});

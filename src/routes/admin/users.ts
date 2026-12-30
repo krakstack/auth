@@ -6,7 +6,7 @@ import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
 import { Query } from "@krak-stack/registry/query";
 import { readSearch, replaceSearch } from "@/components/table-search";
 import { m } from "@/paraglide/messages";
-import { AdminUsersTable } from "@krak-stack/auth/admin-users/html";
+import { AdminUsersTableWithTotal } from "@krak-stack/auth/admin-users/html";
 import { Scope } from "@/api-client";
 
 const Message = UiSchema.TaggedEnum({
@@ -33,7 +33,7 @@ const Users = Html.component({
           description: `${m.admin_users_description()} ${model.total === 1 ? m.admin_users_count_single() : m.admin_users_count({ count: String(model.total) })}`,
         },
       }),
-      AdminUsersTable(h, {
+      AdminUsersTableWithTotal(h, {
         props: { ...h.props, search: model.search, className: "grow grid-rows-[auto_1fr_auto]" },
         onEmit: { SearchChanged: Message.Search, TotalChanged: Message.TotalChanged },
       }),

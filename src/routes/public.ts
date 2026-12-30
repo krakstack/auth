@@ -1,6 +1,7 @@
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Head, UiSchema } from "effect/ui";
+import { Command, Head, UiSchema } from "effect/ui";
+import { Cookies } from "effect/http";
 import { Html, HtmlHead } from "effect/ui/html";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider/html";
 import { DocsDocument } from "@krak-stack/registry/docs/client";
@@ -12,14 +13,28 @@ import { SiteRoute, docsRequest } from "@/router";
 import { Home } from "./home";
 import { DocsPage } from "./docs";
 
+const platformCookie = "krakstack_docs_platform";
+export const DocsPlatform = Schema.Literals(["react", "html"]);
+export const readDocsPlatform = (cookies: string) =>
+  Cookies.parseHeader(cookies)[platformCookie] === "html" ? "html" : "react";
+const SavePlatform = Command.make(
+  "Docs/SavePlatform",
+  { args: { platform: DocsPlatform } },
+  ({ platform }) =>
+    Effect.sync(() => {
+      const secure = location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `${platformCookie}=${platform}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    }),
+);
+
 const Message = UiSchema.TaggedEnum({
   Navigate: { href: Schema.String },
   PlatformSelected: { platform: Schema.String },
 });
 export const PublicSite = Html.component({
   name: "PublicSite",
-  props: Schema.Struct({ route: SiteRoute }),
-  model: Schema.String,
+  props: Schema.Struct({ route: SiteRoute, initialPlatform: Schema.optional(DocsPlatform) }),
+  model: DocsPlatform,
   message: Message,
   queries: {
     document: {
@@ -28,10 +43,13 @@ export const PublicSite = Html.component({
     },
   },
 }).make({
-  init: () => "react",
+  init: ({ props }) => props.initialPlatform ?? readDocsPlatform(globalThis.document?.cookie ?? ""),
   update: {
     Navigate: ($, { href }) => $.run(follow(href)),
-    PlatformSelected: (_, { platform }) => platform,
+    PlatformSelected: ($, { platform }) =>
+      Schema.is(DocsPlatform)(platform)
+        ? $.set(platform).run(SavePlatform.make({ platform }).pipe(Command.asNoop))
+        : $.model,
   },
   head: ({ props, queries }) => {
     const locale = props.route.params.locale;

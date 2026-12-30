@@ -3,9 +3,13 @@ import { Effect } from "effect";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { TestHost } from "effect/ui/testing";
 import { registerAuthFixtureTransport } from "../auth-client-api.js";
-import { AdminUsersTable } from "./html.js";
+import { AdminUsersTable, AdminUsersTableEvents } from "./html.js";
 import { initialAdminUsersSearch } from "./index.js";
 import { adminUsersPreview, adminUsersPreviewRows } from "./index.preview.js";
+
+it("preserves the search-only event contract for existing table consumers", () => {
+  expect(Object.keys(AdminUsersTableEvents.cases)).toEqual(["SearchChanged"]);
+});
 
 it.effect(
   "confirms a scoped ban, refreshes server data, and offers unban",

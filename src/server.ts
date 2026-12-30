@@ -11,6 +11,7 @@ import { paraglideMiddleware } from "./paraglide/server";
 import { localizeUrl, localizeHref } from "./paraglide/runtime";
 import { SiteRoute, docsRequest } from "./router";
 import { SiteApp } from "./site-app";
+import { readDocsPlatform } from "./routes/public";
 import { Navigate } from "./navigation";
 import { docsRuntime } from "./lib/docs.server";
 import { sitemapResponse } from "./routes/sitemap";
@@ -42,6 +43,11 @@ const handle = async (request: Request) => {
     if (Option.isNone(match) || (match.value._tag === "Previews" && !import.meta.env.DEV))
       return new Response(null, { status: 404 });
     const route = match.value;
+    const canonicalPath = route._tag === "Home" ? `/${locale}/` : path.replace(/\/+$/, "");
+    if (path !== canonicalPath) {
+      localized.pathname = canonicalPath;
+      return Response.redirect(localized, 307);
+    }
     if (route._tag === "LegacyClients")
       return Response.redirect(new URL(`/${locale}/admin/projects`, url));
     if (route._tag === "Deliveries" && url.searchParams.get("tab") === "settings")
@@ -69,7 +75,10 @@ const handle = async (request: Request) => {
     if (data.redirectTo)
       return Response.redirect(new URL(localizeHref(data.redirectTo, { locale }), url), 301);
     const rendered = await Effect.runPromise(
-      HtmlServer.renderToHtml(SiteApp, { route }).pipe(
+      HtmlServer.renderToHtml(SiteApp, {
+        route,
+        initialPlatform: readDocsPlatform(request.headers.get("cookie") ?? ""),
+      }).pipe(
         Effect.provide([
           Navigate.layer.pipe(Layer.provideMerge(Router.static({ routes: SiteRoute, url: path }))),
           DocsDocument.toLayer(() => Effect.succeed(data)),

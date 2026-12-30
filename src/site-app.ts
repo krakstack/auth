@@ -3,7 +3,7 @@ import { Command, Component, Head, Mount, Router, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 import { Loading } from "@krak-stack/registry/loading/html";
 import { SiteRoute, publicRoute } from "./router";
-import { PublicSite } from "./routes/public";
+import { DocsPlatform, PublicSite } from "./routes/public";
 import { m } from "./paraglide/messages";
 import { SyncLocale } from "./components/preferences";
 
@@ -47,7 +47,7 @@ const PrivatePage = Html.component({
 const Message = UiSchema.TaggedEnum({ Routed: { route: SiteRoute } });
 export const SiteApp = Html.component({
   name: "SiteApp",
-  props: Schema.Struct({ route: SiteRoute }),
+  props: Schema.Struct({ route: SiteRoute, initialPlatform: Schema.optional(DocsPlatform) }),
   model: SiteRoute,
   message: Message,
   restore: false,
@@ -62,7 +62,11 @@ export const SiteApp = Html.component({
   ],
   view: (h, route) => {
     const locale = route.params.locale;
-    if (publicRoute(route)) return PublicSite(h, { key: locale, props: { route } });
+    if (publicRoute(route))
+      return PublicSite(h, {
+        key: locale,
+        props: { route, initialPlatform: h.props.initialPlatform },
+      });
     return PrivatePage(h, { key: locale, props: { route } });
   },
 });

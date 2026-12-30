@@ -11,14 +11,14 @@ import { docsRuntime } from "@/lib/docs.server";
 import { Navigate } from "@/navigation";
 import { SiteRoute } from "@/router";
 import { SiteApp } from "@/site-app";
-import { PublicSite } from "./public";
+import { PublicSite, readDocsPlatform } from "./public";
 
-const renderArticle = async (locale: "en" | "fr", slug: string) => {
+const renderArticle = async (locale: "en" | "fr", slug: string, cookie = "") => {
   const url = `/${locale}/docs/${slug}`;
   const route = Option.getOrThrow(SiteRoute.parse(url));
   const data = await docsRuntime.runPromise(Docs.use((docs) => docs.document(locale, slug)));
   const { html, failures } = await Effect.runPromise(
-    HtmlServer.renderToHtml(SiteApp, { route }).pipe(
+    HtmlServer.renderToHtml(SiteApp, { route, initialPlatform: readDocsPlatform(cookie) }).pipe(
       Effect.provide([
         Navigate.layer.pipe(Layer.provideMerge(Router.static({ routes: SiteRoute, url }))),
         DocsDocument.toLayer(() => Effect.succeed(data)),
@@ -46,6 +46,13 @@ it("opens Signin with React usage and a mount point for the HTML demo", async ()
   expect(html).toContain("@krak-stack/auth/signin/react");
   expect(html.indexOf(">React<")).toBeGreaterThan(0);
   expect(html.indexOf(">Effect UI HTML<")).toBeGreaterThan(html.indexOf(">React<"));
+});
+
+it("honors the saved HTML platform before hydration and ignores unknown values", async () => {
+  const { html } = await renderArticle("en", "signin", "locale=en; krakstack_docs_platform=html");
+  expect(html).toContain("@krak-stack/auth/signin/html");
+  expect(html).not.toContain("@krak-stack/auth/signin/react");
+  expect(readDocsPlatform("krakstack_docs_platform=unknown")).toBe("react");
 });
 
 it.effect("keeps the previous article visible until the next docs page arrives", () => {

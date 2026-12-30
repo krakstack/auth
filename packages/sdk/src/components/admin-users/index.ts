@@ -161,9 +161,13 @@ export const AdminUsersTableMessage = UiSchema.TaggedEnum({
 }).annotate({ identifier: "AdminUsersTableMessage" });
 
 export const AdminUsersTableEvents = UiSchema.TaggedEnum({
-  TotalChanged: { total: Schema.Finite },
   SearchChanged: { search: Schema.toType(Query) },
 }).annotate({ identifier: "AdminUsersTableEvents" });
+
+export const AdminUsersTableWithTotalEvents = UiSchema.TaggedEnum({
+  SearchChanged: { search: Schema.toType(Query) },
+  TotalChanged: { total: Schema.Finite },
+}).annotate({ identifier: "AdminUsersTableWithTotalEvents" });
 
 const Message = AdminUsersTableMessage;
 
@@ -205,7 +209,7 @@ export const adminUsersTableOptions = {
     impersonationError: Schema.NullOr(Schema.String),
   }).annotate({ identifier: "AdminUsersTableModel" }),
   message: Message,
-  events: AdminUsersTableEvents,
+  events: AdminUsersTableWithTotalEvents,
   queries: {
     users: {
       query: ListAdminUsers,
@@ -229,14 +233,14 @@ export const adminUsersTableOptions = {
 type Model = typeof adminUsersTableOptions.model.Type;
 type Props = typeof adminUsersTableOptions.props.Type;
 type Msg = typeof Message.Type;
-type Events = typeof AdminUsersTableEvents.Type;
+type Events = typeof AdminUsersTableWithTotalEvents.Type;
 
 const update: (
   $: Component.Update<Model, Msg, Events, Props, { users: Component.QueryOne<typeof ListAdminUsers> }>,
   message: Msg,
 ) => Model | Component.Step<Model, Msg, Events, ImpersonateAdminUser> =
   Component.define(adminUsersTableOptions).update({
-    TotalChanged: ($, { total }) => $.emit(AdminUsersTableEvents.TotalChanged({ total })),
+    TotalChanged: ($, { total }) => $.emit(AdminUsersTableWithTotalEvents.TotalChanged({ total })),
     SearchChanged: ($, { search }) =>
       ($.props.search === undefined
         ? $.evolve({ search })
