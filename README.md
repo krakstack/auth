@@ -38,7 +38,7 @@ For local Docker hosting and automated application registration through the exis
 
 ## Source Development
 
-Start Docker and install dependencies with Bun. No `.env` or manual migration is required. On a fresh development database, use `LOCAL_ADMIN_EMAIL` once to create your local administrator:
+Start Docker and install dependencies with Bun 1.5.0. No `.env` or manual migration is required. On a fresh development database, use `LOCAL_ADMIN_EMAIL` once to create your local administrator:
 
 ```bash
 bun install --frozen-lockfile
