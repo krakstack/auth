@@ -3,6 +3,11 @@
   "version": "0.9.0",
   "description": "Effect HttpApi clients and schemas for KrakStack Auth.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/krakstack/auth.git",
+    "directory": "packages/sdk"
+  },
   "files": [
     "dist",
     "tailwind.css",

@@ -65,7 +65,8 @@ Database-backed service tests must use `TEST_DATABASE_URL`, never `DATABASE_URL`
 
 SDK versions and changelogs are managed with Changesets. Run `bun run changeset`
 with SDK changes, then use `bun run version:packages` when preparing a release.
-Publishing remains manual. See the [SDK release workflow](.changeset/README.md).
+Merging a stable SDK version bump to `main` publishes it to npm automatically.
+See the [SDK release workflow](.changeset/README.md).
 
 ### Database migrations
 

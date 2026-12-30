@@ -31,22 +31,17 @@ are committed, `changeset status` may report changed packages without changesets
 Do not add another version bump or an empty changeset to silence that warning;
 review and commit the prepared release instead.
 
-## Publish manually
+## Publish to npm
 
-After reviewing and committing the release, publish from the SDK directory:
+Merge the reviewed version bump into `main`. The [Publish auth SDK workflow](../.github/workflows/auth-release.yml)
+checks that the stable version increased and is newer than npm's `latest`.
+It builds the SDK through `prepack`, checks the tarball with `npm publish --dry-run`,
+then publishes that same tarball with provenance. An unchanged or already
+published version is skipped.
 
-```sh
-cd packages/sdk
-bun publish --access public
-```
+To retry a failed publish, run **Publish auth SDK** from GitHub Actions on `main`.
+Verify the result with `npm view @krak-stack/auth@latest version`.
 
-The SDK's `prepack` script builds its distributable files. Publishing is deliberately
-manual: no workflow publishes packages or creates commits automatically. Consumer
-applications can upgrade after the npm publish succeeds.
-
-To verify the build and package contents without publishing, run
-`bun publish --dry-run --access public` from `packages/sdk` first.
-
-The changelog is tracked in Git and included in the published npm package. GitHub
-Releases are not generated. Optionally tag the committed release after publishing,
-for example `git tag @krak-stack/auth@0.2.21`, and push the tag.
+The npm trusted publisher for `@krak-stack/auth` must allow publishing from
+`krakstack/auth`, workflow `auth-release.yml`, environment `npm-auth`.
+Restrict that GitHub environment to the `main` branch. No npm token is needed.
