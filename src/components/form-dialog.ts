@@ -11,6 +11,7 @@ import {
   DialogViewport,
 } from "./effectcn/dialog";
 import { m } from "@/paraglide/messages";
+import { Button } from "./effectcn/button";
 
 export const formDialog = <M, R>(
   h: Html.H<M>,
@@ -41,3 +42,23 @@ export const formDialog = <M, R>(
           ),
         ) ?? h.span,
   });
+
+export const confirmDelete = <M>(
+  h: Html.H<M>,
+  description: string,
+  confirm: M,
+  cancel: M,
+  title = m.actions_delete(),
+) =>
+  formDialog(
+    h,
+    title,
+    description,
+    cancel,
+    h.div
+      .class("flex justify-end gap-2")
+      .children(
+        Button(h, { variant: "outline", onPress: cancel }).children(m.actions_cancel()),
+        Button(h, { variant: "destructive", onPress: confirm }).children(m.actions_delete()),
+      ),
+  );

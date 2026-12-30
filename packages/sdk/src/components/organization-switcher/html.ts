@@ -7,8 +7,7 @@ import {
   associatedProjectsNoticeData,
   associatedProjectsNoticeLayers,
 } from "../associated-projects-notice/index.js";
-import { DataTable } from "@/components/data-table";
-import type { DataTableColumn } from "@krak-stack/registry/data-table/html";
+import { DataTable, type DataTableColumn } from "@krak-stack/registry/data-table/html";
 import {
   Building2,
   ChevronsUpDown,

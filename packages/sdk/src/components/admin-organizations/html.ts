@@ -1,5 +1,8 @@
-import type { DataTableColumn, DataTableRow } from "@krak-stack/registry/data-table/html";
-import { DataTable, tableMessages } from "@/components/data-table";
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableRow,
+} from "@krak-stack/registry/data-table/html";
 import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import {
@@ -212,7 +215,6 @@ const Table = Html.component(adminOrganizationsOptions)
         DataTable(h, {
           props: {
             className: h.props.className,
-            messages: tableMessages,
             initialState: { columnVisibility: { projects: false } },
             label: m.admin_column_organization,
             classes: {

@@ -1,5 +1,26 @@
 import { Option, Schema } from "effect";
 import { follow } from "@/navigation";
+import { AsyncResult } from "effect/reactivity";
+import { DataTableEvents } from "@krak-stack/registry/data-table/html";
+import { Query } from "@krak-stack/registry/query";
+import { getLocale } from "@/paraglide/runtime";
+
+export const TableSearch = { state: DataTableEvents.cases.StateChanged.fields.state };
+export const tableDefaults = (
+  result: AsyncResult.AsyncResult<unknown, unknown>,
+  exportName?: string,
+) => ({
+  locale: getLocale(),
+  status: { loading: AsyncResult.isInitial(result) || result.waiting },
+  rowActivation: true,
+  initialState: readSearch(Query, Schema.decodeSync(Query)({})),
+  features: {
+    search: true,
+    pagination: false as const,
+    columnVisibility: true,
+    ...(exportName && { export: { baseName: exportName, scope: "filteredRows" as const } }),
+  },
+});
 
 const json = Schema.fromJsonString(Schema.Json);
 const decode = Schema.decodeUnknownOption(json);

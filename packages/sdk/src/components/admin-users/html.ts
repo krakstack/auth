@@ -1,5 +1,8 @@
-import type { DataTableColumn, DataTableRow } from "@krak-stack/registry/data-table/html";
-import { DataTable, tableMessages } from "@/components/data-table";
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableRow,
+} from "@krak-stack/registry/data-table/html";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import {
   Ban,
@@ -175,7 +178,6 @@ const Table = Html.component(adminUsersTableOptions).make({
       DataTable(h, {
         props: {
           className: h.props.className,
-          messages: tableMessages,
           initialState: { columnVisibility: { projects: false } },
           locale: h.props.locale,
           label: m.admin_table,

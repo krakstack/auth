@@ -1,5 +1,4 @@
-import { DataTable } from "@/components/data-table";
-import type { DataTableRow } from "@krak-stack/registry/data-table/html";
+import { DataTable, type DataTableRow } from "@krak-stack/registry/data-table/html";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";

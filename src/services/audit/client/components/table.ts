@@ -2,11 +2,7 @@ import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import {
-  AuditLogTable as Table,
-  AuditLogQuerySchema,
-} from "@krak-stack/registry/audit-log-table/html";
-import type { SelfContainedTable } from "@/components/data-table";
+import { AuditLogTable, AuditLogQuerySchema } from "@krak-stack/registry/audit-log-table/html";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
 import { Scope } from "@/api-client";
 import { readSearch, replaceSearch } from "@/components/table-search";
@@ -14,7 +10,6 @@ import { m } from "@/paraglide/messages";
 import { ListAudit } from "..";
 import { auditEventOptions } from "../events";
 
-const AuditLogTable = Table as SelfContainedTable<typeof Table>;
 const Message = UiSchema.TaggedEnum({ Changed: { state: Schema.toType(AuditLogQuerySchema) } });
 export const Audit = Html.component({
   name: "Audit",

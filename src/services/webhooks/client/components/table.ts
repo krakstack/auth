@@ -4,14 +4,13 @@ import { Command, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import {
   WebhookDeliveryQuerySchema,
-  WebhookDeliveryTable as Table,
+  WebhookDeliveryTable,
 } from "@krak-stack/registry/webhook-delivery-table/html";
-import { table, TableSearch, text } from "@/components/registry-table";
-import type { SelfContainedTable } from "@/components/data-table";
+import { DataTable } from "@krak-stack/registry/data-table/html";
 import { History, TriangleAlert } from "@krak-stack/registry/lucide-effect";
 import { auditEventOptions } from "@/services/audit/client/events";
 import { WebhookDeliveriesQuery } from "../../schema";
-import { readSearch, replaceSearch } from "@/components/table-search";
+import { readSearch, replaceSearch, tableDefaults, TableSearch } from "@/components/table-search";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
 import { Scope, ProjectScope } from "@/api-client";
 import { m } from "@/paraglide/messages";
@@ -27,7 +26,7 @@ const summaries = {
   dropPrevious: true,
 } as const;
 const SummaryMessage = UiSchema.TaggedEnum({
-  Search: TableSearch,
+  StateChanged: TableSearch,
   Open: { projectId: Schema.String },
 });
 export const Webhooks = Html.component({
@@ -40,7 +39,7 @@ export const Webhooks = Html.component({
 }).make({
   init: () => null,
   update: {
-    Search: ($, { search }) => $.run(replaceSearch(search)),
+    StateChanged: ($, { state }) => $.run(replaceSearch(state)),
     Open: ($, { projectId }) =>
       $.run(
         Router.push(
@@ -58,38 +57,40 @@ export const Webhooks = Html.component({
       SidebarPageHeader(h, {
         props: { title: m.project_webhook_title(), description: m.webhooks_description() },
       }),
-      table(
-        h,
-        "webhooks",
-        m.project_webhook_title(),
-        [
-          text("projectName", m.project()),
-          text("url", m.project_webhook_url()),
-          text("enabled", m.webhooks_status()),
-        ],
-        result,
-        AsyncResult.getOrElse(result, () => []).map((row) => ({
-          id: row.projectId,
-          label: row.projectName,
-          cells: {
-            projectName: row.projectName,
-            url: row.url ?? m.webhooks_not_configured(),
-            enabled:
-              row.enabled === null
-                ? m.webhooks_not_configured()
-                : row.enabled
-                  ? m.webhooks_enabled()
-                  : m.webhooks_disabled(),
-          },
-          actions: [{ id: "activity", name: m.webhooks_activity(), icon: History }],
-        })),
-        (projectId) => SummaryMessage.Open({ projectId }),
-        SummaryMessage.Search,
-      ),
+      DataTable(h, {
+        props: {
+          ...tableDefaults(result),
+          label: m.project_webhook_title(),
+          columnDefs: [
+            { id: "projectName", type: "text", headerName: m.project() },
+            { id: "url", type: "text", headerName: m.project_webhook_url() },
+            { id: "enabled", type: "text", headerName: m.webhooks_status() },
+          ],
+          rowData: AsyncResult.getOrElse(result, () => []).map((row) => ({
+            id: row.projectId,
+            label: row.projectName,
+            cells: {
+              projectName: row.projectName,
+              url: row.url ?? m.webhooks_not_configured(),
+              enabled:
+                row.enabled === null
+                  ? m.webhooks_not_configured()
+                  : row.enabled
+                    ? m.webhooks_enabled()
+                    : m.webhooks_disabled(),
+            },
+            actions: [{ id: "activity", name: m.webhooks_activity(), icon: History }],
+          })),
+        },
+        onEmit: (event) => {
+          if (event._tag === "StateChanged") return event;
+          if (event._tag === "RowActivated" || event._tag === "RowActionRequested")
+            return SummaryMessage.Open({ projectId: event.rowId });
+        },
+      }),
     );
   },
 });
-const WebhookDeliveryTable = Table as SelfContainedTable<typeof Table>;
 const Query = Schema.toType(WebhookDeliveryQuerySchema);
 const DeliveryPage = Html.component({
   name: "DeliveryPage",

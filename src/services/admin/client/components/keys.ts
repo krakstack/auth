@@ -1,16 +1,9 @@
-import {
-  table,
-  editActions,
-  confirmDelete,
-  TableSearch,
-  badges,
-  text,
-  statusColumn,
-} from "@/components/registry-table";
-import { replaceSearch } from "@/components/table-search";
+import { editActions, statusColumn } from "@/components/table-columns";
+import { DataTable } from "@krak-stack/registry/data-table/html";
+import { replaceSearch, tableDefaults, TableSearch } from "@/components/table-search";
 import { Badge } from "@/components/effectcn/badge";
 import { Plus } from "@krak-stack/registry/lucide-effect";
-import { formDialog } from "@/components/form-dialog";
+import { confirmDelete, formDialog } from "@/components/form-dialog";
 import { Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, UiSchema } from "effect/ui";
@@ -44,7 +37,7 @@ const Draft = Schema.Struct({
 });
 const Action = Schema.Literals(["delete", "reset", "enable", "disable"]);
 const Message = UiSchema.TaggedEnum({
-  Search: TableSearch,
+  StateChanged: TableSearch,
   Change: { draft: Draft },
   Edit: { id: Schema.String },
   Save: {},
@@ -83,7 +76,7 @@ export const Keys = Html.component({
 }).make({
   init: () => ({ confirm: "", status: "idle" }),
   update: {
-    Search: ($, { search }) => $.run(replaceSearch(search)),
+    StateChanged: ($, { state }) => $.run(replaceSearch(state)),
     Edit: ($, { id }) => {
       const row = AsyncResult.getOrElse($.queries.keys, () => []).find((item) => item.id === id);
       return $.evolve({
@@ -243,129 +236,140 @@ export const Keys = Html.component({
           Message.Run({ id: model.confirm, action: "delete" }),
           Message.Confirm({ id: "" }),
         ),
-      table(
-        h,
-        "api-keys",
-        m.admin_api_keys_title(),
-        [
-          {
-            id: "name",
-            headerName: m.admin_api_key_name(),
-            type: "reference",
-            typeOptions: { imageVariant: "none" },
-          },
-          {
-            id: "configId",
-            headerName: m.admin_api_key_type(),
-            type: "text",
-            display: "badge",
-            typeOptions: {
-              options: (["default", "service", "organization", "user"] as const).map((value) => ({
-                value,
-                label: m[`admin_api_key_type_${value}`](),
-              })),
+      DataTable(h, {
+        props: {
+          ...tableDefaults(result, "api-keys"),
+          label: m.admin_api_keys_title(),
+          columnDefs: [
+            {
+              id: "name",
+              headerName: m.admin_api_key_name(),
+              type: "reference",
+              typeOptions: { imageVariant: "none" },
             },
-          },
-          statusColumn(
-            "enabled",
-            m.admin_api_key_status(),
-            m.admin_api_key_enabled(),
-            m.admin_api_key_disabled(),
-          ),
-          text(
-            "referrers",
-            m.admin_api_key_referrers_column(),
-            badges("secondary", m.admin_api_key_referrers_any()),
-          ),
-          text("rateLimit", m.admin_api_key_rate_limit(), (h, { row: { cells } }) => {
-            if (!cells.limited)
-              return Badge(h, { variant: "secondary" }).children(m.admin_api_key_disabled());
-            if (!cells.max)
-              return h.span.class("text-muted-foreground").children(m.admin_api_key_unlimited());
-            const percent = Number(cells.rateLimit);
-            return h.div.class("min-w-28 space-y-1 text-muted-foreground text-xs").children(
-              h.div
-                .class("flex justify-between gap-2")
-                .children(
-                  h.span.children(`${Number(cells.count)}/${Number(cells.max)}`),
-                  h.span.children(`${percent}%`),
-                ),
-              h.div
-                .attrs({
-                  role: "progressbar",
-                  "aria-label": m.admin_api_key_usage(),
-                  "aria-valuemax": "100",
-                  "aria-valuemin": "0",
-                  "aria-valuenow": String(percent),
-                })
-                .class("bg-muted h-2 overflow-hidden rounded-full")
-                .children(
+            {
+              id: "configId",
+              headerName: m.admin_api_key_type(),
+              type: "text",
+              display: "badge",
+              typeOptions: {
+                options: (["default", "service", "organization", "user"] as const).map((value) => ({
+                  value,
+                  label: m[`admin_api_key_type_${value}`](),
+                })),
+              },
+            },
+            statusColumn(
+              "enabled",
+              m.admin_api_key_status(),
+              m.admin_api_key_enabled(),
+              m.admin_api_key_disabled(),
+            ),
+            {
+              id: "referrers",
+              type: "list",
+              display: "badge",
+              headerName: m.admin_api_key_referrers_column(),
+              emptyLabel: m.admin_api_key_referrers_any(),
+            },
+            {
+              id: "rateLimit",
+              type: "text",
+              headerName: m.admin_api_key_rate_limit(),
+              cellRenderer: (h, { row: { cells } }) => {
+                if (!cells.limited)
+                  return Badge(h, { variant: "secondary" }).children(m.admin_api_key_disabled());
+                if (!cells.max)
+                  return h.span
+                    .class("text-muted-foreground")
+                    .children(m.admin_api_key_unlimited());
+                const percent = Number(cells.rateLimit);
+                return h.div.class("min-w-28 space-y-1 text-muted-foreground text-xs").children(
                   h.div
-                    .class("bg-primary h-full rounded-full transition-[width]")
-                    .style({ width: `${percent}%` }),
-                ),
-              h.p.children(typeof cells.window === "string" ? cells.window : ""),
-            );
-          }),
-          {
-            id: "permissions",
-            headerName: m.admin_api_key_permissions(),
-            type: "list",
-            visibleCount: 1,
-            emptyLabel: m.admin_api_key_permissions_none(),
-          },
-          text("lastRequest", m.admin_api_key_last_used()),
-          text("createdAt", m.admin_api_key_created()),
-        ],
-        result,
-        keys.map((row) => ({
-          id: row.id,
-          label: row.name ?? row.id,
-          cells: {
-            name: {
-              label: row.name ?? m.admin_api_key_unnamed(),
-              description: row.start
-                ? m.admin_api_key_starts_with({ start: row.start })
-                : m.admin_api_key_hidden(),
+                    .class("flex justify-between gap-2")
+                    .children(
+                      h.span.children(`${Number(cells.count)}/${Number(cells.max)}`),
+                      h.span.children(`${percent}%`),
+                    ),
+                  h.div
+                    .attrs({
+                      role: "progressbar",
+                      "aria-label": m.admin_api_key_usage(),
+                      "aria-valuemax": "100",
+                      "aria-valuemin": "0",
+                      "aria-valuenow": String(percent),
+                    })
+                    .class("bg-muted h-2 overflow-hidden rounded-full")
+                    .children(
+                      h.div
+                        .class("bg-primary h-full rounded-full transition-[width]")
+                        .style({ width: `${percent}%` }),
+                    ),
+                  h.p.children(typeof cells.window === "string" ? cells.window : ""),
+                );
+              },
             },
-            configId: row.configId,
-            enabled: String(row.enabled),
-            rateLimit: row.rateLimitMax
-              ? Math.min(100, Math.round((row.requestCount * 100) / row.rateLimitMax))
-              : 0,
-            limited: row.rateLimitEnabled,
-            max: row.rateLimitMax,
-            count: row.requestCount,
-            window: formatWindow(row.rateLimitTimeWindow),
-            permissions:
-              row.configId === "service" && !Object.keys(row.permissions).length
-                ? [{ value: "all", label: m.admin_api_key_permissions_all() }]
-                : Object.entries(row.permissions).flatMap(([resource, actions]) =>
-                    actions.map((action) => ({
-                      value: `${resource}:${action}`,
-                      label: `${resource}:${action}`,
-                    })),
-                  ),
-            referrers: row.referrers.join("\n"),
-            lastRequest: row.lastRequest?.toLocaleString() ?? m.admin_api_key_never(),
-            createdAt: row.createdAt.toLocaleDateString(),
-          },
-          actions: [
-            { id: "reset", name: m.admin_api_key_rate_limit_reset() },
-            row.rateLimitEnabled
-              ? { id: "disable", name: m.admin_api_key_rate_limit_disable() }
-              : { id: "enable", name: m.admin_api_key_rate_limit_enable() },
-            ...editActions(),
+            {
+              id: "permissions",
+              headerName: m.admin_api_key_permissions(),
+              type: "list",
+              visibleCount: 1,
+              emptyLabel: m.admin_api_key_permissions_none(),
+            },
+            { id: "lastRequest", type: "text", headerName: m.admin_api_key_last_used() },
+            { id: "createdAt", type: "text", headerName: m.admin_api_key_created() },
           ],
-        })),
-        (id, action) =>
-          action === "delete"
-            ? Message.Confirm({ id })
-            : Schema.is(Action)(action)
-              ? Message.Run({ id, action })
-              : Message.Edit({ id }),
-        Message.Search,
-      ),
+          rowData: keys.map((row) => ({
+            id: row.id,
+            label: row.name ?? row.id,
+            cells: {
+              name: {
+                label: row.name ?? m.admin_api_key_unnamed(),
+                description: row.start
+                  ? m.admin_api_key_starts_with({ start: row.start })
+                  : m.admin_api_key_hidden(),
+              },
+              configId: row.configId,
+              enabled: String(row.enabled),
+              rateLimit: row.rateLimitMax
+                ? Math.min(100, Math.round((row.requestCount * 100) / row.rateLimitMax))
+                : 0,
+              limited: row.rateLimitEnabled,
+              max: row.rateLimitMax,
+              count: row.requestCount,
+              window: formatWindow(row.rateLimitTimeWindow),
+              permissions:
+                row.configId === "service" && !Object.keys(row.permissions).length
+                  ? [{ value: "all", label: m.admin_api_key_permissions_all() }]
+                  : Object.entries(row.permissions).flatMap(([resource, actions]) =>
+                      actions.map((action) => ({
+                        value: `${resource}:${action}`,
+                        label: `${resource}:${action}`,
+                      })),
+                    ),
+              referrers: row.referrers.map((value) => ({ value, label: value })),
+              lastRequest: row.lastRequest?.toLocaleString() ?? m.admin_api_key_never(),
+              createdAt: row.createdAt.toLocaleDateString(),
+            },
+            actions: [
+              { id: "reset", name: m.admin_api_key_rate_limit_reset() },
+              row.rateLimitEnabled
+                ? { id: "disable", name: m.admin_api_key_rate_limit_disable() }
+                : { id: "enable", name: m.admin_api_key_rate_limit_enable() },
+              ...editActions(),
+            ],
+          })),
+        },
+        onEmit: (event) => {
+          if (event._tag === "StateChanged") return event;
+          if (event._tag === "RowActivated") return Message.Edit({ id: event.rowId });
+          if (event._tag !== "RowActionRequested") return;
+          const { rowId: id, actionId: action } = event;
+          if (action === "delete") return Message.Confirm({ id });
+          if (Schema.is(Action)(action)) return Message.Run({ id, action });
+          return Message.Edit({ id });
+        },
+      }),
     );
   },
 });

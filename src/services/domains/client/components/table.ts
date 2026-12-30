@@ -1,17 +1,7 @@
-import {
-  table,
-  editActions,
-  confirmDelete,
-  TableSearch,
-  TableActions,
-  tableWithActions,
-  text,
-  reference,
-  codeCell,
-  statusColumn,
-} from "@/components/registry-table";
-import { replaceSearch } from "@/components/table-search";
-import { formDialog } from "@/components/form-dialog";
+import { editActions, reference, codeCell, statusColumn } from "@/components/table-columns";
+import { DataTable } from "@krak-stack/registry/data-table/html";
+import { replaceSearch, tableDefaults, TableSearch } from "@/components/table-search";
+import { confirmDelete, formDialog } from "@/components/form-dialog";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -33,7 +23,7 @@ const Draft = Schema.Struct({
   managed: Schema.Boolean,
 });
 const Message = UiSchema.TaggedEnum({
-  Search: TableSearch,
+  StateChanged: TableSearch,
   Edit: { id: Schema.String },
   Change: { draft: Draft },
   Cancel: {},
@@ -44,10 +34,16 @@ const Message = UiSchema.TaggedEnum({
   Done: {},
   Failed: {},
 });
-const finish = { onSuccess: () => Message.Done(), onFailure: () => Message.Failed() };
+const finish = {
+  onSuccess: () => Message.Done(),
+  onFailure: () => Message.Failed(),
+};
 export const Domains = Html.component({
   name: "Domains",
-  props: Schema.Struct({ ...Scope.fields, projectId: Schema.optional(Schema.String) }),
+  props: Schema.Struct({
+    ...Scope.fields,
+    projectId: Schema.optional(Schema.String),
+  }),
   message: Message,
   model: Schema.Struct({
     draft: Schema.optional(Draft),
@@ -74,7 +70,7 @@ export const Domains = Html.component({
 }).make({
   init: () => ({ records: "", confirm: "", status: "idle" }),
   update: {
-    Search: ($, { search }) => $.run(replaceSearch(search)),
+    StateChanged: ($, { state }) => $.run(replaceSearch(state)),
     Edit: ($, { id }) => {
       const row = AsyncResult.getOrElse($.queries.rows, () => []).find((r) => r.id === id);
       return $.evolve({
@@ -148,7 +144,9 @@ export const Domains = Html.component({
                     m.domain_hostname(),
                     d.hostname,
                     (hostname) => Message.Change({ draft: { ...d, hostname } }),
-                    { disabled: rows.some((row) => row.id === d.id && row.managed) },
+                    {
+                      disabled: rows.some((row) => row.id === d.id && row.managed),
+                    },
                   ),
                   field(h, m.domain_root_hostname(), d.rootHostname, (rootHostname) =>
                     Message.Change({ draft: { ...d, rootHostname } }),
@@ -187,54 +185,69 @@ export const Domains = Html.component({
           Message.Confirm({ id: "" }),
           m.domain_delete_title(),
         ),
-      h.div.class(tableWithActions).children(
-        TableActions(h, {
-          props: { items: [{ value: "create", label: m.domain_create() }] },
-          onEmit: () => Message.Edit({ id: "" }),
+      h.div.class("min-w-0 space-y-4").children(
+        h.div
+          .class("flex justify-end")
+          .children(Button(h, { onPress: Message.Edit({ id: "" }) }).children(m.domain_create())),
+        DataTable(h, {
+          props: {
+            ...tableDefaults(result, "domains"),
+            label: m.domains_title(),
+            columnDefs: [
+              {
+                id: "hostname",
+                type: "text",
+                headerName: m.domain_hostname(),
+                cellRenderer: codeCell,
+              },
+              {
+                id: "rootHostname",
+                type: "text",
+                headerName: m.domain_root_hostname(),
+                cellRenderer: codeCell,
+              },
+              statusColumn(
+                "active",
+                m.admin_column_status(),
+                m.admin_status_active(),
+                m.domain_pending(),
+              ),
+              {
+                id: "organizationId",
+                type: "reference",
+                headerName: m.admin_column_organization(),
+              },
+              { id: "createdAt", type: "text", headerName: m.admin_column_created() },
+            ],
+            rowData: rows.map((row) => ({
+              id: row.id,
+              label: row.hostname,
+              cells: {
+                hostname: row.hostname,
+                rootHostname: row.rootHostname,
+                organizationId: row.organizationId
+                  ? reference(
+                      row.organizationName ?? row.organizationId,
+                      row.organizationId,
+                      row.organizationLogo,
+                    )
+                  : null,
+                active: String(row.active),
+                createdAt: row.createdAt.toLocaleDateString(),
+              },
+              actions: [{ id: "records", name: "DNS" }, ...editActions()],
+            })),
+          },
+          onEmit: (event) => {
+            if (event._tag === "StateChanged") return event;
+            if (event._tag === "RowActivated") return Message.Records({ id: event.rowId });
+            if (event._tag !== "RowActionRequested") return;
+            const { rowId: id, actionId: action } = event;
+            if (action === "delete") return Message.Confirm({ id });
+            if (action === "edit") return Message.Edit({ id });
+            return Message.Records({ id });
+          },
         }),
-        table(
-          h,
-          "domains",
-          m.domains_title(),
-          [
-            text("hostname", m.domain_hostname(), codeCell),
-            text("rootHostname", m.domain_root_hostname(), codeCell),
-            statusColumn(
-              "active",
-              m.admin_column_status(),
-              m.admin_status_active(),
-              m.domain_pending(),
-            ),
-            { id: "organizationId", type: "reference", headerName: m.admin_column_organization() },
-            text("createdAt", m.admin_column_created()),
-          ],
-          result,
-          rows.map((row) => ({
-            id: row.id,
-            label: row.hostname,
-            cells: {
-              hostname: row.hostname,
-              rootHostname: row.rootHostname,
-              organizationId: row.organizationId
-                ? reference(
-                    row.organizationName ?? row.organizationId,
-                    row.organizationId,
-                    row.organizationLogo,
-                  )
-                : null,
-              active: String(row.active),
-              createdAt: row.createdAt.toLocaleDateString(),
-            },
-            actions: [{ id: "records", name: "DNS" }, ...editActions()],
-          })),
-          (id, action) =>
-            action === "delete"
-              ? Message.Confirm({ id })
-              : action === "edit"
-                ? Message.Edit({ id })
-                : Message.Records({ id }),
-          Message.Search,
-        ),
       ),
       model.records &&
         AsyncResult.match(h.queries.records, {

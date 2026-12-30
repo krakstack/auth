@@ -1,4 +1,4 @@
-import { DataTable } from "@/components/data-table";
+import { DataTable } from "@krak-stack/registry/data-table/html";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";

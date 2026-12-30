@@ -1,16 +1,7 @@
-import {
-  table,
-  editActions,
-  confirmDelete,
-  TableSearch,
-  TableActions,
-  tableWithActions,
-  text,
-  reference,
-  codeCell,
-} from "@/components/registry-table";
-import { replaceSearch } from "@/components/table-search";
-import { formDialog } from "@/components/form-dialog";
+import { editActions, reference, codeCell } from "@/components/table-columns";
+import { DataTable } from "@krak-stack/registry/data-table/html";
+import { replaceSearch, tableDefaults, TableSearch } from "@/components/table-search";
+import { confirmDelete, formDialog } from "@/components/form-dialog";
 import { Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, UiSchema } from "effect/ui";
@@ -34,7 +25,7 @@ const Credentials = Schema.Struct({
   secret: Schema.Redacted(Schema.String, { disallowJsonEncode: true }),
 });
 const Message = UiSchema.TaggedEnum({
-  Search: TableSearch,
+  StateChanged: TableSearch,
   Edit: { clientId: Schema.String },
   Change: { draft: Draft },
   Cancel: {},
@@ -47,7 +38,10 @@ const Message = UiSchema.TaggedEnum({
   Saved: {},
   Failed: {},
 });
-const finish = { onSuccess: () => Message.Saved(), onFailure: () => Message.Failed() };
+const finish = {
+  onSuccess: () => Message.Saved(),
+  onFailure: () => Message.Failed(),
+};
 export const Clients = Html.component({
   name: "Clients",
   props: ProjectScope,
@@ -71,7 +65,7 @@ export const Clients = Html.component({
 }).make({
   init: () => ({ confirm: "", status: "idle" }),
   update: {
-    Search: ($, { search }) => $.run(replaceSearch(search)),
+    StateChanged: ($, { state }) => $.run(replaceSearch(state)),
     Edit: ($, { clientId }) => {
       const row = AsyncResult.getOrElse($.queries.clients, () => []).find(
         (row) => row.clientId === clientId,
@@ -117,7 +111,10 @@ export const Clients = Html.component({
               Command.match({
                 ...finish,
                 onSuccess: ({ clientId, clientSecret }) =>
-                  Message.Created({ clientId, secret: Redacted.make(clientSecret) }),
+                  Message.Created({
+                    clientId,
+                    secret: Redacted.make(clientSecret),
+                  }),
               }),
             ),
       );
@@ -125,9 +122,10 @@ export const Clients = Html.component({
     Confirm: ($, { id }) => $.evolve({ confirm: id }),
     Delete: ($) =>
       $.run(
-        DeleteOAuthClient.make({ clientId: $.model.confirm, scopeKey: $.props.scopeKey }).pipe(
-          Command.match(finish),
-        ),
+        DeleteOAuthClient.make({
+          clientId: $.model.confirm,
+          scopeKey: $.props.scopeKey,
+        }).pipe(Command.match(finish)),
       ),
     Created: (_, { clientId, secret }) => ({
       status: "saved",
@@ -156,19 +154,20 @@ export const Clients = Html.component({
           m.admin_client_credentials_title(),
           m.admin_client_credentials_description(),
           Message.Cancel(),
-          h.section
-            .class("grid gap-2 rounded border p-4")
-            .children(
-              h.p.children(m.admin_client_secret_warning()),
-              h.code.children(credentials.clientId),
-              CopyButton(h, {
-                key: "client",
-                props: { value: Redacted.make(credentials.clientId) },
-              }),
-              h.code.class("break-all").children(Redacted.value(credentials.secret)),
-              CopyButton(h, { key: "secret", props: { value: credentials.secret } }),
-              Button(h, { onPress: Message.Cancel() }).children(m.actions_cancel()),
-            ),
+          h.section.class("grid gap-2 rounded border p-4").children(
+            h.p.children(m.admin_client_secret_warning()),
+            h.code.children(credentials.clientId),
+            CopyButton(h, {
+              key: "client",
+              props: { value: Redacted.make(credentials.clientId) },
+            }),
+            h.code.class("break-all").children(Redacted.value(credentials.secret)),
+            CopyButton(h, {
+              key: "secret",
+              props: { value: credentials.secret },
+            }),
+            Button(h, { onPress: Message.Cancel() }).children(m.actions_cancel()),
+          ),
         ),
       d
         ? formDialog(
@@ -184,15 +183,13 @@ export const Clients = Html.component({
                 .class("grid max-w-xl gap-3")
                 .children(
                   d.clientId &&
-                    h.div
-                      .class("flex items-center gap-2")
-                      .children(
-                        h.code.children(d.clientId),
-                        CopyButton(h, {
-                          key: "editing",
-                          props: { value: Redacted.make(d.clientId) },
-                        }),
-                      ),
+                    h.div.class("flex items-center gap-2").children(
+                      h.code.children(d.clientId),
+                      CopyButton(h, {
+                        key: "editing",
+                        props: { value: Redacted.make(d.clientId) },
+                      }),
+                    ),
                   field(h, m.admin_field_display_name(), d.name, (name) =>
                     Message.Change({ draft: { ...d, name } }),
                   ),
@@ -241,48 +238,56 @@ export const Clients = Html.component({
           Message.Confirm({ id: "" }),
           m.admin_delete_client_title(),
         ),
-      h.div.class(tableWithActions).children(
-        TableActions(h, {
+      h.div.class("min-w-0 space-y-4").children(
+        h.div
+          .class("flex flex-wrap justify-end gap-2")
+          .children(
+            Button(h, { onPress: Message.Edit({ clientId: "" }) }).children(
+              m.admin_create_client(),
+            ),
+            Button(h, { onPress: Message.Choose() }).children(m.oauth_client_assign_existing()),
+          ),
+        DataTable(h, {
           props: {
-            items: [
-              { value: "create", label: m.admin_create_client() },
-              { value: "assign", label: m.oauth_client_assign_existing() },
-            ],
-          },
-          onEmit: ({ value }) =>
-            value === "create" ? Message.Edit({ clientId: "" }) : Message.Choose(),
-        }),
-        table(
-          h,
-          "oauth-clients",
-          m.admin_clients_title(),
-          [
-            {
-              id: "name",
-              type: "reference",
-              headerName: m.admin_column_client(),
-              typeOptions: { imageVariant: "square" },
-            },
-            text("redirectUris", m.admin_column_redirect_uris(), codeCell),
-            text("scope", m.admin_column_scopes()),
-          ],
-          result,
-          clients
-            .filter((row) => row.projectId === h.props.projectId)
-            .map((row) => ({
-              id: row.clientId,
-              label: row.name ?? row.clientId,
-              cells: {
-                name: reference(row.name ?? row.clientId, row.clientId, row.icon),
-                redirectUris: row.redirectUris.join("\n") || m.admin_none(),
-                scope: row.scope ?? m.admin_none(),
+            ...tableDefaults(result, "oauth-clients"),
+            label: m.admin_clients_title(),
+            columnDefs: [
+              {
+                id: "name",
+                type: "reference",
+                headerName: m.admin_column_client(),
+                typeOptions: { imageVariant: "square" },
               },
-              actions: editActions(),
-            })),
-          (clientId, action) =>
-            action === "delete" ? Message.Confirm({ id: clientId }) : Message.Edit({ clientId }),
-          Message.Search,
-        ),
+              {
+                id: "redirectUris",
+                type: "text",
+                headerName: m.admin_column_redirect_uris(),
+                cellRenderer: codeCell,
+              },
+              { id: "scope", type: "text", headerName: m.admin_column_scopes() },
+            ],
+            rowData: clients
+              .filter((row) => row.projectId === h.props.projectId)
+              .map((row) => ({
+                id: row.clientId,
+                label: row.name ?? row.clientId,
+                cells: {
+                  name: reference(row.name ?? row.clientId, row.clientId, row.icon),
+                  redirectUris: row.redirectUris.join("\n") || m.admin_none(),
+                  scope: row.scope ?? m.admin_none(),
+                },
+                actions: editActions(),
+              })),
+          },
+          onEmit: (event) => {
+            if (event._tag === "StateChanged") return event;
+            if (event._tag === "RowActivated") return Message.Edit({ clientId: event.rowId });
+            if (event._tag !== "RowActionRequested") return;
+            return event.actionId === "delete"
+              ? Message.Confirm({ id: event.rowId })
+              : Message.Edit({ clientId: event.rowId });
+          },
+        }),
       ),
       model.choosing &&
         formDialog(

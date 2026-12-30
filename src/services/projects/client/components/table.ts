@@ -1,15 +1,8 @@
-import {
-  table,
-  editActions,
-  confirmDelete,
-  TableSearch,
-  text,
-  reference,
-  badges,
-} from "@/components/registry-table";
-import { replaceSearch } from "@/components/table-search";
+import { editActions, reference } from "@/components/table-columns";
+import { DataTable } from "@krak-stack/registry/data-table/html";
+import { replaceSearch, tableDefaults, TableSearch } from "@/components/table-search";
 import { Eye, Plus } from "@krak-stack/registry/lucide-effect";
-import { formDialog } from "@/components/form-dialog";
+import { confirmDelete, formDialog } from "@/components/form-dialog";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Router, UiSchema } from "effect/ui";
@@ -32,7 +25,7 @@ const Preview = Command.make("Projects/Preview", { args: { id: Schema.String } }
   }),
 );
 const Message = UiSchema.TaggedEnum({
-  Search: TableSearch,
+  StateChanged: TableSearch,
   Toggle: {},
   Open: { id: Schema.String, action: Schema.String },
   Confirm: { id: Schema.String },
@@ -57,7 +50,7 @@ export const Projects = Html.component({
 }).make({
   init: () => ({ creating: false, confirm: "", error: false }),
   update: {
-    Search: ($, { search }) => $.run(replaceSearch(search)),
+    StateChanged: ($, { state }) => $.run(replaceSearch(state)),
     Toggle: ($) => $.evolve({ creating: !$.model.creating }),
     Open: ($, { id, action }) => {
       if (action === "preview") return $.run(Preview.make({ id }).pipe(Command.asNoop));
@@ -114,49 +107,70 @@ export const Projects = Html.component({
         ),
       AsyncResult.isFailure(result)
         ? failed(h, m.project_fetch_error())
-        : table(
-            h,
-            "projects",
-            m.projects_title(),
-            [
-              {
-                id: "name",
-                headerName: m.project(),
-                type: "reference",
-                typeOptions: { imageVariant: "square" },
-              },
-              text("authOptions", m.oauth_client_auth_options(), badges("secondary")),
-              text("branding", m.oauth_client_branding(), badges("outline", m.admin_none())),
-            ],
-            result,
-            projects.map(({ id, name, data, logo }) => ({
-              id,
-              label: name,
-              cells: {
-                name: reference(name, id, logo),
-                authOptions: [
-                  data.authOptions?.emailPassword !== false && m.oauth_client_auth_email_password(),
-                  data.authOptions?.emailOtp !== false && m.oauth_client_auth_email_otp(),
-                  data.authOptions?.google !== false && m.oauth_client_auth_google(),
-                ]
-                  .filter(Boolean)
-                  .join("\n"),
-                branding: [
-                  logo && m.oauth_client_logo_configured(),
-                  data.branding?.themeCss && m.oauth_client_theme_configured(),
-                ]
-                  .filter(Boolean)
-                  .join("\n"),
-              },
-              actions: [
-                { id: "preview", name: m.admin_action_preview(), icon: Eye },
-                ...editActions(),
+        : DataTable(h, {
+            props: {
+              ...tableDefaults(result, "projects"),
+              label: m.projects_title(),
+              columnDefs: [
+                {
+                  id: "name",
+                  headerName: m.project(),
+                  type: "reference",
+                  typeOptions: { imageVariant: "square" },
+                },
+                {
+                  id: "authOptions",
+                  type: "list",
+                  display: "badge",
+                  headerName: m.oauth_client_auth_options(),
+                  emptyLabel: m.admin_none(),
+                },
+                {
+                  id: "branding",
+                  type: "list",
+                  display: "badge",
+                  headerName: m.oauth_client_branding(),
+                  emptyLabel: m.admin_none(),
+                },
               ],
-            })),
-            (id, action) =>
-              action === "delete" ? Message.Confirm({ id }) : Message.Open({ id, action }),
-            Message.Search,
-          ),
+              rowData: projects.map(({ id, name, data, logo }) => ({
+                id,
+                label: name,
+                cells: {
+                  name: reference(name, id, logo),
+                  authOptions: [
+                    ...(data.authOptions?.emailPassword !== false
+                      ? [{ value: "emailPassword", label: m.oauth_client_auth_email_password() }]
+                      : []),
+                    ...(data.authOptions?.emailOtp !== false
+                      ? [{ value: "emailOtp", label: m.oauth_client_auth_email_otp() }]
+                      : []),
+                    ...(data.authOptions?.google !== false
+                      ? [{ value: "google", label: m.oauth_client_auth_google() }]
+                      : []),
+                  ],
+                  branding: [
+                    ...(logo ? [{ value: "logo", label: m.oauth_client_logo_configured() }] : []),
+                    ...(data.branding?.themeCss
+                      ? [{ value: "theme", label: m.oauth_client_theme_configured() }]
+                      : []),
+                  ],
+                },
+                actions: [
+                  { id: "preview", name: m.admin_action_preview(), icon: Eye },
+                  ...editActions(),
+                ],
+              })),
+            },
+            onEmit: (event) => {
+              if (event._tag === "StateChanged") return event;
+              if (event._tag === "RowActivated")
+                return Message.Open({ id: event.rowId, action: "open" });
+              if (event._tag !== "RowActionRequested") return;
+              const { rowId: id, actionId: action } = event;
+              return action === "delete" ? Message.Confirm({ id }) : Message.Open({ id, action });
+            },
+          }),
     );
   },
 });

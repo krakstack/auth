@@ -92,7 +92,7 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.10.0",
-    "@krak-stack/registry": "0.11.47",
+    "@krak-stack/registry": "0.11.48",
     "@playwright/test": "1.66.1",
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-virtual": "^3.15.4",
@@ -106,7 +106,7 @@
   },
   "peerDependencies": {
     "@base-ui/react": "^1.8.0",
-    "@krak-stack/registry": "^0.11.47",
+    "@krak-stack/registry": "^0.11.48",
     "@tanstack/react-router": "^1.170.15",
     "@tanstack/react-virtual": "^3.14.5",
     "class-variance-authority": "^0.7.1",
