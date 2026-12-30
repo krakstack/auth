@@ -4,7 +4,7 @@ import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 import { Domains } from "@/services/domains";
 
 import { BackendAuth } from ".";
-import { BackendAuthApi } from "./api.group";
+import { KrakstackAuthApi } from "@/api";
 
 const FailureWithCause = Schema.Struct({ cause: Schema.Unknown });
 
@@ -44,8 +44,8 @@ const organizationQuery = (query: {
   return { ids, userId };
 };
 
-const backendAuthUsersApiHandler = HttpApiBuilder.group(
-  BackendAuthApi,
+const backendUsersHandler = HttpApiBuilder.group(
+  KrakstackAuthApi,
   "backendUsers",
   (handlers) =>
     handlers
@@ -87,8 +87,8 @@ const backendAuthUsersApiHandler = HttpApiBuilder.group(
       ),
 );
 
-const backendAuthOrganizationsApiHandler = HttpApiBuilder.group(
-  BackendAuthApi,
+const backendOrganizationsHandler = HttpApiBuilder.group(
+  KrakstackAuthApi,
   "backendOrganizations",
   (handlers) =>
     handlers
@@ -158,8 +158,8 @@ const backendAuthOrganizationsApiHandler = HttpApiBuilder.group(
       ),
 );
 
-const backendAuthDomainsApiHandler = HttpApiBuilder.group(
-  BackendAuthApi,
+const backendDomainsHandler = HttpApiBuilder.group(
+  KrakstackAuthApi,
   "backendDomains",
   (handlers) =>
     handlers
@@ -225,7 +225,8 @@ const backendAuthDomainsApiHandler = HttpApiBuilder.group(
       ),
 );
 
-export const backendAuthApiHandler = backendAuthUsersApiHandler.pipe(
-  Layer.merge(backendAuthOrganizationsApiHandler),
-  Layer.merge(backendAuthDomainsApiHandler),
+export const backendAuthHandler = Layer.mergeAll(
+  backendUsersHandler,
+  backendOrganizationsHandler,
+  backendDomainsHandler,
 );

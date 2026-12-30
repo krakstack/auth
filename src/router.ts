@@ -4,6 +4,15 @@ import { Route } from "effect/ui";
 const locale = Schema.Literals(["en", "fr"]);
 const params = { locale };
 const project = { locale, projectId: Schema.NonEmptyString };
+const redirects = locale.literals.flatMap((locale) => [
+  Route.redirect(`/${locale}/admin/oauth/clients`, () => ({
+    _tag: "Projects", params: { locale }, search: {},
+  })),
+  Route.redirect(`/${locale}/admin/webhooks/:projectId`, ({ projectId }) => ({
+    _tag: "Deliveries", params: { locale, projectId }, search: {},
+  })),
+]);
+
 export const SiteRoute = Route.union({
   Home: Route.make("/:locale/", { params }),
   Docs: Route.make("/:locale/docs", { params }),
@@ -27,18 +36,11 @@ export const SiteRoute = Route.union({
   Users: Route.make("/:locale/admin/users", { params }),
   Organizations: Route.make("/:locale/admin/organizations", { params }),
   Audit: Route.make("/:locale/admin/audit", { params }),
-  LegacyClients: Route.make("/:locale/admin/oauth/clients", { params }),
-  LegacyWebhook: Route.make("/:locale/admin/webhooks/:projectId", { params: project }),
-});
+}, ...redirects);
 export type SiteRoute = typeof SiteRoute.Type;
-// Leave legacy redirects and production-only 404s to the HTTP handler.
+// The browser subset omits redirects so old links still go through HTTP.
 export const BrowserRoutes = SiteRoute.subset(
-  Struct.keys(SiteRoute.routes).filter(
-    (tag) =>
-      tag !== "LegacyClients" &&
-      tag !== "LegacyWebhook" &&
-      (tag !== "Previews" || import.meta.env.DEV),
-  ),
+  Struct.keys(SiteRoute.routes).filter((tag) => tag !== "Previews" || import.meta.env.DEV),
 );
 export const AuthRoutes = SiteRoute.subset(["SignIn", "Verify", "Reset", "Consent", "TwoFactor"]);
 export const ProjectRoutes = SiteRoute.subset([

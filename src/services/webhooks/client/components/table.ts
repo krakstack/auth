@@ -12,7 +12,7 @@ import { auditEventOptions } from "@/services/audit/client/events";
 import { WebhookDeliveriesQuery } from "../../schema";
 import { readSearch, replaceSearch, tableDefaults, TableSearch } from "@/components/table-search";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
-import { Scope, ProjectScope } from "@/api-client";
+import { Scope, ProjectScope } from "@/services/admin/client/schema";
 import { m } from "@/paraglide/messages";
 import { getLocale, localizeHref } from "@/paraglide/runtime";
 import { SiteRoute } from "@/router";

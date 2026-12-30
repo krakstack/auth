@@ -2,7 +2,7 @@ import { m } from "@/paraglide/messages";
 import { Effect } from "effect";
 import { Component, Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
-import type { ProjectScope } from "@/api-client";
+import type { ProjectScope } from "@/services/admin/client/schema";
 import type { Project } from "@/services/projects/schema";
 import { ProjectForm } from "@/services/projects/client/components/form";
 import { ProjectEmailEditor } from "@/services/projects/client/components/email";

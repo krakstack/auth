@@ -1,8 +1,9 @@
 import { Layer, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
-import { adminTarget, Scope } from "@/api-client";
+import { apiTarget } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { ConfigureProjectWebhook as WebhookPayload, WebhookDeliveriesQuery } from "../schema";
-const target = { ...adminTarget, group: "projectWebhooks" } as const;
+const target = { ...apiTarget, group: "projectWebhooks" } as const;
 export class ListProjectWebhooks extends UiHttpApi.QueryService<ListProjectWebhooks>()(
   "Auth/ListProjectWebhooks",
   {

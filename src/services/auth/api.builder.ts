@@ -8,7 +8,7 @@ import { Headers, HttpServerRequest } from "effect/http";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 import { SqlClient, SqlSchema } from "effect/sql";
 
-import { FrontendApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { localize, type LocalizedInputType } from "@/lib/localization";
 import { IdRow, OrganizationRow } from "@/db/schema";
 import { BetterAuthRequest } from "@/services/auth/better-auth-request";
@@ -200,8 +200,8 @@ const requireMutableUserSession = (
     return session;
   });
 
-export const authApiHandler = HttpApiBuilder.group(
-  FrontendApi,
+export const authExtraHandler = HttpApiBuilder.group(
+  KrakstackAuthApi,
   "authExtra",
   (handlers) =>
     handlers

@@ -2,7 +2,7 @@ import { Redacted, Schema, Struct } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { FileInput } from "@krak-stack/registry/file-input/html";
-import { Scope } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { assetPath, assetUrl } from "@/lib/assets";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";

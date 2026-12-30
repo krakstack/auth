@@ -8,7 +8,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ServerCreateDomainPayload } from "@krak-stack/auth/admin";
-import { Scope } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { Button } from "@/components/effectcn/button";
 import { Status, failed, field, loading, submit, toggle } from "@/components/fields";
 import { m } from "@/paraglide/messages";

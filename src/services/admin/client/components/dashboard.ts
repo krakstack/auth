@@ -13,7 +13,7 @@ import {
   KeySquare,
   Users,
 } from "@krak-stack/registry/lucide-effect";
-import { Scope } from "@/api-client";
+import { Scope } from "../schema";
 import { failed } from "@/components/fields";
 import { choice } from "@/components/choice";
 import { m } from "@/paraglide/messages";

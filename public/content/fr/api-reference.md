@@ -16,11 +16,9 @@ Utilisez les contrats générés pour les méthodes, chemins, schémas et répon
 
 ## Explorateur interactif
 
-Ouvrez [l'explorateur API Scalar](/api/docs). Il contient actuellement :
+Explorez l’API KrakStack Auth dans [Scalar](/api/docs) ou téléchargez le [document OpenAPI](/api/openapi.json).
 
-- `Auth API` depuis `/api/auth-openapi.json`, qui combine les contrats de service et d'administration
-- `Better Auth` depuis `/api/auth/open-api/generate-schema`
-- `Trusted Backend API` depuis `/api/backend-openapi.json`
+Pour les routes d’authentification natives, consultez le [schéma Better Auth](/api/auth/open-api/generate-schema).
 
 Le middleware d'exécution reste l'autorité si la sécurité générée est incomplète.
 

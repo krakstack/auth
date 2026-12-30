@@ -1,11 +1,9 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
 import { Command, UiHttpApi } from "effect/ui";
-import { FetchHttpClient } from "effect/http";
-import { HttpApiClient } from "effect/http-api";
-import { FrontendApi } from "@/api";
-import { adminTarget, Scope, AdminApiClient } from "@/api-client";
+import { apiTarget, KrakstackAuthApiClient } from "@/api-client";
+import { Scope } from "./schema";
 import { DashboardStatsQuery, AdminUpdateApiKeyPayload } from "@krak-stack/auth/admin";
-const target = { ...adminTarget, group: "admin" } as const;
+const target = { ...apiTarget, group: "admin" } as const;
 export class DashboardStats extends UiHttpApi.QueryService<DashboardStats>()(
   "Auth/DashboardStats",
   {
@@ -90,11 +88,10 @@ export class CreateServiceKey extends Command.Service<CreateServiceKey>()("Auth/
 }) {
   static layer = this.toLayer(
     Effect.gen(function* () {
-      const client = yield* HttpApiClient.make(FrontendApi);
-      const { admin } = yield* AdminApiClient;
+      const { admin, authExtra } = yield* KrakstackAuthApiClient;
       return ({ payload }) =>
         Effect.gen(function* () {
-          const { id, key } = yield* client.authExtra.createApiKey({
+          const { id, key } = yield* authExtra.createApiKey({
             payload: {
               configId: "service",
               name: payload.name ?? undefined,
@@ -109,7 +106,7 @@ export class CreateServiceKey extends Command.Service<CreateServiceKey>()("Auth/
           return Redacted.make(key);
         }).pipe(Effect.mapError(() => "failed" as const));
     }),
-  ).pipe(Layer.provide(FetchHttpClient.layer));
+  );
 }
 export const adminLayer = Layer.mergeAll(
   CreateServiceKey.layer,

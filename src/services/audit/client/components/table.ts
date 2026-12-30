@@ -4,7 +4,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { AuditLogTable, AuditLogQuerySchema } from "@krak-stack/registry/audit-log-table/html";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
-import { Scope } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { readSearch, replaceSearch } from "@/components/table-search";
 import { m } from "@/paraglide/messages";
 import { ListAudit } from "..";

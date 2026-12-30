@@ -1,5 +1,4 @@
 import {
-  HttpApi,
   HttpApiEndpoint,
   HttpApiError,
   HttpApiGroup,
@@ -281,17 +280,3 @@ export const BackendAuthDomainsApiGroup = HttpApiGroup.make("backendDomains")
     }),
   )
   .middleware(ServiceApiKeyMiddleware);
-
-export const BackendAuthApi = HttpApi.make("BackendAuthApi")
-  .annotateMerge(
-    OpenApi.annotations({
-      title: "KrakStack Server API",
-      version: "1.0.0",
-      description:
-        "Server-to-server KrakStack Auth API for trusted services that need identity records by ID.",
-    }),
-  )
-  .add(BackendAuthUsersApiGroup)
-  .add(BackendAuthOrganizationsApiGroup)
-  .add(BackendAuthDomainsApiGroup)
-  .prefix("/api");

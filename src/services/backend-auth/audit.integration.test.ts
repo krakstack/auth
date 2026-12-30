@@ -9,7 +9,7 @@ import {
   Credentials,
   apiTokenCredentials,
 } from "@distilled.cloud/cloudflare/Credentials";
-import { HttpApiBuilder } from "effect/http-api";
+import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql";
 import { testEventsLayer } from "@/services/audit/test-layer";
 import { createAuth } from "@/services/auth/config";
@@ -17,8 +17,8 @@ import { serviceApiKeyMiddlewareLayer } from "@/services/auth/middleware.server"
 import { sqlTestLayer } from "@/services/database";
 import { Domains } from "@/services/domains";
 import { BackendAuth } from ".";
-import { BackendAuthApi } from "./api.group";
-import { backendAuthApiHandler } from "./api.builder";
+import { KrakstackAuthApi } from "@/api";
+import { backendAuthHandler } from "./api.builder";
 import { BackendAuthUsersByEmailsResponse } from "./schema";
 
 describe.skipIf(!hasTestDatabase)(
@@ -41,8 +41,12 @@ describe.skipIf(!hasTestDatabase)(
           });
           yield* sql`INSERT INTO "user" (id, name, email, email_verified, role) VALUES (${id}, 'Service audit test', ${`${id}@example.test`}, true, 'admin')`;
           const web = HttpRouter.toWebHandler(
-            HttpApiBuilder.layer(BackendAuthApi).pipe(
-              Layer.provide(backendAuthApiHandler),
+            HttpApiBuilder.layer(HttpApi.make(KrakstackAuthApi.identifier).add(
+              KrakstackAuthApi.groups.backendUsers,
+              KrakstackAuthApi.groups.backendOrganizations,
+              KrakstackAuthApi.groups.backendDomains,
+            )).pipe(
+              Layer.provide(backendAuthHandler),
               Layer.provide(serviceApiKeyMiddlewareLayer),
               HttpRouter.provideRequest(
                 Layer.mergeAll(

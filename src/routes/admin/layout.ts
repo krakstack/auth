@@ -10,7 +10,7 @@ import { Users as UsersIcon } from "@krak-stack/registry/lucide-effect";
 import { localizeHref } from "@/paraglide/runtime";
 import { m } from "@/paraglide/messages";
 import { Preferences } from "@/components/preferences";
-import { Scope } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { AdminRoutes, ProjectRoutes } from "@/router";
 import { permissions } from "../previews";
 import * as Dashboard from "./index";

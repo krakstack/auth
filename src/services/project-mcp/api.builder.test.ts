@@ -5,7 +5,7 @@ import { Effect, Layer } from "effect";
 import { Etag, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api";
 
-import { AdminApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { AdminAuthMiddleware } from "@/services/auth/middleware";
 import { ProjectMcpService } from "./index";
 import { projectMcpHandler } from "./api.builder";
@@ -27,7 +27,7 @@ describe("project MCP administration", () => {
             Effect.sync(() =>
               HttpRouter.toWebHandler(
                 HttpApiBuilder.layer(
-                  HttpApi.make("AdminApi").add(AdminApi.groups.projectMcp),
+                  HttpApi.make(KrakstackAuthApi.identifier).add(KrakstackAuthApi.groups.projectMcp),
                 ).pipe(
                   Layer.provide(projectMcpHandler),
                   Layer.provide(

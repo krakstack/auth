@@ -1,11 +1,11 @@
 import { Effect } from "effect";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 
-import { AdminApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { ProjectMcpService } from "./index";
 
 export const projectMcpHandler = HttpApiBuilder.group(
-  AdminApi,
+  KrakstackAuthApi,
   "projectMcp",
   (handlers) =>
     handlers

@@ -1,8 +1,9 @@
 import { Layer, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
-import { adminTarget, Scope } from "@/api-client";
+import { apiTarget } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { ServerCreateDomainPayload, ServerUpdateDomainPayload } from "@krak-stack/auth/admin";
-const target = { ...adminTarget, group: "admin" } as const;
+const target = { ...apiTarget, group: "admin" } as const;
 export class ListDomains extends UiHttpApi.QueryService<ListDomains>()("Auth/ListDomains", {
   ...target,
   endpoint: "listDomains",

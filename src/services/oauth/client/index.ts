@@ -1,8 +1,9 @@
 import { Layer, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
-import { adminTarget, Scope } from "@/api-client";
+import { apiTarget } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { CreateOAuthClientPayload, UpdateOAuthClientPayload } from "../schema";
-const target = { ...adminTarget, group: "oauthClients" } as const;
+const target = { ...apiTarget, group: "oauthClients" } as const;
 export class ListOAuthClients extends UiHttpApi.QueryService<ListOAuthClients>()(
   "Auth/ListOAuthClients",
   {

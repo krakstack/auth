@@ -7,7 +7,7 @@ import { Effect, Layer, Schema } from "effect";
 import { Etag, FetchHttpClient, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql";
-import { AdminApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { createAuth } from "@/services/auth/config";
 import { adminAuthMiddlewareLayer } from "@/services/auth/middleware.server";
 import {
@@ -17,7 +17,7 @@ import {
 } from "@/services/auth-emails/schema";
 import { sqlTestLayer } from "@/services/database";
 import { Projects } from ".";
-import { adminProjectsApiHandler } from "./api.builder";
+import { adminProjectsHandler } from "./api.builder";
 import { ProjectDataJson, UpdateProjectPayload } from "./schema";
 
 const SendOtp = Schema.Struct({
@@ -127,9 +127,9 @@ describe.skipIf(!hasTestDatabase)(
           );
           const web = HttpRouter.toWebHandler(
             HttpApiBuilder.layer(
-              HttpApi.make("AdminApi").add(AdminApi.groups.projects),
+              HttpApi.make(KrakstackAuthApi.identifier).add(KrakstackAuthApi.groups.projects),
             ).pipe(
-              Layer.provide(adminProjectsApiHandler),
+              Layer.provide(adminProjectsHandler),
               Layer.provide(adminAuthMiddlewareLayer),
               HttpRouter.provideRequest(
                 Layer.mergeAll(

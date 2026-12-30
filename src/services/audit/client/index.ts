@@ -1,8 +1,9 @@
 import { Layer, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
-import { adminTarget, Scope } from "@/api-client";
+import { apiTarget } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { EventQuery } from "@krak-stack/registry/events/schema";
-const target = { ...adminTarget, group: "audit" } as const;
+const target = { ...apiTarget, group: "audit" } as const;
 export class ListAudit extends UiHttpApi.QueryService<ListAudit>()("Auth/ListAudit", {
   ...target,
   endpoint: "listAudit",

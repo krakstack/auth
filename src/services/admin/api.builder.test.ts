@@ -5,17 +5,17 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
 import { Etag, HttpRouter } from "effect/http";
 import { CloudflareLive } from "@/services/domains/cloudflare";
-import { HttpApiTest } from "effect/http-api";
+import { HttpApi, HttpApiTest } from "effect/http-api";
 import { SqlClient } from "effect/sql";
 
-import { AdminApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { AdminAuthMiddleware } from "@/services/auth/middleware";
 import { sqlTestLayer } from "@/services/database";
 import { Domains } from "@/services/domains";
 import { Organizations } from "@/services/organizations";
 import { testEventsLayer } from "@/services/audit/test-layer";
 import {
-  adminApiHandler,
+  adminHandler,
   deleteApiKey,
   updateApiKey,
   resetApiKeyRateLimit,
@@ -23,7 +23,7 @@ import {
 
 // This suite exercises persistence and HTTP codecs. Authentication has separate
 // coverage; no production authorization implementation is replaced here.
-const handlerLayer = adminApiHandler.pipe(
+const handlerLayer = adminHandler.pipe(
   Layer.provide(testEventsLayer),
   HttpRouter.provideRequest(
     Layer.mergeAll(
@@ -55,7 +55,10 @@ describe.skipIf(!hasTestDatabase)("Admin SQL handlers", () => {
         yield* sql`INSERT INTO project_organization (id, project_id, organization_id) VALUES (${id}, ${id}, ${id})`;
         yield* sql`INSERT INTO session (id, token, user_id, created_at, updated_at, expires_at) VALUES (${id}, ${id}, ${id}, ${now}, ${now}, ${new Date(Date.now() + 60_000)})`;
         yield* sql`INSERT INTO apikey (id, key, config_id, reference_id, created_at, updated_at) VALUES (${id}, 'never-log-this-key', 'service', ${id}, ${now}, ${now})`;
-        const client = yield* HttpApiTest.groups(AdminApi, ["admin"]);
+        const client = yield* HttpApiTest.groups(
+          HttpApi.make(KrakstackAuthApi.identifier).add(KrakstackAuthApi.groups.admin),
+          ["admin"],
+        );
         const query = {
           page: 0,
           pageSize: 10,

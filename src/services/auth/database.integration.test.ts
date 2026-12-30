@@ -5,7 +5,7 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { UserMetadata } from "@krak-stack/auth/schema";
 import { proxyOriginHeaders } from "@krak-stack/auth/server";
 
-import { apiHandler } from "@/api-handler.server";
+import { apiHandler } from "../../../tests/api-handler";
 import { ApiKeyRow, UserRow } from "@/db/schema";
 import { sqlTestLayer } from "@/services/database";
 import { createAuth } from "./config";

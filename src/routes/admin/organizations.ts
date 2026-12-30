@@ -10,7 +10,7 @@ import { m } from "@/paraglide/messages";
 import { AdminOrganizationsTable } from "@krak-stack/auth/admin-organizations/html";
 import { AdminOrganizationFormLive } from "@krak-stack/auth/admin-organization-form/html";
 import { Button } from "@/components/effectcn/button";
-import { Scope } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 const Message = UiSchema.TaggedEnum({
   Search: { search: Schema.toType(Query) },
   Create: {},

@@ -1,5 +1,6 @@
 import { Docs } from "@krak-stack/registry/docs";
-import { docsRuntime } from "@/lib/docs.server";
+import { Effect } from "effect";
+import { HttpServerResponse } from "effect/http";
 
 const origin = "https://auth.krakstack.net";
 
@@ -10,8 +11,8 @@ const escapeXml = (value: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-const sitemap = async () => {
-  const pages = await docsRuntime.runPromise(Docs.use((docs) => docs.navigation("en")));
+export const sitemapResponse = Effect.gen(function* () {
+  const pages = yield* Docs.use((docs) => docs.navigation("en"));
   const paths = ["/", ...pages.map((page) => page.path)];
   const urls = paths.flatMap((path) =>
     (["en", "fr"] as const).map((locale) => {
@@ -25,16 +26,12 @@ const sitemap = async () => {
     }),
   );
 
-  return `<?xml version="1.0" encoding="UTF-8"?>
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.join("\n")}
 </urlset>`;
-};
-
-export const sitemapResponse = async () =>
-  new Response(await sitemap(), {
-    headers: {
-      "cache-control": "public, max-age=3600",
-      "content-type": "application/xml; charset=utf-8",
-    },
+  return HttpServerResponse.text(xml, {
+    contentType: "application/xml; charset=utf-8",
+    headers: { "cache-control": "public, max-age=3600" },
   });
+});

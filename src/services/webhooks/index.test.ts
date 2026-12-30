@@ -9,7 +9,7 @@ import { Etag, HttpClient, HttpClientResponse, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql";
 import { WorkflowEngine } from "effect/workflow";
-import { AdminApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { createAuth } from "@/services/auth/config";
 import { adminAuthMiddlewareLayer } from "@/services/auth/middleware.server";
 import { sqlTestLayer } from "@/services/database";
@@ -141,8 +141,8 @@ describe.skipIf(!hasTestDatabase)(
             auditRun: async () => {},
           });
           const context = yield* Effect.promise(() => auth.$context);
-          const api = HttpApi.make("AdminApi").add(
-            AdminApi.groups.projectWebhooks,
+          const api = HttpApi.make(KrakstackAuthApi.identifier).add(
+            KrakstackAuthApi.groups.projectWebhooks,
           );
           const web = HttpRouter.toWebHandler(
             HttpApiBuilder.layer(api).pipe(

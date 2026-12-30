@@ -7,7 +7,7 @@ import { Query } from "@krak-stack/registry/query";
 import { readSearch, replaceSearch } from "@/components/table-search";
 import { m } from "@/paraglide/messages";
 import { AdminUsersTableWithTotal } from "@krak-stack/auth/admin-users/html";
-import { Scope } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 
 const Message = UiSchema.TaggedEnum({
   Search: { search: Schema.toType(Query) },

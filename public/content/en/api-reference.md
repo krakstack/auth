@@ -16,11 +16,9 @@ Use the generated contracts for exact methods, paths, schemas, and responses. Th
 
 ## Interactive explorer
 
-Open the [Scalar API explorer](/api/docs). It currently includes:
+Explore the KrakStack Auth API in [Scalar](/api/docs) or download the [OpenAPI document](/api/openapi.json).
 
-- `Auth API` from `/api/auth-openapi.json`, combining Krakstack service and administrative contracts
-- `Better Auth` from `/api/auth/open-api/generate-schema`
-- `Trusted Backend API` from `/api/backend-openapi.json`
+For native authentication routes, see the [Better Auth schema](/api/auth/open-api/generate-schema).
 
 Treat runtime middleware as authoritative when a generated contract does not display security consistently.
 

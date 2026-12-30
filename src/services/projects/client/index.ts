@@ -1,6 +1,7 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
 import { Command, UiHttpApi } from "effect/ui";
-import { AdminApiClient, adminTarget, Scope } from "@/api-client";
+import { apiTarget, KrakstackAuthApiClient } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { assetPath } from "@/lib/assets";
 import { DashboardStatsQuery } from "@krak-stack/auth/admin";
 import { CreateProjectPayload } from "../schema";
@@ -9,7 +10,7 @@ import {
   AuthEmailTestPayload,
   AuthEmailSettings,
 } from "@/services/auth-emails/schema";
-const target = { ...adminTarget, group: "projects" } as const;
+const target = { ...apiTarget, group: "projects" } as const;
 export class ListProjects extends UiHttpApi.QueryService<ListProjects>()("Auth/ListProjects", {
   ...target,
   endpoint: "listProjects",
@@ -91,7 +92,7 @@ export class SaveProject extends Command.Service<SaveProject>()("Projects/Save",
 }) {
   static layer = this.toLayer(
     Effect.gen(function* () {
-      const { projects } = yield* AdminApiClient;
+      const { projects } = yield* KrakstackAuthApiClient;
       return ({ id, file, payload }) =>
         Effect.gen(function* () {
           let logo = payload.logo;

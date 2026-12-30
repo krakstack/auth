@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { ProjectScope } from "@/api-client";
+import { ProjectScope } from "@/services/admin/client/schema";
 import { field, submit, toggle, Status, failed, loading } from "@/components/fields";
 import { choice } from "@/components/choice";
 import { m } from "@/paraglide/messages";

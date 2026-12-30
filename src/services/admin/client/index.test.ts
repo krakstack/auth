@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { Query } from "effect/ui";
 import { vi } from "vitest";
-import { AdminApiClient } from "@/api-client";
+import { KrakstackAuthApiClient } from "@/api-client";
 import { DashboardStats } from "./index";
 
 it.effect("sends the chart range and isolates concurrent dashboard reads by session", () =>
@@ -34,7 +34,7 @@ it.effect("sends the chart range and isolates concurrent dashboard reads by sess
           Layer.merge(
             Query.layer(),
             DashboardStats.layer.pipe(
-              Layer.provide(AdminApiClient.layer("https://example.invalid")),
+              Layer.provide(KrakstackAuthApiClient.layer("https://example.invalid")),
             ),
           ),
         ),

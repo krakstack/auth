@@ -1,7 +1,7 @@
 import { Cause, Effect, Option, Schema } from "effect";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 
-import { AdminApi, FrontendApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { BetterAuthRequest } from "@/services/auth/better-auth-request";
 import { uploadImageFromMultipart } from "@/services/s3/upload";
 
@@ -25,8 +25,8 @@ const internalServerError = (cause: unknown) => {
   return new HttpApiError.InternalServerError({});
 };
 
-export const publicOAuthClientsApiHandler = HttpApiBuilder.group(
-  FrontendApi,
+export const publicOAuthClientsHandler = HttpApiBuilder.group(
+  KrakstackAuthApi,
   "publicOAuthClients",
   (handlers) =>
     handlers.handle("getOAuthClientConfig", ({ params }) =>
@@ -42,8 +42,8 @@ export const publicOAuthClientsApiHandler = HttpApiBuilder.group(
     ),
 );
 
-export const adminOAuthClientsApiHandler = HttpApiBuilder.group(
-  AdminApi,
+export const adminOAuthClientsHandler = HttpApiBuilder.group(
+  KrakstackAuthApi,
   "oauthClients",
   (handlers) =>
     handlers

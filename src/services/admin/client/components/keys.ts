@@ -10,7 +10,7 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { CopyButton } from "@krak-stack/registry/copy-button/html";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
-import { Scope } from "@/api-client";
+import { Scope } from "../schema";
 import { Button } from "@/components/effectcn/button";
 import { field, failed, Status, submit, toggle } from "@/components/fields";
 import { m } from "@/paraglide/messages";

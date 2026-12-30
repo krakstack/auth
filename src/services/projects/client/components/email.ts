@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 import { ChevronDown, Send } from "@krak-stack/registry/lucide-effect";
 import { Form } from "effect/ui/kit";
 import { UnsavedChangesGuard } from "@krak-stack/registry/unsaved-changes-guard/html";
-import { Scope } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { Button } from "@/components/effectcn/button";
 import { inputVariants } from "@/components/effectcn/input";
 import { choice } from "@/components/choice";

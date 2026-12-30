@@ -1,8 +1,9 @@
 import { Layer, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
-import { adminTarget, Scope } from "@/api-client";
+import { apiTarget } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { ProjectMcpSettings } from "../schema";
-const target = { ...adminTarget, group: "projectMcp" } as const;
+const target = { ...apiTarget, group: "projectMcp" } as const;
 export class GetProjectMcp extends UiHttpApi.QueryService<GetProjectMcp>()("Auth/GetProjectMcp", {
   ...target,
   endpoint: "getProjectMcp",

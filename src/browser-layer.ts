@@ -1,5 +1,5 @@
 import { Layer } from "effect";
-import { AdminApiClient } from "./api-client";
+import { KrakstackAuthApiClient } from "./api-client";
 import { adminLayer } from "./services/admin/client";
 import { domainsLayer } from "./services/domains/client";
 import { projectsLayer } from "./services/projects/client";
@@ -16,4 +16,10 @@ export const adminBrowserLayer = (baseUrl?: string) =>
     oauthLayer,
     webhooksLayer,
     auditLayer,
-  ).pipe(Layer.provideMerge(AdminApiClient.layer(baseUrl)));
+  ).pipe(
+    Layer.provideMerge(
+      baseUrl
+        ? KrakstackAuthApiClient.layer(baseUrl)
+        : KrakstackAuthApiClient.live,
+    ),
+  );

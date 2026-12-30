@@ -12,7 +12,7 @@ const PrivateSite = Component.lazy("PrivateSite", async () => {
     import("./routes/private"),
     import("./browser-layer"),
   ]);
-  return PrivateSite.pipe(Component.provide(adminBrowserLayer(location.origin)));
+  return PrivateSite.pipe(Component.provide(adminBrowserLayer()));
 });
 
 // The server renders the loading state. Start session queries only after

@@ -2,8 +2,9 @@ import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
 import { Config, Effect, Layer } from "effect";
 import {
   HttpEffect,
+  HttpMiddleware,
   HttpRouter,
-  HttpServerRequest,
+  HttpServerResponse,
   HttpStaticServer,
 } from "effect/http";
 
@@ -16,33 +17,30 @@ const routes = Layer.unwrap(
     } = yield* Effect.promise(() => import(entry));
     yield* Effect.addFinalizer(() => Effect.promise(app.dispose));
     const handle = HttpEffect.fromWebHandler(app.handler);
+    const compress = HttpMiddleware.compression();
     const files = yield* HttpStaticServer.make({
       root: "./dist/client",
       index: undefined,
       cacheControl: "public, max-age=3600",
     });
-    return Layer.mergeAll(
-      HttpStaticServer.layer({
-        root: "./dist/client/assets",
-        prefix: "/assets",
-        cacheControl: "public, max-age=31536000, immutable",
-      }),
-      HttpRouter.add(
-        "*",
-        "*",
-        HttpServerRequest.HttpServerRequest.use(({ method, url }) =>
-          (method === "GET" || method === "HEAD") && !url.startsWith("/api/")
-            ? files.pipe(
-                Effect.catchReason(
-                  "HttpServerError",
-                  "RouteNotFound",
-                  () => handle,
-                ),
-              )
-            : handle,
+    const publicFile = files.pipe(
+      Effect.flatMap((file) => compress(Effect.succeed(file))),
+      Effect.catchReason("HttpServerError", "RouteNotFound", () => handle),
+    );
+    const assets = files.pipe(
+      Effect.map(
+        HttpServerResponse.setHeader(
+          "cache-control",
+          "public, max-age=31536000, immutable",
         ),
       ),
+      compress,
     );
+    return HttpRouter.add("*", "*", ({ method, url }) => {
+      if ((method !== "GET" && method !== "HEAD") || url.startsWith("/api/"))
+        return handle;
+      return url.startsWith("/assets/") ? assets : publicFile;
+    });
   }),
 );
 

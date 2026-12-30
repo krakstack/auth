@@ -3,7 +3,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { CopyButton } from "@krak-stack/registry/copy-button/html";
-import { ProjectScope } from "@/api-client";
+import { ProjectScope } from "@/services/admin/client/schema";
 import { field, failed, loading, Status, submit } from "@/components/fields";
 import { Button } from "@/components/effectcn/button";
 import { m } from "@/paraglide/messages";

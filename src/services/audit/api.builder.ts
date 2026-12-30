@@ -2,11 +2,11 @@ import { Events } from "@krak-stack/registry/events";
 import { Effect } from "effect";
 import { eventOrganizationId } from "@/services/database";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
-import { AdminApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 
 // The audit log belongs to the instance, regardless of the caller's active organization.
 export const auditHandler = HttpApiBuilder.group(
-  AdminApi,
+  KrakstackAuthApi,
   "audit",
   (handlers) =>
     handlers.handle("listAudit", ({ query }) =>

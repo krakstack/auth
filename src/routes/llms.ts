@@ -1,3 +1,5 @@
+import { HttpServerResponse } from "effect/http";
+
 const content = `# KrakStack Auth
 
 > KrakStack Auth is an open-source, self-hosted Better Auth server for TypeScript applications.
@@ -22,10 +24,9 @@ const content = `# KrakStack Auth
 - KrakStack registry: https://krakstack.net
 `;
 
-export const llmsResponse = () =>
-  new Response(content, {
-    headers: {
-      "cache-control": "public, max-age=3600",
-      "content-type": "text/plain; charset=utf-8",
-    },
-  });
+export const llmsResponse = HttpServerResponse.text(content, {
+  headers: {
+    "cache-control": "public, max-age=3600",
+    "content-type": "text/plain; charset=utf-8",
+  },
+});

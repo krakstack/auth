@@ -7,14 +7,14 @@ import { Effect, Layer, Schema } from "effect";
 import { Etag, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql";
-import { AdminApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { createAuth } from "@/services/auth/config";
 import { adminAuthMiddlewareLayer } from "@/services/auth/middleware.server";
 import { InstanceEvents, sqlTestLayer } from "@/services/database";
 import { auditHandler } from "./api.builder";
 import { testEventsLayer } from "./test-layer";
 
-const AuditOnlyApi = HttpApi.make("AdminApi").add(AdminApi.groups.audit);
+const AuditOnlyApi = HttpApi.make(KrakstackAuthApi.identifier).add(KrakstackAuthApi.groups.audit);
 
 describe.skipIf(!hasTestDatabase)(
   "audit read HTTP authorization",

@@ -8,7 +8,7 @@ import {
 import { Events } from "@krak-stack/registry/events";
 import { authenticationActivitySummary } from "@/services/authentication-activity";
 
-import { AdminApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { assetKey } from "@/lib/assets";
 import { s3Bucket } from "@/services/s3/config";
 import { ApiKeyRow, ResourcePreviewRow } from "@/db/schema";
@@ -248,8 +248,8 @@ export const resetApiKeyRateLimit = Effect.fn("Admin.resetApiKeyRateLimit")(
   },
 );
 
-export const adminApiHandler = HttpApiBuilder.group(
-  AdminApi,
+export const adminHandler = HttpApiBuilder.group(
+  KrakstackAuthApi,
   "admin",
   (handlers) =>
     handlers

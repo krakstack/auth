@@ -1,10 +1,10 @@
 import { Effect } from "effect";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
-import { AdminApi } from "@/api";
+import { KrakstackAuthApi } from "@/api";
 import { ProjectWebhooks } from "./index";
 
 export const projectWebhooksHandler = HttpApiBuilder.group(
-  AdminApi,
+  KrakstackAuthApi,
   "projectWebhooks",
   (handlers) =>
     handlers

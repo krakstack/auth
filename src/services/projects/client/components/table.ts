@@ -8,7 +8,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout/html";
-import { Scope } from "@/api-client";
+import { Scope } from "@/services/admin/client/schema";
 import { Button } from "@/components/effectcn/button";
 import { failed } from "@/components/fields";
 import { m } from "@/paraglide/messages";
