@@ -283,6 +283,7 @@
   "audit_event_oauth_client_updated": "Client OAuth mis à jour",
   "audit_event_oauth_client_deleted": "Client OAuth supprimé",
   "audit_event_oauth_client_secret_rotated": "Secret du client OAuth renouvelé",
+  "audit_event_oauth_client_keys_rotated": "Clés du client OAuth renouvelées",
   "audit_event_oauth_client_project_assigned": "Client OAuth associé au projet",
   "audit_event_oauth_consent_updated": "Consentement OAuth mis à jour",
   "audit_event_oauth_consent_deleted": "Consentement OAuth supprimé",

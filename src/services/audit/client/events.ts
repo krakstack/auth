@@ -89,6 +89,10 @@ export const auditEventOptions = () => {
       label: m.audit_event_oauth_client_secret_rotated(),
     },
     {
+      value: "oauth_client.keys_rotated",
+      label: m.audit_event_oauth_client_keys_rotated(),
+    },
+    {
       value: "oauth_consent.updated",
       label: m.audit_event_oauth_consent_updated(),
     },

@@ -72,6 +72,7 @@ const actions = new Map(
     "/oauth2/update-client": "oauth_client.updated",
     "/oauth2/delete-client": "oauth_client.deleted",
     "/oauth2/client/rotate-secret": "oauth_client.secret_rotated",
+    "/oauth2/client/rotate-keys": "oauth_client.keys_rotated",
     "/oauth2/update-consent": "oauth_consent.updated",
     "/oauth2/delete-consent": "oauth_consent.deleted",
     "POST /admin/oauth2/resources": "oauth_resource.created",

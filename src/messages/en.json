@@ -283,6 +283,7 @@
   "audit_event_oauth_client_updated": "OAuth client updated",
   "audit_event_oauth_client_deleted": "OAuth client deleted",
   "audit_event_oauth_client_secret_rotated": "OAuth client secret rotated",
+  "audit_event_oauth_client_keys_rotated": "OAuth client keys rotated",
   "audit_event_oauth_client_project_assigned": "OAuth client assigned to project",
   "audit_event_oauth_consent_updated": "OAuth consent updated",
   "audit_event_oauth_consent_deleted": "OAuth consent deleted",

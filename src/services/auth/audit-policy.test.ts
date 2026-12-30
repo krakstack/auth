@@ -55,6 +55,8 @@ describe("configured native endpoint audit inventory", () => {
         "oauth_client.updated",
         ["/oauth2/update-client", "/admin/oauth2/update-client"],
       ],
+      ["oauth_client.secret_rotated", ["/oauth2/client/rotate-secret"]],
+      ["oauth_client.keys_rotated", ["/oauth2/client/rotate-keys"]],
     ] as const) {
       for (const path of paths)
         expect(nativeAuditOperation(path, "POST")).toBe(operation);

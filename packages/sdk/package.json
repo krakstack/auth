@@ -82,22 +82,22 @@
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@better-auth/core": "1.7.7",
-    "libphonenumber-js": "^1.13.16"
+    "@better-auth/core": "1.7.32",
+    "libphonenumber-js": "^1.13.19"
   },
   "devDependencies": {
-    "@base-ui/react": "^1.8.0",
+    "@base-ui/react": "^1.10.0",
     "@krak-stack/registry": "0.11.47",
-    "@playwright/test": "1.65.0",
-    "@tanstack/react-router": "^1.170.38",
-    "@tanstack/react-virtual": "^3.14.13",
-    "@types/react": "^19.3.0",
+    "@playwright/test": "1.66.1",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-virtual": "^3.15.4",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "class-variance-authority": "^0.7.1",
     "input-otp": "^1.5.0",
-    "lucide-react": "^1.47.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "peerDependencies": {
     "@base-ui/react": "^1.8.0",

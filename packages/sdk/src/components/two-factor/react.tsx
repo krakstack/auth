@@ -39,11 +39,7 @@ const TwoFactorModel = React.component(twoFactorOptions).make(twoFactorBehaviour
 const bindTwoFactor = (refreshSession: ReturnType<typeof useRefreshAuthSession>) =>
   TwoFactorModel.pipe(
     Component.provide(
-      RunTwoFactor.layer(() =>
-        refreshSession().pipe(
-          Effect.match({ onSuccess: () => true, onFailure: () => false }),
-        ),
-      ),
+      RunTwoFactor.layer(() => Effect.isSuccess(refreshSession())),
     ),
   );
 

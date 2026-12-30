@@ -16,7 +16,7 @@ const Sync = Mount.make(
     authHttpClient(baseUrl, () => locale).pipe(
       Effect.flatMap((client) => client.auth.updateUser({ payload: { locale } })),
       Effect.tap(() => Effect.sync(notifyAuthChange)),
-      Effect.match({ onSuccess: () => false, onFailure: () => true }),
+      Effect.isFailure,
     ),
 );
 
