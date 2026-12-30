@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
@@ -10,7 +11,7 @@ import { testEventsLayer } from "@/services/audit/test-layer";
 import { sqlTestLayer } from "@/services/database";
 import { OAuthClients } from ".";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "OAuth audit boundaries",
   () => {
     it.effect(

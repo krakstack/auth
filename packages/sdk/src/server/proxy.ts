@@ -1,10 +1,11 @@
-import { Effect, type Redacted, Schema } from "effect";
+import { Effect, Option, type Redacted, Schema } from "effect";
 import {
   Cookies,
   FetchHttpClient,
   Headers as HttpHeaders,
   HttpClient,
   HttpClientRequest,
+  HttpClientResponse,
   HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
@@ -160,17 +161,19 @@ export const proxyAuthRequest = async (
   baseUrl: string | URL,
   options?: ProxyAuthRequestOptions,
 ) => {
-  const originHeaders = await Effect.runPromise(
-    proxyOriginHeaders(request, options?.apiKey),
+  const response = await Effect.runPromise(
+    upstream(request, baseUrl, options).pipe(
+      // The standalone Web adapter has no trusted parent trace to propagate.
+      Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+      Effect.provide(FetchHttpClient.layer),
+      Effect.map((result) => Option.getOrThrow(HttpClientResponse.toWeb(result))),
+    ),
   );
-  const response = await fetch(proxyRequest(request, baseUrl, originHeaders), {
-    redirect: "manual",
-  });
 
   return proxyResponse(request, response, options);
 };
 
-export const proxyAuthRequestEffect = (
+const upstream = (
   request: Request,
   baseUrl: string | URL,
   options?: ProxyAuthRequestOptions,
@@ -178,7 +181,7 @@ export const proxyAuthRequestEffect = (
   Effect.gen(function* () {
     const originHeaders = yield* proxyOriginHeaders(request, options?.apiKey);
     const redactedNames = yield* HttpHeaders.CurrentRedactedNames;
-    const response = yield* HttpClient.execute(
+    return yield* HttpClient.execute(
       HttpClientRequest.fromWeb(proxyRequest(request, baseUrl, originHeaders)),
     ).pipe(
       Effect.provideService(HttpHeaders.CurrentRedactedNames, [
@@ -190,6 +193,15 @@ export const proxyAuthRequestEffect = (
         redirect: "manual",
       }),
     );
+  });
+
+export const proxyAuthRequestEffect = (
+  request: Request,
+  baseUrl: string | URL,
+  options?: ProxyAuthRequestOptions,
+) =>
+  Effect.gen(function* () {
+    const response = yield* upstream(request, baseUrl, options);
     const cookieDomain = sharedCookieDomain(request, options);
     const cookies = Cookies.fromSetCookie(
       Cookies.toSetCookieHeaders(response.cookies).map((cookie) =>

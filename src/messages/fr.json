@@ -562,7 +562,6 @@
   "admin_ban_description": "Êtes-vous sûr de vouloir bannir {name} ({email}) ? Il ne pourra plus se connecter.",
   "admin_unban_title": "Débannir l'utilisateur",
   "admin_unban_description": "Êtes-vous sûr de vouloir débannir {name} ({email}) ? Il pourra se reconnecter.",
-  "admin_error_access_required": "Accès administrateur requis.",
   "admin_error_ban": "Impossible de bannir l'utilisateur.",
   "admin_error_unban": "Impossible de débannir l'utilisateur.",
   "admin_organizations_title": "Organisations",

@@ -32,8 +32,9 @@ export const AdminUserColumnFilter = ColumnFilter.check(
     switch (filter.id) {
       case "name":
       case "email":
-      case "role":
         return filter.kind === "text";
+      case "role":
+        return filter.kind === "text" || filter.kind === "values";
       case "emailVerified":
       case "banned":
         return filter.kind === "boolean";

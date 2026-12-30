@@ -177,9 +177,9 @@ const Table = Html.component(adminUsersTableOptions).make({
         alert(model.impersonationError || m.admin_error_impersonate),
       DataTable(h, {
         props: {
-          className: h.props.className,
+          ...(h.props.className && { className: h.props.className }),
           initialState: { columnVisibility: { projects: false } },
-          locale: h.props.locale,
+          ...(h.props.locale && { locale: h.props.locale }),
           label: m.admin_table,
           columnDefs: columns(m, users),
           rowData: users.map((user) =>
@@ -194,7 +194,7 @@ const Table = Html.component(adminUsersTableOptions).make({
           state: search,
           status: {
             loading,
-            error: failed ? m.admin_error_access_required : undefined,
+            ...(failed && { error: m.admin_error_load_users }),
           },
           sortMode: "server",
           features: {

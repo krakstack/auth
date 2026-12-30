@@ -19,11 +19,12 @@ Krakstack Auth currently mixes Vite build-time values with server runtime config
 | Variable                              | Purpose                                                    |
 | ------------------------------------- | ---------------------------------------------------------- |
 | `VITE_SITE_URL`                       | Public application origin compiled into browser assets     |
-| `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` | Organization that gates the admin route                    |
 
 The official production workflow supplies official-instance values. The published image is therefore not currently demonstrated to be a generic runtime-configurable artifact. Build a deployment-specific image until runtime public configuration or a generic image pipeline is available.
 
 ## Core runtime values
+
+When upgrading, keep the previous `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` available to migration 10. It records the existing audit and activity partition in the database. Fresh installations can omit it.
 
 | Variable                       | Requirement                                                                 |
 | ------------------------------ | --------------------------------------------------------------------------- |

@@ -1,3 +1,5 @@
+import { hasTestDatabase } from "@/lib/test-config";
+import { ConfigProvider } from "effect";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Redacted, Schema } from "effect";
@@ -14,7 +16,7 @@ import { testEventsLayer } from "@/services/audit/test-layer";
 import { sqlTestLayer } from "@/services/database";
 import { Domains } from ".";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "domain audit boundaries",
   () => {
     it.effect(
@@ -50,7 +52,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           const sql = yield* SqlClient.SqlClient;
           const domains = yield* Domains;
           const events = yield* Events;
-          vi.stubEnv("AUTH_CLOUDFLARE_ZONE_ID", "private-zone");
           const rejected = {
             ...events,
             track: vi.fn(() =>
@@ -159,14 +160,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             yield* sql`DELETE FROM events WHERE payload_json::text LIKE ${`%${domain.id}%`}`;
           }).pipe(
             Effect.ensuring(
-              Effect.gen(function* () {
-                vi.unstubAllEnvs();
-                yield* sql`DELETE FROM domains WHERE hostname = ${hostname}`;
-              }).pipe(Effect.orDie),
+              sql`DELETE FROM domains WHERE hostname = ${hostname}`.pipe(Effect.orDie),
             ),
           );
         }).pipe(
           Effect.provideServiceEffect(Domains, Domains.make),
+          Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({
+            AUTH_CLOUDFLARE_ZONE_ID: "private-zone",
+          })),
           Effect.provideService(HttpClient.HttpClient, http),
           Effect.provideService(
             Credentials,

@@ -175,10 +175,8 @@ export const AdminOrganizationForm = Html.component({
                 },
                 view: (combobox) =>
                   h.div.children(
-                    ComboboxButton(h, combobox, {
-                      element: field.control(h.button),
-                      class: "w-full",
-                    }).attr("aria-labelledby", parentLabel),
+                    field.control(ComboboxButton(h, combobox, { class: "w-full" }))
+                      .attr("aria-labelledby", parentLabel),
                     ComboboxPositioner(h, combobox).children(
                       ComboboxPopup(h, combobox)
                         .attr("aria-labelledby", parentLabel)
@@ -186,16 +184,16 @@ export const AdminOrganizationForm = Html.component({
                           ComboboxSearchInput(
                             h,
                             combobox,
-                            m.organization_parent_search,
+                            { placeholder: m.organization_parent_search },
                           ),
                           ComboboxEmpty(h, combobox).children(
                             m.organization_parent_empty,
                           ),
                           ComboboxList(h, combobox).children(
                             combobox.items.map(({ label, value }) =>
-                              ComboboxItem(h, combobox, value).children(
+                              ComboboxItem(h, combobox, { value }).children(
                                 label,
-                                ComboboxItemIndicator(h, combobox, value),
+                                ComboboxItemIndicator(h, combobox, { value }),
                               ),
                             ),
                           ),

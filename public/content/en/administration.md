@@ -16,9 +16,9 @@ The administration UI manages identity infrastructure rather than consumer appli
 
 ## Bootstrap constraint
 
-The current admin route requires an authenticated user and membership in the organization identified by `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID`. That value is compiled into the client build. A generic first-administrator bootstrap flow is not currently documented or implemented as a runtime-only operation.
+The dashboard requires a signed-in account whose global `user.role` includes `admin`. Organization membership is optional. Owning or administering an organization alone does not grant access. Opening the dashboard preserves the active organization.
 
-Before deploying a custom build, establish the administration organization and supply its ID at build time. Do not assume that changing this `VITE_*` value on an already-built container changes the admin boundary.
+For an empty local development database, run `LOCAL_ADMIN_EMAIL=admin@example.test bun dev` and choose a password at the prompt. This command never promotes an existing account.
 
 ## Projects and branding
 

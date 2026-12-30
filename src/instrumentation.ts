@@ -1,3 +1,4 @@
+import { Config, Effect } from "effect";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import {
@@ -12,13 +13,14 @@ const spanProcessors: SpanProcessor[] = [
   new BatchSpanProcessor(new OTLPTraceExporter()),
 ];
 
-if (process.env.OTEL_TRACES_EXPORTER?.split(",").includes("console")) {
+const exporters = Effect.runSync(Config.String("OTEL_TRACES_EXPORTER").pipe(Config.withDefault("")));
+if (exporters.split(",").includes("console")) {
   spanProcessors.push(new SimpleSpanProcessor(new ConsoleSpanExporter()));
 }
 
 const provider = new NodeTracerProvider({
   resource: resourceFromAttributes({
-    "service.name": process.env.OTEL_SERVICE_NAME ?? "krakstack-auth",
+    "service.name": Effect.runSync(Config.String("OTEL_SERVICE_NAME").pipe(Config.withDefault("krakstack-auth"))),
   }),
   spanProcessors,
 });

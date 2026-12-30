@@ -1,8 +1,7 @@
 import { Effect, Layer, Schema } from "effect";
-import { Router } from "effect/ui";
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 import { docsBrowserDocumentLayer } from "@krak-stack/registry/docs/client";
-import { BrowserRoutes, SiteRoute } from "./router";
+import { BrowserRoutes } from "./router";
 import { SiteApp } from "./site-app";
 import { Navigate } from "./navigation";
 import { telemetry } from "./lib/api-runtime";
@@ -16,12 +15,10 @@ const mount = Effect.gen(function* () {
         server: "http://127.0.0.1:4774",
       })
     : Layer.empty;
-  const ui = HtmlHydrate.hydrate(
-    SiteApp,
-    Router.props(SiteRoute),
-    element,
-    yield* Schema.decodeUnknownEffect(State)(document.getElementById("state")?.textContent),
+  const state = yield* Schema.decodeUnknownEffect(State)(
+    document.getElementById("state")?.textContent,
   );
+  const ui = HtmlHydrate.hydrate(SiteApp, HtmlHydrate.decodeProps(SiteApp, state), element, state);
   const app = ui.pipe(
     Layer.provide([
       Navigate.layer.pipe(

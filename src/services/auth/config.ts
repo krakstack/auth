@@ -17,7 +17,8 @@ import { APIError } from "@better-auth/core/error";
 import { organizationSso } from "./sso";
 import { SsoSessionContext, ssoIdpOrigins } from "./sso/schema";
 import { isAPIError } from "better-auth/api";
-import { Data, Effect, Option, Schema } from "effect";
+import { Config, Data, Effect, Option, Redacted, Schema } from "effect";
+import { googleConfigured, googleCredentials, nodeEnvironment, readServerConfig } from "@/lib/server-config";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { IdRow, OrganizationRow, RoleRow, UserRow } from "@/db/schema";
 import { coreSqlFields, withSqlNames } from "./database-schema";
@@ -76,7 +77,7 @@ class PersonalOrganizationProvisionError extends Data.TaggedError(
   readonly cause: unknown;
 }> {}
 
-const isDev = process.env.NODE_ENV === "development";
+const isDev = nodeEnvironment() === "development";
 
 const apiKeyRateLimit = {
   enabled: true,
@@ -236,8 +237,6 @@ const validateOrganizationParent = ({
     }
   });
 
-const googleClientId = process.env.GOOGLE_CLIENT_ID;
-const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 const projectContextCookie = "krakstack-auth.project_context";
 
 const organizationSlugPart = (value: string) =>
@@ -487,15 +486,17 @@ export const createAuth = ({
   };
   const origin = authOrigin();
   oauthOptions.resources = mcpResource ? [origin, mcpResource] : [origin];
-  const secret = process.env.APP_SECRET;
+  const secret = Redacted.value(readServerConfig(
+    Config.Redacted("APP_SECRET").pipe(Config.withDefault(Redacted.make(""))),
+  ));
   if (!secret || secret.length < 32) throw new Error("APP_SECRET must be at least 32 characters");
   const socialProviderOptions =
-    googleClientId && googleClientSecret
+    googleConfigured && googleCredentials
       ? {
           socialProviders: {
             google: {
-              clientId: googleClientId,
-              clientSecret: googleClientSecret,
+              clientId: googleCredentials.clientId,
+              clientSecret: Redacted.value(googleCredentials.clientSecret),
             },
           },
         }

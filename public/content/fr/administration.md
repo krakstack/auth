@@ -16,9 +16,9 @@ L'interface d'administration gère l'infrastructure d'identité, pas les donnée
 
 ## Contrainte d'amorçage
 
-La route admin actuelle exige un utilisateur authentifié et membre de l'organisation identifiée par `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID`. Cette valeur est intégrée à la compilation du client. Aucun flux générique de premier administrateur n'est actuellement disponible comme opération uniquement définie à l'exécution.
+Le tableau de bord exige un compte connecté dont le rôle global `user.role` comprend `admin`. L’appartenance à une organisation est facultative. Être propriétaire ou administrateur d’une organisation ne suffit pas pour obtenir cet accès. L’ouverture du tableau de bord conserve l’organisation active.
 
-Avant une compilation personnalisée, établissez l'organisation d'administration et fournissez son ID à la compilation. Modifier cette valeur `VITE_*` sur un conteneur déjà construit ne modifie pas la frontière admin.
+Pour une base de développement locale vide, lancez `LOCAL_ADMIN_EMAIL=admin@example.test bun dev` et choisissez un mot de passe à l’invite. Cette commande ne promeut jamais un compte existant.
 
 ## Projets et marque
 

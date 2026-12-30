@@ -1,6 +1,8 @@
+import { nodeEnvironment, siteUrl } from "./server-config";
+
 export const authOrigin = () => {
-  const url = process.env.VITE_SITE_URL;
-  if (!url && process.env.NODE_ENV === "development")
+  const url = siteUrl();
+  if (!url && nodeEnvironment() === "development")
     return "http://localhost:3001";
   if (!url) throw new Error("VITE_SITE_URL is required");
   const site = new URL(url);

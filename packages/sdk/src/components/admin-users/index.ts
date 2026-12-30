@@ -32,7 +32,7 @@ const defaultMessages = {
     admin_column_unverified: "Unverified",
     admin_column_user: "User",
     admin_column_verified: "Verified",
-    admin_error_access_required: "Admin access is required.",
+    admin_error_load_users: "Could not load users. Refresh the table to try again.",
     admin_error_impersonate: "Unable to impersonate user.",
     admin_status_active: "Active",
     admin_status_banned: "Banned",
@@ -50,7 +50,7 @@ const defaultMessages = {
     admin_column_unverified: "Non vérifié",
     admin_column_user: "Utilisateur",
     admin_column_verified: "Vérifié",
-    admin_error_access_required: "Accès administrateur requis.",
+    admin_error_load_users: "Impossible de charger les utilisateurs. Actualisez le tableau pour réessayer.",
     admin_error_impersonate:
       "Impossible d'emprunter l'identité de l'utilisateur.",
     admin_status_active: "Actif",

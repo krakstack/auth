@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer } from "effect";
 import { CloudflareLive } from "./cloudflare";
@@ -8,7 +9,7 @@ import { Projects } from "@/services/projects";
 import { testEventsLayer } from "@/services/audit/test-layer";
 import { Domains } from ".";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "Domains SQL persistence",
   () => {
     it.effect(

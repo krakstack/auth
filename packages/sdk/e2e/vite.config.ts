@@ -1,7 +1,10 @@
-import { fileURLToPath } from "node:url";
+import { Effect, Path } from "effect";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
+
+const fileURLToPath = (url: URL) =>
+  Effect.runSync(Path.Path.use((path) => path.fromFileUrl(url)).pipe(Effect.provide(Path.layer)));
 
 export default defineConfig({
   envDir: false,

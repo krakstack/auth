@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
+import { Menu } from "effect/ui/kit";
 import {
   ArrowRight,
   Blocks,
@@ -7,6 +8,7 @@ import {
   Check,
   Globe2,
   KeyRound,
+  Menu as MenuIcon,
   Network,
   Paintbrush,
   ServerCog,
@@ -15,6 +17,7 @@ import {
 } from "@krak-stack/registry/lucide-effect";
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
 import { buttonVariants } from "@/components/effectcn/button";
+import { MenuLinkItem, MenuPopup, MenuPositioner, MenuTrigger } from "@/components/effectcn/menu";
 import { Preferences } from "@/components/preferences";
 import { m } from "@/paraglide/messages";
 import { localizeHref } from "@/paraglide/runtime";
@@ -66,6 +69,46 @@ const features = [
   },
 ];
 
+const MobileMenu = Html.component({
+  name: "HomeMobileMenu",
+  model: Schema.Boolean,
+  message: Schema.Boolean,
+  restore: false,
+}).make({
+  init: () => false,
+  update: (_, open) => open,
+  view: (h, open) => {
+    const items = [
+      { value: "docs", label: m.home_view_docs(), href: localizeHref("/docs") },
+      { value: "github", label: m.home_github(), href: "https://github.com/krakcons/krakstack-auth" },
+    ];
+    return Menu(h, {
+      props: { open, align: "end", items },
+      onEmit: {
+        RequestedOpen: () => true,
+        RequestedClose: () => false,
+        Picked: () => undefined,
+        Highlighted: () => undefined,
+        RequestedQuery: () => undefined,
+        Settled: () => undefined,
+      },
+      view: (menu) =>
+        h.div.class("md:hidden").children(
+          MenuTrigger(h, menu, { size: "icon", class: "size-9 shadow-xs" })
+            .attr("aria-label", m.home_menu())
+            .children(MenuIcon(h)),
+          MenuPositioner(h, menu).children(
+            MenuPopup(h, menu).children(
+              ...items.map(({ value, label, href }) =>
+                MenuLinkItem(h, menu, { value, href, closeOnClick: true }).children(label),
+              ),
+            ),
+          ),
+        ),
+    });
+  },
+});
+
 export const Home = Html.component({
   name: "Home",
   model: Schema.Null,
@@ -115,19 +158,7 @@ export const Home = Html.component({
                     ),
                   m.home_github(),
                 ),
-              h.details
-                .class("md:hidden relative")
-                .children(
-                  h.summary.class("cursor-pointer").children(m.home_menu()),
-                  h.div
-                    .class("absolute top-full right-0 grid gap-3 bg-card p-4 border rounded w-52")
-                    .children(
-                      h.a.attr("href", localizeHref("/docs")).children(m.home_view_docs()),
-                      h.a
-                        .attr("href", "https://github.com/krakcons/krakstack-auth")
-                        .children(m.home_github()),
-                    ),
-                ),
+              MobileMenu(h, {}),
               Preferences(h, {}),
             ),
           ),

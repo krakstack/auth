@@ -1,14 +1,15 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import { Events } from "@krak-stack/registry/events";
-import { Clock, ConfigProvider, DateTime, Effect, References } from "effect";
+import { Clock, DateTime, Effect, References } from "effect";
 import { SqlClient } from "effect/sql";
 import { testEventsLayer } from "@/services/audit/test-layer";
-import { sqlTestLayer } from "@/services/database";
+import { InstanceEvents, sqlTestLayer } from "@/services/database";
 import { authenticationActivitySummary } from ".";
 import { trackActiveUser } from "./active-user";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "Authentication activity",
   () => {
     it.effect(
@@ -125,16 +126,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           Effect.provide(
             testEventsLayer.pipe(
               Layer.provideMerge(sqlTestLayer),
-              Layer.provideMerge(
-                ConfigProvider.layer(
-                  ConfigProvider.orElse(
-                    ConfigProvider.fromUnknown({
-                      VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: organizationId,
-                    }),
-                    ConfigProvider.fromEnv(),
-                  ),
-                ),
-              ),
+              Layer.provideMerge(Layer.succeed(InstanceEvents, organizationId)),
             ),
           ),
         );
@@ -199,16 +191,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           Effect.provide(
             testEventsLayer.pipe(
               Layer.provideMerge(sqlTestLayer),
-              Layer.provideMerge(
-                ConfigProvider.layer(
-                  ConfigProvider.orElse(
-                    ConfigProvider.fromUnknown({
-                      VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: organizationId,
-                    }),
-                    ConfigProvider.fromEnv(),
-                  ),
-                ),
-              ),
+              Layer.provideMerge(Layer.succeed(InstanceEvents, organizationId)),
             ),
           ),
         );

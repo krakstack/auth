@@ -10,6 +10,7 @@ export const providers = () =>
 export interface BackendOptions {
   readonly image: string | Docker.Image | Docker.RemoteImage;
   readonly port?: number;
+  /** @deprecated Only used by migration 10 to preserve an existing event history. */
   readonly adminOrganizationId?: string;
 }
 

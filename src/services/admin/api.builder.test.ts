@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import * as BunHttpPlatform from "@effect/platform-bun/BunHttpPlatform";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect, it } from "@effect/vitest";
@@ -36,7 +37,7 @@ const handlerLayer = adminApiHandler.pipe(
   Layer.provideMerge(Layer.succeed(AdminAuthMiddleware, (effect) => effect)),
 );
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("Admin SQL handlers", () => {
+describe.skipIf(!hasTestDatabase)("Admin SQL handlers", () => {
   it.effect(
     "preserves pagination, relationship previews, aggregates and API key updates",
     () => {
@@ -48,6 +49,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Admin SQL handlers", () => {
         yield* sql`INSERT INTO "user" (id, name, email) VALUES (${id}, ${id}, ${`${id}@example.com`})`;
         yield* sql`INSERT INTO organization (id, name, slug, user_id, created_at) VALUES (${id}, ${id}, ${id}, ${id}, ${now})`;
         yield* sql`INSERT INTO member (id, organization_id, user_id, role, created_at) VALUES (${id}, ${id}, ${id}, 'owner', ${now})`;
+        // Historical duplicate memberships must produce only one menu item in either direction.
+        yield* sql`INSERT INTO member (id, organization_id, user_id, role, created_at) VALUES (${`${id}-duplicate`}, ${id}, ${id}, 'owner', ${now})`;
         yield* sql`INSERT INTO project_user (id, project_id, user_id) VALUES (${id}, ${id}, ${id})`;
         yield* sql`INSERT INTO project_organization (id, project_id, organization_id) VALUES (${id}, ${id}, ${id})`;
         yield* sql`INSERT INTO session (id, token, user_id, created_at, updated_at, expires_at) VALUES (${id}, ${id}, ${id}, ${now}, ${now}, ${new Date(Date.now() + 60_000)})`;
@@ -107,6 +110,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Admin SQL handlers", () => {
         const organizations = yield* client.admin.listOrganizations({ query });
         expect(organizations.meta.total).toBe(1);
         expect(organizations.data[0]?.memberCount).toBe(1);
+        expect(organizations.data[0]?.memberPreviews).toHaveLength(1);
         expect(organizations.data[0]?.memberPreviews?.[0]).toMatchObject({
           id,
           role: "owner",

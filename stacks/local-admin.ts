@@ -9,7 +9,6 @@ import { migrate } from "../src/db/migrate";
 interface LocalAdminInput {
   readonly url: Redacted.Redacted<string>;
   readonly email: string;
-  readonly organizationId: string;
 }
 
 class LocalAdminError extends Data.TaggedError("LocalAdminError")<{
@@ -19,7 +18,7 @@ class LocalAdminError extends Data.TaggedError("LocalAdminError")<{
 // Only the local stack calls this action. Never promote an existing account.
 export const LocalAdmin = Action(
   "LocalAdmin",
-  Effect.fn(function* ({ url, email, organizationId }: LocalAdminInput) {
+  Effect.fn(function* ({ url, email }: LocalAdminInput) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return yield* new LocalAdminError({
         message: "Set LOCAL_ADMIN_EMAIL to a valid email address.",
@@ -35,10 +34,9 @@ export const LocalAdmin = Action(
       yield* migrate;
       const sql = yield* SqlClient.SqlClient;
       const existing = yield* sql`
-        SELECT 1 FROM "user" u JOIN member m ON u.id = m.user_id
-        WHERE u.email = ${email} AND u.role = 'admin' AND m.organization_id = ${organizationId}
+        SELECT 1 FROM "user" WHERE email = ${email} AND role = 'admin'
       `;
-      if (existing.length) return organizationId;
+      if (existing.length) return email;
       const password = yield* Interaction.password({
         message: `Choose a local Auth password for ${email}`,
         validate: (value) =>
@@ -62,13 +60,9 @@ export const LocalAdmin = Action(
           VALUES (${userId}, 'Local admin', ${email}, true, 'admin')`;
           yield* sql`INSERT INTO account (id, user_id, account_id, provider_id, password, updated_at)
           VALUES (${crypto.randomUUID()}, ${userId}, ${userId}, 'credential', ${hash}, now())`;
-          yield* sql`INSERT INTO organization (id, name, slug, created_at)
-          VALUES (${organizationId}, 'Local administration', 'local-admin', now())`;
-          yield* sql`INSERT INTO member (id, user_id, organization_id, role, created_at)
-          VALUES (${crypto.randomUUID()}, ${userId}, ${organizationId}, 'owner', now())`;
         }),
       );
-      return organizationId;
+      return email;
     }).pipe(Effect.provide(connection));
   }),
 );

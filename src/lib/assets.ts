@@ -1,7 +1,7 @@
 const assetRoutePrefix = "/api/auth/assets/";
 const legacyAssetRoutePrefix = "/api/assets/";
 
-const assetKey = (value: string) => {
+export const assetKey = (value: string) => {
   const path = value.trim();
 
   if (path.startsWith(assetRoutePrefix))

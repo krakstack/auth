@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Config, Effect, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 import {
@@ -9,6 +9,8 @@ import { Events } from "@krak-stack/registry/events";
 import { authenticationActivitySummary } from "@/services/authentication-activity";
 
 import { AdminApi } from "@/api";
+import { assetKey } from "@/lib/assets";
+import { s3Bucket } from "@/services/s3/config";
 import { ApiKeyRow, ResourcePreviewRow } from "@/db/schema";
 import { BetterAuthRequest } from "@/services/auth/better-auth-request";
 import {
@@ -48,8 +50,16 @@ const paginationMeta = (query: AdminListQuery, total: number) => ({
   total,
   pageCount: Math.ceil(total / query.pageSize),
 });
+// Imported records can reference uploads even when this instance has no bucket.
+const previewImage = s3Bucket.pipe(
+  Config.withDefault(""),
+  Effect.map((bucket) => (image: string | null) =>
+    !bucket && image && assetKey(image) ? null : image,
+  ),
+);
 const previewsByResource = (
   records: ReadonlyArray<typeof ResourcePreviewRow.Type>,
+  image: (value: string | null) => string | null,
 ) => {
   const previews = new Map<
     string,
@@ -58,7 +68,7 @@ const previewsByResource = (
   for (const { resourceId, id, name, logo } of records) {
     previews.set(resourceId, [
       ...(previews.get(resourceId) ?? []),
-      { id, name, logo },
+      { id, name, logo: image(logo) },
     ]);
   }
   return previews;
@@ -353,14 +363,16 @@ export const adminApiHandler = HttpApiBuilder.group(
                 Request: Schema.Array(Schema.String),
                 Result: ResourcePreviewRow,
                 execute: (ids) =>
-                  sql`SELECT m.user_id AS resource_id, o.id, o.name, o.logo FROM member m INNER JOIN organization o ON o.id = m.organization_id WHERE ${sql.in("m.user_id", ids)}`,
+                  sql`SELECT DISTINCT m.user_id AS resource_id, o.id, o.name, o.logo FROM member m INNER JOIN organization o ON o.id = m.organization_id WHERE ${sql.in("m.user_id", ids)}`,
               })(ids).pipe(Effect.mapError(internalServerError))
             : [];
-          const projectsByUser = previewsByResource(projects);
-          const organizationsByUser = previewsByResource(organizations);
+          const image = yield* previewImage.pipe(Effect.mapError(internalServerError));
+          const projectsByUser = previewsByResource(projects, image);
+          const organizationsByUser = previewsByResource(organizations, image);
           return {
             data: users.map((user) => ({
               ...user,
+              image: image(user.image),
               projects: projectsByUser.get(user.id) ?? [],
               organizations: organizationsByUser.get(user.id) ?? [],
             })),
@@ -386,7 +398,7 @@ export const adminApiHandler = HttpApiBuilder.group(
             Result: AdminOrganizationRow,
             execute: (
               input,
-            ) => sql`SELECT o.*, count(m.id)::int AS member_count FROM organization o
+            ) => sql`SELECT o.*, count(DISTINCT m.user_id)::int AS member_count FROM organization o
         LEFT JOIN member m ON m.organization_id = o.id ${filters} GROUP BY o.id
         ORDER BY ${orderBy(sql, input, "organization")} LIMIT ${input.pageSize} OFFSET ${input.page * input.pageSize}`,
           })(query).pipe(Effect.mapError(internalServerError));
@@ -396,7 +408,11 @@ export const adminApiHandler = HttpApiBuilder.group(
                 Request: Schema.Array(Schema.String),
                 Result: OrganizationMemberRow,
                 execute: (ids) =>
-                  sql`SELECT m.organization_id, u.id, u.name, u.image, m.role FROM member m INNER JOIN "user" u ON u.id = m.user_id WHERE ${sql.in("m.organization_id", ids)}`,
+                  sql`SELECT m.organization_id, u.id, u.name, u.image,
+                      string_agg(DISTINCT m.role, ',' ORDER BY m.role) AS role
+                    FROM member m INNER JOIN "user" u ON u.id = m.user_id
+                    WHERE ${sql.in("m.organization_id", ids)}
+                    GROUP BY m.organization_id, u.id`,
               })(ids).pipe(Effect.mapError(internalServerError))
             : [];
           const projects = ids.length
@@ -407,7 +423,8 @@ export const adminApiHandler = HttpApiBuilder.group(
                   sql`SELECT po.organization_id AS resource_id, p.id, p.name, p.logo FROM project_organization po INNER JOIN project p ON p.id = po.project_id WHERE ${sql.in("po.organization_id", ids)}`,
               })(ids).pipe(Effect.mapError(internalServerError))
             : [];
-          const projectsByOrganization = previewsByResource(projects);
+          const resolveImage = yield* previewImage.pipe(Effect.mapError(internalServerError));
+          const projectsByOrganization = previewsByResource(projects, resolveImage);
           return {
             data: organizations.map((organization) => ({
               ...organization,
@@ -416,7 +433,7 @@ export const adminApiHandler = HttpApiBuilder.group(
                 .map(({ id, name, image, role }) => ({
                   id,
                   name,
-                  image,
+                  image: resolveImage(image),
                   role,
                 })),
               projects: projectsByOrganization.get(organization.id) ?? [],

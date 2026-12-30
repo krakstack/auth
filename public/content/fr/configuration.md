@@ -19,11 +19,12 @@ Krakstack Auth mélange actuellement des valeurs Vite définies à la compilatio
 | Variable                              | Usage                                                |
 | ------------------------------------- | ---------------------------------------------------- |
 | `VITE_SITE_URL`                       | Origine publique intégrée aux ressources navigateur  |
-| `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` | Organisation qui protège la route admin              |
 
 Le workflow officiel fournit les valeurs de l'instance officielle. L'image publiée n'est donc pas actuellement démontrée comme artefact générique configurable uniquement à l'exécution. Construisez une image propre au déploiement jusqu'à la disponibilité d'une configuration publique dynamique.
 
 ## Valeurs principales d'exécution
+
+Lors d’une mise à niveau, conservez la valeur précédente de `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` pour la migration 10. Celle-ci enregistre dans la base la partition existante des journaux d’audit et d’activité. Les nouvelles installations peuvent omettre cette variable.
 
 | Variable                       | Exigence                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------- |

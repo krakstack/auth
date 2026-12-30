@@ -44,7 +44,7 @@ export const Audit = Html.component({
             entries: page?.data ?? [],
             rowCount: page?.meta.total ?? 0,
             loading: result.waiting,
-            error: AsyncResult.isFailure(result) ? m.audit_load_error() : undefined,
+            ...(AsyncResult.isFailure(result) && { error: m.audit_load_error() }),
           },
           onEmit: { StateChanged: Message.Changed },
         }),

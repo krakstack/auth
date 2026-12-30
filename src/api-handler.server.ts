@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Layer, Path, Redacted, Schema, Stream } from "effect";
+import { Effect, Layer, Redacted, Schema, Stream } from "effect";
 import { context as openTelemetryContext, propagation } from "@opentelemetry/api";
 import { CloudflareLive } from "@/services/domains/cloudflare";
 import * as S3 from "@distilled.cloud/s3";
@@ -10,10 +10,9 @@ import {
 } from "@krak-stack/auth/server";
 import { healthHandler, HealthService } from "@krak-stack/registry/service-health";
 import {
-  Etag,
   Headers,
-  HttpPlatform,
   HttpRouter,
+  HttpServer,
   HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
@@ -59,16 +58,6 @@ import { accountDeletionRuntime } from "@/services/account-deletion/runtime.serv
 import { projectWebhooksHandler } from "@/services/webhooks/api.builder";
 import { adminProjectsApiHandler, publicProjectsApiHandler } from "@/services/projects/api.builder";
 import { s3Bucket, s3Layer } from "@/services/s3/config";
-
-const fileSystemLayer = FileSystem.layerNoop({});
-const httpPlatformLayer = HttpPlatform.layer.pipe(Layer.provide(fileSystemLayer));
-
-const platformLayer = Layer.mergeAll(
-  Path.layer,
-  fileSystemLayer,
-  Etag.layerWeak,
-  httpPlatformLayer,
-);
 
 const organizationImpersonationAllowedAuthPaths = [
   { method: "GET", path: "/api/auth/get-session" },
@@ -309,7 +298,7 @@ const apiLayer = Layer.mergeAll(
   logoAssetRoutesLayer,
   authLogoAssetRoutesLayer,
   authRoutesLayer,
-).pipe(Layer.provide(platformLayer));
+).pipe(Layer.provide(HttpServer.layerServices));
 
 const appServicesLayer = Layer.mergeAll(
   ProjectMcpService.layer,
@@ -357,12 +346,15 @@ const apiWebHandler = HttpRouter.toWebHandler<
 
 export const apiHandler = corsMiddleware((request) => apiWebHandler.handler(request));
 
-export const initializeApi = () => accountDeletionRuntime.runPromise(Effect.void);
-export const disposeApi = async () => {
-  await apiWebHandler.dispose();
-  await accountDeletionRuntime.dispose();
-  await nativeAuditRuntime.dispose();
-  await disposeDatabase();
-};
+export const apiLifecycle = Layer.effectDiscard(
+  Effect.acquireRelease(accountDeletionRuntime.contextEffect, () =>
+    Effect.gen(function* () {
+      yield* Effect.promise(apiWebHandler.dispose);
+      yield* accountDeletionRuntime.disposeEffect;
+      yield* nativeAuditRuntime.disposeEffect;
+      yield* Effect.promise(disposeDatabase);
+    }),
+  ),
+);
 
 if (import.meta.hot) import.meta.hot.dispose(() => apiWebHandler.dispose());

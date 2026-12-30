@@ -12,24 +12,23 @@ type: tutorial
 
 # Auto-hébergement
 
-Krakstack Auth est une application Bun avec PostgreSQL. Le déploiement actuel n'est pas encore un conteneur générique à configurer après téléchargement : les valeurs publiques Vite et l'ID de l'organisation d'administration sont intégrés aux ressources navigateur.
+Krakstack Auth est une application Bun avec PostgreSQL. Vite intègre les valeurs publiques aux ressources du navigateur lors de la compilation.
 
 ## État de l'image publiée
 
-Le paquet GitHub Container Registry sert au déploiement officiel. Sa compilation reçoit les URL et l'ID d'organisation de l'instance officielle. Les variables `VITE_*` à l'exécution ne remplacent pas les valeurs déjà intégrées par Vite.
+Le paquet GitHub Container Registry sert au déploiement officiel. Sa compilation reçoit les URL de l'instance officielle. Les variables `VITE_*` à l'exécution ne remplacent pas les valeurs déjà intégrées par Vite.
 
 N'utilisez pas `ghcr.io/krakcons/krakstack-auth:latest` comme service configuré pour une autre origine avant la disponibilité d'une image générique ou d'une configuration publique dynamique. Construisez une image propre au déploiement depuis une révision vérifiée.
 
 ## Prérequis de compilation
 
-La route admin actuelle exige `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID`. L'établissement de cette organisation dans une nouvelle base dépend actuellement du déploiement; aucun amorçage automatique du premier administrateur n'est fourni. Résolvez cette étape avant d'exposer le service.
+Avant d’exposer le service, vérifiez tous les comptes disposant du rôle global `admin`. Chacun peut accéder au tableau de bord, quelle que soit son appartenance à une organisation.
 
-Construisez avec l'origine publique et l'organisation d'administration du déploiement :
+Construisez avec l’origine publique du déploiement :
 
 ```bash
 docker build \
   --build-arg VITE_SITE_URL=https://auth.example.com \
-  --build-arg VITE_KRAKSTACK_AUTH_ORGANIZATION_ID=organization_id \
   -t krakstack-auth:local .
 ```
 
@@ -90,7 +89,7 @@ Validez davantage que `/api/auth/ok` : testez une session utilisant la base, un 
 - Forcez HTTPS.
 - Sauvegardez PostgreSQL et testez la restauration.
 - Gardez l'origine auth publique stable.
-- Limitez l'organisation d'administration et renouvelez les clés de service.
+- Limitez l’attribution du rôle global `admin` et renouvelez les clés de service.
 - Configurez la délivrabilité SES et la durabilité S3.
 - Surveillez la base et les dépendances séparément de la disponibilité.
 - Révisez les origines et URI OAuth après les changements.

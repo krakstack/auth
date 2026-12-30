@@ -1,8 +1,9 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
-import { createHash } from "node:crypto";
+import { sha256 } from "@/lib/digest.server";
 import { vi } from "vitest";
 import { Events } from "@krak-stack/registry/events";
 import type { TrackEvent } from "@krak-stack/registry/events/schema";
@@ -21,7 +22,7 @@ const cookieFrom = (response: Response) =>
     .map((value) => value.split(";")[0])
     .join("; ");
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "organization OIDC sign-in",
   () => {
     it.effect(
@@ -257,9 +258,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             expect(cookieFrom(response)).toContain("krakstack-auth.last_used_login_method=sso");
             expect(lastVerifier).toBeTruthy();
             expect(
-              createHash("sha256")
-                .update(lastVerifier ?? "")
-                .digest("base64url"),
+              sha256(lastVerifier ?? "", "base64url"),
             ).toBe(flow.challenge);
             const session = yield* Effect.promise(() =>
               auth.api.getSession({

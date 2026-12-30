@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
@@ -7,7 +8,7 @@ import { sqlTestLayer } from "@/services/database";
 import { UserMetadata } from "@krak-stack/auth/schema";
 import { BackendAuth } from ".";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "BackendAuth user contact metadata",
   () => {
     it.effect("returns email batches in normalized request order", () => {

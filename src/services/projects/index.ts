@@ -9,6 +9,7 @@ import {
   ProjectRow,
 } from "@/db/schema";
 import { normalizeAuthHost } from "@/lib/domain-utils";
+import { googleConfigured } from "@/lib/server-config";
 import { sqlLayer, sqlTestLayer } from "@/services/database";
 import { Events } from "@krak-stack/registry/events";
 import { testEventsLayer } from "@/services/audit/test-layer";
@@ -28,9 +29,6 @@ import {
 
 const emptyData: ProjectData = {};
 
-const googleConfigured = Boolean(
-  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
-);
 
 const authOptions = (data: ProjectData) => ({
   emailPassword: data.authOptions?.emailPassword ?? true,

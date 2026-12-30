@@ -2,11 +2,10 @@ import * as AwsCredentials from "@distilled.cloud/aws/Credentials";
 import * as AwsRegion from "@distilled.cloud/aws/Region";
 import * as Sesv2 from "@distilled.cloud/aws/sesv2";
 import type { EmailPayloadV1 } from "@krak-stack/notifications/transport/email";
-import { Effect, Layer, Option, Redacted, Schema } from "effect";
+import { Config, Effect, Layer, Option, Redacted, Schema } from "effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { mkdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { resolve } from "node:path";
+import { writeLocalOtp } from "./local-otp.server";
+import { readServerConfig } from "@/lib/server-config";
 
 import type { EmailTheme } from "@/services/auth-emails/html";
 import { assetUrl } from "@/lib/assets";
@@ -23,10 +22,18 @@ import { renderAuthEmail } from "@/services/auth-emails/render";
 import type { Project } from "@/services/projects/schema";
 import { brandingEmailSender } from "@/services/auth/email-sender";
 
-const fallbackAppName = process.env.AUTH_EMAIL_NAME?.trim() || "Krakstack Auth";
+const emailConfig = readServerConfig(Config.all({
+  name: Config.String("AUTH_EMAIL_NAME").pipe(Config.withDefault("")),
+  from: Config.String("AUTH_EMAIL_FROM").pipe(Config.withDefault("")),
+  notificationFrom: Config.String("NOTIFICATION_EMAIL_FROM").pipe(Config.withDefault("")),
+  accessKeyId: Config.Redacted("SES_ACCESS_KEY_ID").pipe(Config.withDefault(Redacted.make(""))),
+  secretAccessKey: Config.Redacted("SES_SECRET_ACCESS_KEY").pipe(Config.withDefault(Redacted.make(""))),
+  region: Config.String("SES_REGION").pipe(Config.withDefault("")),
+}));
+const fallbackAppName = emailConfig.name.trim() || "Krakstack Auth";
 const fallbackFrom =
-  process.env.AUTH_EMAIL_FROM?.trim() ||
-  process.env.NOTIFICATION_EMAIL_FROM?.trim() ||
+  emailConfig.from.trim() ||
+  emailConfig.notificationFrom.trim() ||
   `${fallbackAppName} <no-reply@krakstack.local>`;
 // Accept existing mailbox-style environment settings while the transport owns
 // quoting and encoding the display name. Use plain Unicode names, not MIME words.
@@ -41,24 +48,8 @@ const fallbackSender = {
   fromName: fallbackDisplayName || undefined,
 };
 const projectContextCookie = "krakstack-auth.project_context";
-const localOtpDirectory =
-  process.env.NODE_ENV === "production"
-    ? undefined
-    : (process.env.AUTH_LOCAL_OTP_DIRECTORY ?? resolve(tmpdir(), "krakstack-auth-otp"));
-
-const writeLocalOtp = async (email: string, type: string, otp: string) => {
-  if (!localOtpDirectory) return;
-
-  await mkdir(localOtpDirectory, { mode: 0o700, recursive: true });
-  await writeFile(
-    resolve(localOtpDirectory, `${encodeURIComponent(email.toLowerCase())}.${type}.txt`),
-    otp,
-    { mode: 0o600 },
-  );
-};
-
 const sesConfigured = Boolean(
-  process.env.SES_ACCESS_KEY_ID && process.env.SES_SECRET_ACCESS_KEY && process.env.SES_REGION,
+  Redacted.value(emailConfig.accessKeyId) && Redacted.value(emailConfig.secretAccessKey) && emailConfig.region,
 );
 
 const emailThemeVariables: ReadonlyArray<readonly [string, keyof EmailTheme]> = [
@@ -121,12 +112,12 @@ const SesLive = Layer.mergeAll(
   FetchHttpClient.layer,
   AwsCredentials.fromCredentials(
     {
-      accessKeyId: Redacted.make(process.env.SES_ACCESS_KEY_ID ?? ""),
-      secretAccessKey: Redacted.make(process.env.SES_SECRET_ACCESS_KEY ?? ""),
+      accessKeyId: emailConfig.accessKeyId,
+      secretAccessKey: emailConfig.secretAccessKey,
     },
-    process.env.SES_REGION ?? "ca-central-1",
+    emailConfig.region || "ca-central-1",
   ),
-  Layer.succeed(AwsRegion.Region, Effect.succeed(process.env.SES_REGION ?? "ca-central-1")),
+  Layer.succeed(AwsRegion.Region, Effect.succeed(emailConfig.region || "ca-central-1")),
 );
 
 const isUsableEmailDomain = (domain: string) =>

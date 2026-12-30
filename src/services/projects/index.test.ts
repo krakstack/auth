@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect } from "effect";
@@ -7,7 +8,7 @@ import type { AuthEmailSettings } from "@/services/auth-emails/schema";
 
 import { Projects } from ".";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "Projects SQL persistence",
   () => {
     it.effect(

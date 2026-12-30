@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import { Events } from "@krak-stack/registry/events";
@@ -7,7 +8,7 @@ import { createAuth } from "@/services/auth/config";
 import { testEventsLayer } from "@/services/audit/test-layer";
 import { sqlTestLayer } from "@/services/database";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "Native authentication activity",
   () => {
     it.effect(

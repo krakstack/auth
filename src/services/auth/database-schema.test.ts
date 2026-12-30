@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { getAuthTables } from "@better-auth/core/db";
 import { diffSchema, getExpectedSchema } from "@better-auth/core/db/internal";
@@ -7,7 +8,7 @@ import { SqlClient, SqlSchema } from "effect/sql";
 import { createAuth } from "./config";
 import { sqlTestLayer } from "@/services/database";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("Better Auth SQL names", () => {
+describe.skipIf(!hasTestDatabase)("Better Auth SQL names", () => {
   it.effect("accepts the migrated schema before querying session users", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;

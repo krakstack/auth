@@ -2,7 +2,6 @@ import { Events } from "@krak-stack/registry/events";
 import { Digest } from "effect/crypto";
 import {
   Cache,
-  Config,
   Data,
   DateTime,
   Effect,
@@ -10,6 +9,7 @@ import {
   References,
 } from "effect";
 import { AuthenticationActivitySession, activeUserEvent } from "./schema";
+import { eventOrganizationId } from "@/services/database";
 
 class ActiveUserKey extends Data.Class<{
   organizationId: string;
@@ -64,9 +64,7 @@ export const makeTrackActiveUser = Effect.fnUntraced(function* (
       session.expiresAt.getTime() <= DateTime.toEpochMillis(now)
     )
       return;
-    const organizationId = yield* Config.String(
-      "VITE_KRAKSTACK_AUTH_ORGANIZATION_ID",
-    );
+    const organizationId = yield* eventOrganizationId;
     yield* Cache.get(
       cache,
       new ActiveUserKey({

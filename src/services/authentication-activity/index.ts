@@ -1,4 +1,5 @@
-import { Config, DateTime, Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
+import { eventOrganizationId } from "@/services/database";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { DailyActiveUsersByDay } from "@krak-stack/auth/admin";
 import { activeUserEvent } from "./schema";
@@ -7,9 +8,7 @@ export const authenticationActivitySummary = Effect.fn(
   "AuthenticationActivity.summary",
 )(function* ({ projectId, days = 14 }: { projectId?: string; days?: number }) {
   const sql = yield* SqlClient.SqlClient;
-  const organizationId = yield* Config.String(
-    "VITE_KRAKSTACK_AUTH_ORGANIZATION_ID",
-  );
+  const organizationId = yield* eventOrganizationId;
   const now = yield* DateTime.now;
   const today = DateTime.toDateUtc(now);
   today.setUTCHours(0, 0, 0, 0);

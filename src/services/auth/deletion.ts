@@ -1,4 +1,5 @@
 import { APIError } from "@better-auth/core/error";
+import { nodeEnvironment } from "@/lib/server-config";
 import { Effect } from "effect";
 import { AccountDeletions } from "@/services/account-deletion";
 import {
@@ -7,7 +8,7 @@ import {
 } from "@/services/account-deletion/hooks";
 
 // Server rollout gate: an unset or unexpected environment must fail closed.
-export const deletionEnabled = (environment = process.env.NODE_ENV) =>
+export const deletionEnabled = (environment: string | undefined = nodeEnvironment()) =>
   environment === "development" || environment === "test";
 
 export const assertDeletionEnabled = () => {

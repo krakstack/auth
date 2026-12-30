@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { afterAll, vi } from "vitest";
 import { Effect, Schema } from "effect";
@@ -36,7 +37,7 @@ const call = (
     ),
   );
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("Auth management", () => {
+describe.skipIf(!hasTestDatabase)("Auth management", () => {
   it.effect(
     "limits the configured admin key to management routes and issues a project-scoped service key",
     () =>
@@ -91,7 +92,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Auth management", () => {
   );
 
   it.effect(
-    "uses normal email login and requires the admin role",
+    "requires the global admin role and allows dashboard access without any memberships",
     () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
@@ -142,11 +143,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Auth management", () => {
             .map((value) => value.split(";")[0])
             .find((value) => value.includes(".session_token="));
           if (!cookie) return yield* Effect.die("Expected a session cookie");
-          return yield* call("admin/projects", { cookie });
+          return { cookie };
         });
-        expect((yield* signIn).status).toBe(403);
+        expect((yield* call("admin/projects", yield* signIn)).status).toBe(403);
         yield* sql`UPDATE "user" SET role='admin' WHERE id=${id}`;
-        expect((yield* signIn).status).toBe(200);
+        const headers = yield* signIn;
+        yield* sql`UPDATE session SET active_organization_id = NULL WHERE user_id = ${id}`;
+        yield* sql`DELETE FROM member WHERE user_id = ${id}`;
+        expect((yield* call("admin/projects", headers)).status).toBe(200);
+        expect((yield* call("admin/dashboard-stats?days=7", headers)).status).toBe(200);
       }).pipe(Effect.scoped, Effect.provide(sqlTestLayer)),
     30000,
   );

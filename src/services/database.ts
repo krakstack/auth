@@ -1,25 +1,30 @@
 import {
   Config,
+  Context,
   Effect,
   Layer,
   ManagedRuntime,
+  Option,
   Redacted,
   Schema,
   String,
 } from "effect";
 import { PgClient } from "@effect/sql-pg";
-import { SqlClient } from "effect/sql";
+import { SqlClient, SqlSchema } from "effect/sql";
 import { effectPostgresDialect } from "@/lib/kysely-postgres";
 import { migrate } from "@/db/migrate";
+import { nodeEnvironment } from "@/lib/server-config";
 import { databaseTypes } from "./database-timestamps";
 
 const DatabasePoolSize = Schema.FiniteFromString.check(
   Schema.isBetween({ minimum: 1, maximum: 100 }),
 ).annotate({ identifier: "DatabasePoolSize" });
 
-const databasePoolSize = process.env.DATABASE_POOL_SIZE
-  ? Schema.decodeSync(DatabasePoolSize)(process.env.DATABASE_POOL_SIZE)
-  : undefined;
+const databasePoolSize = Effect.runSync(
+  Config.option(Config.schema(DatabasePoolSize, "DATABASE_POOL_SIZE")).pipe(
+    Effect.map(Option.getOrUndefined),
+  ),
+);
 
 const naming = {
   transformQueryNames: String.camelToSnake,
@@ -27,12 +32,24 @@ const naming = {
   transformJson: false,
 };
 
+export class InstanceEvents extends Context.Service<InstanceEvents, string>()("Auth/InstanceEvents") {}
 const databaseRuntime = ManagedRuntime.make(
-  Layer.effectDiscard(migrate).pipe(
+  Layer.effect(InstanceEvents, Effect.gen(function* () {
+    yield* migrate;
+    const sql = yield* SqlClient.SqlClient;
+    const row = yield* SqlSchema.findOne({
+      Request: Schema.Void,
+      Result: Schema.Struct({ eventOrganizationId: Schema.NonEmptyString }).annotate({
+        identifier: "InstanceEvents",
+      }),
+      execute: () => sql`SELECT event_organization_id FROM auth_instance WHERE singleton`,
+    })(undefined);
+    return row.eventOrganizationId;
+  })).pipe(
     Layer.provideMerge(
       PgClient.layerConfig({
         url: Config.Redacted(
-          process.env.NODE_ENV === "test" ? "TEST_DATABASE_URL" : "DATABASE_URL",
+          nodeEnvironment() === "test" ? "TEST_DATABASE_URL" : "DATABASE_URL",
         ),
         applicationName: Config.succeed("krakstack-auth"),
         connectTimeout: Config.succeed("5 seconds"),
@@ -57,6 +74,14 @@ export const databaseDialect = effectPostgresDialect(databaseRuntime);
 // Only the database runtime owns the pool and runs migrations.
 export const sqlLayer = Layer.effectContext(
   Effect.suspend(() => databaseRuntime.contextEffect),
+);
+
+// All administrators share one history, independent of their active organization.
+export const eventOrganizationId = Effect.serviceOption(InstanceEvents).pipe(
+  Effect.flatMap(Option.match({
+    onSome: Effect.succeed,
+    onNone: () => InstanceEvents.pipe(Effect.provide(sqlLayer)),
+  })),
 );
 
 const pgLayer = (url: Redacted.Redacted) =>

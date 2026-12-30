@@ -1,6 +1,13 @@
 import * as Interaction from "alchemy/Interaction";
 import * as Output from "alchemy/Output";
-import { Data, Effect, Redacted, Schema } from "effect";
+import { Data, Effect, Option, Redacted, Schema } from "effect";
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpClientRequest,
+  HttpClientResponse,
+  type HttpMethod,
+} from "effect/http";
 
 /** Private management connection returned by a hosting stack. */
 export interface Backend {
@@ -18,8 +25,7 @@ export type Connection =
 export class AuthError extends Data.TaggedError("KrakstackAuthError")<{
   message: string;
 }> {}
-export const fail = (message: string) =>
-  Effect.fail(new AuthError({ message }));
+export const fail = (message: string) => Effect.fail(new AuthError({ message }));
 
 export const origin = (value: string) => {
   const url = URL.parse(/^[^/]+:\d+$/.test(value) ? `http://${value}` : value);
@@ -32,8 +38,7 @@ export const origin = (value: string) => {
     url.hash ||
     !(
       url.protocol === "https:" ||
-      (url.protocol === "http:" &&
-        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+      (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
     )
   ) {
     throw new AuthError({
@@ -46,26 +51,22 @@ export const origin = (value: string) => {
 const send = (
   url: string,
   headers: Record<string, string>,
-  method: string,
+  method: HttpMethod.HttpMethod,
   path: string,
   body?: unknown,
 ) =>
-  Effect.tryPromise({
-    try: (signal) =>
-      fetch(`${url}/api/auth/${path}`, {
-        method,
-        redirect: "error",
-        signal,
-        headers: {
-          ...headers,
-          origin: url,
-          ...(body === undefined ? {} : { "content-type": "application/json" }),
-        },
-        body: body === undefined ? null : JSON.stringify(body),
-      }),
-    catch: () =>
-      new AuthError({ message: `Cannot reach ${url} (${method} ${path})` }),
+  Effect.gen(function* () {
+    const request = HttpClientRequest.make(method)(`${url}/api/auth/${path}`, {
+      headers: { ...headers, origin: url },
+    });
+    const response = yield* HttpClient.execute(
+      body === undefined ? request : yield* HttpClientRequest.bodyJson(request, body),
+    );
+    return Option.getOrThrow(HttpClientResponse.toWeb(response));
   }).pipe(
+    Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
+    Effect.provide(FetchHttpClient.layer),
+    Effect.mapError(() => new AuthError({ message: `Cannot reach ${url} (${method} ${path})` })),
     Effect.timeout("15 seconds"),
     Effect.filterOrElse(
       (response) => response.ok,
@@ -82,9 +83,7 @@ export const makeClient = Effect.fn(function* (options: Connection) {
   const connect = yield* Effect.cached(
     Effect.gen(function* () {
       const backend =
-        "backend" in options
-          ? yield* Output.evaluate<Backend>(options.backend, {})
-          : options;
+        "backend" in options ? yield* Output.evaluate<Backend>(options.backend, {}) : options;
       const url = origin(backend.url);
       const headers: Record<string, string> = {};
       if ("adminKey" in backend) {
@@ -124,7 +123,7 @@ export const makeClient = Effect.fn(function* (options: Connection) {
     }),
   );
   const request = Effect.fn(function* (
-    method: string,
+    method: HttpMethod.HttpMethod,
     path: string,
     body?: unknown,
   ) {
@@ -133,16 +132,14 @@ export const makeClient = Effect.fn(function* (options: Connection) {
   });
   const json = <A>(
     schema: Schema.Decoder<A>,
-    method: string,
+    method: HttpMethod.HttpMethod,
     path: string,
     body?: unknown,
   ) =>
     request(method, path, body).pipe(
       Effect.flatMap((response) => Effect.tryPromise(() => response.json())),
       Effect.flatMap(Schema.decodeUnknownEffect(schema)),
-      Effect.catchTag("SchemaError", () =>
-        fail(`Unexpected response from ${method} ${path}`),
-      ),
+      Effect.catchTag("SchemaError", () => fail(`Unexpected response from ${method} ${path}`)),
     );
   return {
     json,

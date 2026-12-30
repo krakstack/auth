@@ -20,7 +20,7 @@ const PrivateSite = Component.lazy("PrivateSite", async () => {
 const Ready = Mount.make("Site/Ready", { args: {} }, () => Effect.succeed(true));
 const PrivatePage = Html.component({
   name: "PrivatePage",
-  props: Schema.Struct({ route: SiteRoute, adminOrganizationId: Schema.optional(Schema.String) }),
+  props: Schema.Struct({ route: SiteRoute }),
   model: Schema.Boolean,
   message: Schema.Boolean,
   restore: false,
@@ -47,7 +47,7 @@ const PrivatePage = Html.component({
 const Message = UiSchema.TaggedEnum({ Routed: { route: SiteRoute } });
 export const SiteApp = Html.component({
   name: "SiteApp",
-  props: Schema.Struct({ route: SiteRoute, initialPlatform: Schema.optional(DocsPlatform), adminOrganizationId: Schema.optional(Schema.String) }),
+  props: Schema.Struct({ route: SiteRoute, initialPlatform: Schema.optional(DocsPlatform) }),
   model: SiteRoute,
   message: Message,
   restore: false,
@@ -67,6 +67,6 @@ export const SiteApp = Html.component({
         key: locale,
         props: { route, initialPlatform: h.props.initialPlatform },
       });
-    return PrivatePage(h, { key: locale, props: { route, adminOrganizationId: h.props.adminOrganizationId } });
+    return PrivatePage(h, { key: locale, props: { route } });
   },
 });

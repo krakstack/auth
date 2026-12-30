@@ -12,24 +12,23 @@ type: tutorial
 
 # Self-hosting
 
-Krakstack Auth runs as a Bun application backed by PostgreSQL. The current deployment model is not yet a generic pull-and-configure container: Vite public values and the administration organization ID are compiled into browser assets.
+Krakstack Auth runs as a Bun application backed by PostgreSQL. Vite compiles public values into browser assets.
 
 ## Published image status
 
-The GitHub Container Registry package is the artifact used by the official deployment. Its build receives official-instance URLs and an organization ID. Runtime `VITE_*` variables cannot replace values already embedded by Vite.
+The GitHub Container Registry package is the artifact used by the official deployment. Its build receives official-instance URLs. Runtime `VITE_*` variables cannot replace values already embedded by Vite.
 
 Do not deploy `ghcr.io/krakcons/krakstack-auth:latest` as a differently configured auth service until a generic image pipeline or runtime public configuration is available. Build a deployment-specific image from a reviewed source revision instead.
 
 ## Build-time prerequisites
 
-The current admin route requires `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID`. Establishing that organization for a new database is deployment-specific and not yet covered by an automated first-admin bootstrap. Resolve this bootstrap before exposing the service.
+Before exposing the service, review all accounts with the global `admin` role. Each can access the dashboard regardless of organization membership.
 
-Build with the public origin and administration organization that belong to the deployment:
+Build with the deployment’s public origin:
 
 ```bash
 docker build \
   --build-arg VITE_SITE_URL=https://auth.example.com \
-  --build-arg VITE_KRAKSTACK_AUTH_ORGANIZATION_ID=organization_id \
   -t krakstack-auth:local .
 ```
 
@@ -90,7 +89,7 @@ Validate more than `/api/auth/ok`: test a database-backed session, enabled email
 - Terminate TLS and redirect HTTP to HTTPS.
 - Back up PostgreSQL and test restoration.
 - Keep the public auth origin stable.
-- Restrict the administration organization and rotate service keys.
+- Restrict the global `admin` role and rotate service keys.
 - Configure SES deliverability and S3 durability.
 - Monitor database latency and dependency failures separately from liveness.
 - Review trusted origins and OAuth redirect URIs after deployment changes.

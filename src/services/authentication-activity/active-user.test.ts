@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Events } from "@krak-stack/registry/events";
 import { EventsPersistenceError } from "@krak-stack/registry/events/schema";
-import { ConfigProvider, Effect, Exit, Layer } from "effect";
+import { Effect, Exit, Layer } from "effect";
+import { InstanceEvents } from "@/services/database";
 import { TestClock } from "effect/testing";
 import { makeTrackActiveUser } from "./active-user";
 
@@ -9,11 +10,7 @@ const session = {
   user: { id: "user-a" },
   session: { userId: "user-a", expiresAt: new Date("2100-01-01T00:00:00Z") },
 };
-const config = ConfigProvider.layer(
-  ConfigProvider.fromUnknown({
-    VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: "activity-cache-test",
-  }),
-);
+const config = Layer.succeed(InstanceEvents, "activity-cache-test");
 
 describe("Active user cache", () => {
   it.effect(

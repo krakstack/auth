@@ -15,9 +15,7 @@ import type {
 } from "./schema";
 import { sanitizeThemeCss } from "./theme";
 
-const googleConfigured = Boolean(
-  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
-);
+import { googleConfigured } from "@/lib/server-config";
 
 const authOptions = (data: ProjectData) => ({
   emailPassword: data.authOptions?.emailPassword ?? true,

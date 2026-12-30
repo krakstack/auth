@@ -1,5 +1,11 @@
 # @krak-stack/auth
 
+## 0.9.2
+
+### Patch Changes
+
+- Accept multi-select role filters in admin user queries. Show a retry message when the user list fails to load, and omit unset table options so Effect UI can record admin table props.
+
 ## 0.9.1
 
 ### Patch Changes

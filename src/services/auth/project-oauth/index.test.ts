@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { afterEach, describe, expect, it, vi } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -7,7 +8,7 @@ import { handleProjectOAuth } from "./index";
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("Central Google sign-in", () => {
+describe.skipIf(!hasTestDatabase)("Central Google sign-in", () => {
   it.effect(
     "keeps provider state on the central host and issues a session only on project redemption",
     () =>

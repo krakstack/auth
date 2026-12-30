@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
@@ -16,7 +17,7 @@ const SignedInUser = Schema.Struct({ user: LocaleUser }).annotate({
   identifier: "LocaleTestSignIn",
 });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "user locale persistence",
   () => {
     it.effect(

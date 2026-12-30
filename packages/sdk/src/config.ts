@@ -3,13 +3,14 @@ import { Config, Context, Effect, Layer, Redacted } from "effect";
 export const normalizeBaseUrl = (value: string) => value.replace(/\/$/, "");
 
 export const defaultBaseUrl = () => {
-  const env = globalThis.process?.env;
   return normalizeBaseUrl(
-    env?.KRAKSTACK_AUTH_URL ??
-      env?.VITE_KRAKSTACK_AUTH_URL ??
-      "http://localhost:3000",
+    Effect.runSync(baseUrlConfig.pipe(Config.withDefault("http://localhost:3000"))),
   );
 };
+
+const baseUrlConfig = Config.String("KRAKSTACK_AUTH_URL").pipe(
+  Config.orElse(() => Config.String("VITE_KRAKSTACK_AUTH_URL")),
+);
 
 export type ClientConfig = {
   readonly baseUrl: string;
@@ -21,13 +22,8 @@ export class AuthClientConfig extends Context.Service<AuthClientConfig>()(
   {
     make: (options: Partial<ClientConfig> = {}) =>
       Effect.gen(function* () {
-        const baseUrl =
-          options.baseUrl ??
-          process.env.KRAKSTACK_AUTH_URL ??
-          (yield* Config.String("VITE_KRAKSTACK_AUTH_URL"));
-        const apiKey =
-          options.apiKey ??
-          (yield* Config.Redacted("KRAKSTACK_AUTH_SERVICE_API_KEY"));
+        const baseUrl = options.baseUrl ?? (yield* baseUrlConfig);
+        const apiKey = options.apiKey ?? (yield* Config.Redacted("KRAKSTACK_AUTH_SERVICE_API_KEY"));
 
         return {
           baseUrl: normalizeBaseUrl(baseUrl),

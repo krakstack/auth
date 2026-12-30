@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomSecret, sha256 as hash } from "@/lib/digest.server";
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
 import { Effect, Option, Schema } from "effect";
 import { runWithDatabase } from "@/services/database";
@@ -19,8 +19,6 @@ const googleSignInPath = "/api/auth/sign-in/social";
 const ssoSignInPath = "/api/auth/sign-in/sso";
 const browserCookie = "__Host-krakstack-project-oauth";
 
-const randomSecret = () => randomBytes(32).toString("base64url");
-const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const secret = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{43}$/)).annotate({
   identifier: "ProjectOAuthSecret",
 });

@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -5,7 +6,7 @@ import { SqlClient } from "effect/sql";
 import { sqlTestLayer } from "@/services/database";
 import { createAuth } from "./config";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("password reset email", () => {
+describe.skipIf(!hasTestDatabase)("password reset email", () => {
   it.effect(
     "hands off a usable reset link and resets an OTP-only account without its old password",
     () =>

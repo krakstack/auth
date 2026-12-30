@@ -5,7 +5,9 @@ import { Command, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { SidebarLayout } from "@krak-stack/registry/sidebar-layout/html";
 import { UserButtonLive } from "@krak-stack/auth/user-button/html";
-import { OrganizationSwitcher } from "@krak-stack/auth/organization-switcher/html";
+import { AppBrand } from "@krak-stack/registry/app-brand/html";
+import { Users as UsersIcon } from "@krak-stack/registry/lucide-effect";
+import { localizeHref } from "@/paraglide/runtime";
 import { m } from "@/paraglide/messages";
 import { Preferences } from "@/components/preferences";
 import { Scope } from "@/api-client";
@@ -65,17 +67,12 @@ export const Admin = Html.component({
         contentClassName: "admin-content flex min-w-0 flex-col px-5 py-6 md:px-8",
       },
       slots: {
-        sidebarHeader: OrganizationSwitcher(h, {
-          props: {
-            features: {
-              organizationCreation: false,
-              organizationSwitching: false,
-              userInvitations: false,
-            },
-            side: "right",
-            apiKeyPermissions: import.meta.env.DEV ? permissions : undefined,
-          },
-        }),
+        sidebarHeader: h.a.attr("href", localizeHref("/")).children(
+          AppBrand(h, {
+            props: { label: m.sidebar_brand(), subtitle: m.sidebar_brand_subtitle() },
+            slots: { icon: UsersIcon(h, { size: 18 }) },
+          }),
+        ),
         headerActions: [
           Preferences(h, {}),
           UserButtonLive(h, {

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256 } from "@/lib/digest.server";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { Events } from "@krak-stack/registry/events";
@@ -71,9 +71,7 @@ export class AccountDeletions extends Context.Service<AccountDeletions>()(
       const captureOrganization = Effect.fn(
         "AccountDeletions.captureOrganization",
       )(function* (input: { organizationId: string; requestId: string }) {
-        const requestId = createHash("sha256")
-          .update(`${input.requestId}:${input.organizationId}`)
-          .digest("hex");
+        const requestId = sha256(`${input.requestId}:${input.organizationId}`);
         const connected = yield* SqlSchema.findAll({
           Request: Schema.String,
           Result: DeletionProject,
@@ -81,9 +79,7 @@ export class AccountDeletions extends Context.Service<AccountDeletions>()(
             sql`SELECT p.id, p.name FROM project p JOIN project_organization po ON po.project_id = p.id WHERE po.organization_id = ${id}`,
         })(input.organizationId);
         for (const project of connected) {
-          const eventId = createHash("sha256")
-            .update(`${requestId}:${project.id}`)
-            .digest("hex");
+          const eventId = sha256(`${requestId}:${project.id}`);
           yield* events.track({
             name: organizationDeletionEvent,
             eventId,

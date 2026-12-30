@@ -1,8 +1,9 @@
+import { hasTestDatabase, testOrigin } from "@/lib/test-config";
 import { Credentials } from "@distilled.cloud/s3/Credentials";
 import * as BunHttpPlatform from "@effect/platform-bun/BunHttpPlatform";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect, it } from "@effect/vitest";
-import { ConfigProvider, Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { Etag, FetchHttpClient, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql";
@@ -27,7 +28,7 @@ const VerificationValue = Schema.Struct({ value: Schema.String }).annotate({
   identifier: "EmailTestVerificationValue",
 });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "project email HTTP integration",
   () => {
     it.effect(
@@ -40,7 +41,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           const legacyProjectId = `${id}-legacy`;
           const email = `${id}@example.test`;
           const base = new URL(
-            process.env.VITE_SITE_URL ?? "http://localhost:3001",
+            testOrigin,
           ).origin;
           const settings = {
             appearance: {
@@ -120,15 +121,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             allowedHosts: [new URL(base).host],
             auditRun: async () => {},
           });
-          const config = Layer.succeed(
-            ConfigProvider.ConfigProvider,
-            ConfigProvider.orElse(
-              ConfigProvider.fromUnknown({
-                VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: id,
-              }),
-              yield* ConfigProvider.ConfigProvider,
-            ),
-          );
           const unusedUploads = Layer.succeed(
             Credentials,
             Effect.die("Unexpected S3 request"),
@@ -143,7 +135,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
                 Layer.mergeAll(
                   Layer.succeed(Projects, projects),
                   Layer.succeed(SqlClient.SqlClient, sql),
-                  config,
                   FetchHttpClient.layer,
                   unusedUploads,
                 ),

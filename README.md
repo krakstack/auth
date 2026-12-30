@@ -34,7 +34,7 @@ Consumer applications remain responsible for resource authorization and tenant-s
 
 ## Deployment Status
 
-For local Docker hosting and automated application registration through the existing admin APIs, see the [Alchemy provider](packages/sdk/ALCHEMY.md). Connect to an onboarded server using an admin login or build an image from this checkout for generated admin key support. The browser uses the current origin for Auth and receives the admin organization ID from the server. Provide `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` at runtime. Logo storage requires S3 credentials only when used.
+For local Docker hosting and automated application registration through the existing admin APIs, see the [Alchemy provider](packages/sdk/ALCHEMY.md). Connect to an onboarded server using an admin login or build an image from this checkout for generated admin key support. Dashboard access requires the global `admin` user role. Logo storage requires S3 credentials only when used.
 
 ## Source Development
 
@@ -45,11 +45,13 @@ bun install --frozen-lockfile
 LOCAL_ADMIN_EMAIL=admin@example.test bun run dev
 ```
 
-Alchemy prompts for a password and creates the administrator, credential and organization membership in one transaction. This setup never promotes existing users or resets passwords. On subsequent starts use `bun run dev`. Register each application domain through its project or `KrakstackAuth.App`.
+Alchemy prompts for a password and creates the administrator and credential in one transaction. This setup never promotes existing users or resets passwords. On subsequent starts use `bun run dev`. Register each application domain through its project or `KrakstackAuth.App`.
 
 **Upgrading:** Existing deployments must copy their current session signing secret to `APP_SECRET` unchanged to preserve sessions and encrypted SSO credentials. If the previous `APP_SECRET` was different, analytics identifiers will change.
 
-[Alchemy](alchemy.run.ts) runs Auth from source at [localhost:3001](http://localhost:3001), generates a stable `APP_SECRET`, and starts PostgreSQL 18 on `127.0.0.1:15434`. Use `PORT=3101 bun run dev` if port 3001 is occupied. Point consuming applications at the same Auth origin. Admin access requires an administrator and organization. Set `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` to the organization ID if it differs from `local`.
+When upgrading an existing database, supply the previous `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` when running migration 10. It saves the audit and activity partition in the database so subsequent starts can omit the variable.
+
+[Alchemy](alchemy.run.ts) runs Auth from source at [localhost:3001](http://localhost:3001), generates a stable `APP_SECRET`, and starts PostgreSQL 18 on `127.0.0.1:15434`. Use `PORT=3101 bun run dev` if port 3001 is occupied. Point consuming applications at the same Auth origin.
 
 The `KrakStackAuthDev` stack is independent of any existing Docker Auth server. Stopping Vite leaves PostgreSQL running. Keep `.alchemy/` private. `bun alchemy destroy --stage local` deletes this development database and its generated secrets. See `.env.example` for optional integrations and manual deployments.
 

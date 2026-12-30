@@ -1,9 +1,11 @@
+import { hasTestDatabase } from "@/lib/test-config";
+import { nodeEnvironment } from "@/lib/server-config";
 import { describe, expect, it } from "@effect/vitest";
 import { stripProxyOriginHeaders } from "@krak-stack/auth/server";
 
 import { createAuth } from "./config";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("auth proxy base URL", () => {
+describe.skipIf(!hasTestDatabase)("auth proxy base URL", () => {
   it("uses the validated consumer host for request-scoped API URLs", async () => {
     const auth = createAuth({
       allowedHosts: ["localhost:3001", "localhost:3004"],
@@ -19,7 +21,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("auth proxy base URL", () => {
     expect(auth.options.advanced?.trustedProxyHeaders).toBe(true);
     expect(schema.servers).toEqual([
       {
-        url: `${process.env.NODE_ENV === "development" ? "http" : "https"}://localhost:3004/api/auth`,
+        url: `${nodeEnvironment() === "development" ? "http" : "https"}://localhost:3004/api/auth`,
       },
     ]);
   });
@@ -41,7 +43,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("auth proxy base URL", () => {
 
     expect(schema.servers).toEqual([
       {
-        url: `${process.env.NODE_ENV === "development" ? "http" : "https"}://auth.example.com/api/auth`,
+        url: `${nodeEnvironment() === "development" ? "http" : "https"}://auth.example.com/api/auth`,
       },
     ]);
   });

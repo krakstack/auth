@@ -20,9 +20,9 @@ describe("Auth admin login", () => {
     () => {
       const interaction = Interaction.makeNonInteractive();
       const login = vi.fn(() => Effect.succeed("admin@example.com"));
-      const send = vi.fn((url: string, init: RequestInit) => {
+      const send = vi.fn((url: string | URL, init: RequestInit) => {
         expect(init.redirect).toBe("error");
-        if (url.endsWith("/sign-in/email")) {
+        if (String(url).endsWith("/sign-in/email")) {
           expect(init.method).toBe("POST");
           return Promise.resolve(
             new Response("{}", {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 describe("Account deletion browser boundary", () => {
   it("bundles shared contracts without database drivers or server-only webhook code", async () => {
+    // oxlint-disable-next-line krak-stack/no-runtime-globals -- Exercise the Bun browser bundler's dependency resolution.
     const result = await Bun.build({
       entrypoints: [new URL("./schema.ts", import.meta.url).pathname],
       target: "browser",

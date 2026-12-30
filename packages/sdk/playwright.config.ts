@@ -1,9 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
+import { Config, Effect } from "effect";
 
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
-  forbidOnly: Boolean(process.env.CI),
+  forbidOnly: Boolean(Effect.runSync(Config.String("CI").pipe(Config.withDefault("")))),
   retries: 0,
   use: {
     baseURL: "http://127.0.0.1:4179",

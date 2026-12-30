@@ -1,21 +1,22 @@
+import { hasTestDatabase, testOrigin } from "@/lib/test-config";
 import * as BunHttpPlatform from "@effect/platform-bun/BunHttpPlatform";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect, it } from "@effect/vitest";
 import { Events } from "@krak-stack/registry/events";
-import { ConfigProvider, Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { Etag, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql";
 import { AdminApi } from "@/api";
 import { createAuth } from "@/services/auth/config";
 import { adminAuthMiddlewareLayer } from "@/services/auth/middleware.server";
-import { sqlTestLayer } from "@/services/database";
+import { InstanceEvents, sqlTestLayer } from "@/services/database";
 import { auditHandler } from "./api.builder";
 import { testEventsLayer } from "./test-layer";
 
 const AuditOnlyApi = HttpApi.make("AdminApi").add(AdminApi.groups.audit);
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "audit read HTTP authorization",
   () => {
     it.effect(
@@ -28,7 +29,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           const tenant = `audit-global-${id}`;
           const otherTenant = `audit-other-${id}`;
           const base = new URL(
-            process.env.VITE_SITE_URL ?? "http://localhost:3001",
+            testOrigin,
           ).origin;
           const auth = createAuth({ allowedHosts: [new URL(base).host] });
           const context = yield* Effect.promise(() => auth.$context);
@@ -41,15 +42,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               return events.list(input);
             },
           });
-          const configuredTenant = Layer.succeed(
-            ConfigProvider.ConfigProvider,
-            ConfigProvider.orElse(
-              ConfigProvider.fromUnknown({
-                VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: tenant,
-              }),
-              yield* ConfigProvider.ConfigProvider,
-            ),
-          );
+          const configuredTenant = Layer.succeed(InstanceEvents, tenant);
           const web = HttpRouter.toWebHandler(
             HttpApiBuilder.layer(AuditOnlyApi).pipe(
               Layer.provide(auditHandler),

@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Exit, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
@@ -49,7 +50,7 @@ const metadata = Effect.fnUntraced(function* (host: string) {
   )(yield* Effect.promise(() => response.json()));
 });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "project MCP configuration",
   () => {
     it.effect(

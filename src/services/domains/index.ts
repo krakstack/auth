@@ -1,5 +1,5 @@
 import { SecureRandom } from "effect/crypto";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Config, Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { Events } from "@krak-stack/registry/events";
 import { CloudflareLive } from "./cloudflare";
@@ -98,18 +98,18 @@ const originsForHosts = (hosts: Iterable<string>, protocol: string) => {
   return Array.from(origins);
 };
 
-const cloudflareZoneId = () =>
-  process.env.AUTH_CLOUDFLARE_ZONE_ID ?? process.env.CLOUDFLARE_ZONE_ID;
+const cnameTarget = Config.String("AUTH_DOMAIN_CNAME_TARGET").pipe(
+  Config.withDefault(""),
+  Effect.map((configured) => configured || new URL(authOrigin()).hostname),
+  Effect.orDie,
+);
 
-const cnameTarget = () => {
-  const configured = process.env.AUTH_DOMAIN_CNAME_TARGET;
-  if (configured) return configured;
-
-  return new URL(authOrigin()).hostname;
-};
-
-const requireCloudflareZoneId = Effect.sync(() => {
-  const zoneId = cloudflareZoneId();
+const requireCloudflareZoneId = Effect.gen(function* () {
+  const zoneId = yield* Config.String("AUTH_CLOUDFLARE_ZONE_ID").pipe(
+    Config.orElse(() => Config.String("CLOUDFLARE_ZONE_ID")),
+    Config.withDefault(""),
+    Effect.orDie,
+  );
   if (!zoneId) throw new Error("Auth Cloudflare zone ID is not configured");
   return zoneId;
 });
@@ -695,7 +695,7 @@ export class Domains extends Context.Service<Domains>()("Domains", {
           status: refreshed.active ? "SUCCESS" : "PENDING",
           type: "CNAME",
           name: domain.hostname,
-          value: cnameTarget(),
+          value: yield* cnameTarget,
         },
       ];
     });

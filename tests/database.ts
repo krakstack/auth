@@ -2,7 +2,7 @@ import * as Docker from "@alchemy.run/docker";
 import * as Test from "@alchemy.run/test/Core";
 import { PgClient } from "@effect/sql-pg";
 import * as Alchemy from "alchemy";
-import { Effect, Layer, Redacted, Schedule } from "effect";
+import { ConfigProvider, Effect, Layer, Redacted, Schedule } from "effect";
 import { SqlClient } from "effect/sql";
 import type { TestProject } from "vitest/node";
 import { migrate } from "../src/db/migrate";
@@ -38,7 +38,14 @@ export default async function setup(project: TestProject) {
       ),
     );
     await Effect.runPromise(
-      migrate.pipe(Effect.provide(PgClient.layer({ url }))),
+      migrate.pipe(
+        Effect.provide(Layer.merge(
+          PgClient.layer({ url }),
+          ConfigProvider.layer(ConfigProvider.fromUnknown({
+            VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: "local",
+          })),
+        )),
+      ),
     );
     project.config.env = {
       ...project.config.env,

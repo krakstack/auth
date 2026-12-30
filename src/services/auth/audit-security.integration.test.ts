@@ -1,3 +1,4 @@
+import { hasTestDatabase, testEventOrganizationId } from "@/lib/test-config";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import { Events } from "@krak-stack/registry/events";
@@ -21,7 +22,7 @@ const nativeRequest = (path: string, body: Schema.Json, cookie = "") =>
     body: JSON.stringify(body),
   });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "unauthenticated native security audit",
   () => {
     it.effect(
@@ -239,7 +240,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               expect(rows).toHaveLength(1);
               expect(rows[0]?.userId).toBeNull();
               expect(rows[0]?.organizationId).toBe(
-                process.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID,
+                testEventOrganizationId,
               );
               expect(rows[0]?.payload).toContain('"system"');
               expect(rows[0]?.payload).toContain('"better-auth"');

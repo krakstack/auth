@@ -6,7 +6,8 @@ import {
 } from "better-auth/api";
 import { tryGetCurrentAuthEndpointContext } from "@better-auth/core/context";
 import { Events } from "@krak-stack/registry/events";
-import { Config, Effect, Option, References, Schema } from "effect";
+import { Effect, Option, References, Schema } from "effect";
+import { eventOrganizationId } from "@/services/database";
 import { nativeAuditDiagnostic, nativeAuditOperation } from "./audit-policy";
 import { trackActiveUser } from "@/services/authentication-activity/active-user";
 import { AuthenticationActivitySession } from "@/services/authentication-activity/schema";
@@ -114,9 +115,7 @@ export const makeNativeAudit = (
       priorSessionId: session?.session.id,
       sessionUserId: session?.user.id,
       twoFactorEnabled: session?.user.twoFactorEnabled,
-      organizationId: await Effect.runPromise(
-        Config.String("VITE_KRAKSTACK_AUTH_ORGANIZATION_ID"),
-      ),
+      organizationId: await Effect.runPromise(eventOrganizationId),
     };
     // Attribution only. Audit availability must not gate the security action.
     return { context: { context: { krakstackAudit: state } } };

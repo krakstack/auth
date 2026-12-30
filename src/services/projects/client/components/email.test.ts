@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 import { afterEach, beforeEach, describe, vi } from "vitest";
@@ -43,39 +43,44 @@ function editor(initial: AuthEmailSettings = {}) {
     createdAt: new Date(0),
     updatedAt: new Date(0),
   });
-  const layer = adminTestLayer(async (request) => {
-    const path = new URL(request.url).pathname;
-    const email = `/api/auth/admin/projects/${project().id}/email`;
-    const body = await request.json();
-    const failure = () => Response.json({ _tag: "InternalServerError" }, { status: 500 });
-    if (path === email && request.method === "PATCH") {
-      const settings = Schema.decodeUnknownSync(AuthEmailSettings)(body);
-      api.saves.push(settings);
-      api.onSave?.();
-      if (api.failSave) return failure();
-      api.stored = settings;
-      return Response.json(project());
-    }
-    if (path === `${email}/test` && request.method === "POST") {
-      api.samples.push(Schema.decodeUnknownSync(AuthEmailTestPayload)(body));
-      return api.failSample ? failure() : new Response();
-    }
-    if (path !== `${email}/preview` || request.method !== "POST") throw new Error(path);
-    const { kind, settings, locale } = Schema.decodeUnknownSync(AuthEmailPreviewPayload)(body);
-    return Response.json(
-      await Effect.runPromise(
-        renderAuthEmail({
-          appName: project().name,
-          locale,
-          settings,
-          action:
-            kind === "reset-password"
-              ? { kind, url: "https://example.invalid/reset" }
-              : { kind, otp: "000000" },
-        }),
-      ),
-    );
-  });
+  const layer = Layer.unwrap(
+    Effect.gen(function* () {
+      const runPreview = Effect.runPromiseWith(yield* Effect.context<never>());
+      return adminTestLayer(async (request) => {
+        const path = new URL(request.url).pathname;
+        const email = `/api/auth/admin/projects/${project().id}/email`;
+        const body = await request.json();
+        const failure = () => Response.json({ _tag: "InternalServerError" }, { status: 500 });
+        if (path === email && request.method === "PATCH") {
+          const settings = Schema.decodeUnknownSync(AuthEmailSettings)(body);
+          api.saves.push(settings);
+          api.onSave?.();
+          if (api.failSave) return failure();
+          api.stored = settings;
+          return Response.json(project());
+        }
+        if (path === `${email}/test` && request.method === "POST") {
+          api.samples.push(Schema.decodeUnknownSync(AuthEmailTestPayload)(body));
+          return api.failSample ? failure() : new Response();
+        }
+        if (path !== `${email}/preview` || request.method !== "POST") throw new Error(path);
+        const { kind, settings, locale } = Schema.decodeUnknownSync(AuthEmailPreviewPayload)(body);
+        return Response.json(
+          await runPreview(
+            renderAuthEmail({
+              appName: project().name,
+              locale,
+              settings,
+              action:
+                kind === "reset-password"
+                  ? { kind, url: "https://example.invalid/reset" }
+                  : { kind, otp: "000000" },
+            }),
+          ),
+        );
+      });
+    }),
+  );
   const mount = Effect.fn(function* () {
     const play = yield* HtmlPlay.make(ProjectEmailEditor, {
       project: project(),

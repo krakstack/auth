@@ -1,4 +1,5 @@
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
+import { nodeEnvironment } from "@/lib/server-config";
 import {
   DirectNotificationDispatcher,
   dispatchDirect,
@@ -15,7 +16,7 @@ const localTransportLayer = NotificationTransportRegistry.layer([
         const payload = yield* Schema.decodeUnknownEffect(EmailPayloadV1)(
           input.payload,
         );
-        if (process.env.NODE_ENV === "development") {
+        if (nodeEnvironment() === "development") {
           yield* Effect.log({ to: input.recipientAddress, ...payload });
         }
         return { provider: "local", providerMessageId: null };
@@ -25,7 +26,7 @@ const localTransportLayer = NotificationTransportRegistry.layer([
 
 export const notificationLayer = DirectNotificationDispatcher.layer.pipe(
   Layer.provide(
-    process.env.NODE_ENV === "test" || process.env.NODE_ENV === "development"
+    nodeEnvironment() === "test" || nodeEnvironment() === "development"
       ? localTransportLayer
       : sesEmailTransportRegistryLayer.pipe(
           // Every auth email supplies its sender explicitly. Legacy environment

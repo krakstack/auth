@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+// oxlint-disable-next-line krak-stack/no-runtime-imports -- This test exercises Bun's browser bundler and resolver hooks.
 import { build } from "bun";
 
 describe("Auth middleware browser boundary", () => {

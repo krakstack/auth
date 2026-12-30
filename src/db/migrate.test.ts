@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import * as BunServices from "@effect/platform-bun/BunServices";
@@ -102,9 +103,27 @@ const applicationSnapshot = Effect.gen(function* () {
   return rows;
 });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "Verified Effect SQL baseline",
   () => {
+    it.effect("preserves the original event partition after configuration changes", () =>
+      withDatabase(
+        Effect.gen(function* () {
+          const sql = yield* SqlClient.SqlClient;
+          for (const id of ["original", "changed"]) {
+            yield* migrate.pipe(
+              Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({
+                VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: id,
+              }))),
+            );
+          }
+          expect(yield* sql`SELECT event_organization_id FROM auth_instance`).toEqual([
+            { eventOrganizationId: "original" },
+          ]);
+        }),
+      ),
+    );
+
     it.effect("migrates before exposing the configured SQL client", () =>
       withDatabase(
         Effect.gen(function* () {
@@ -134,6 +153,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               { migrationId: 7 },
               { migrationId: 8 },
               { migrationId: 9 },
+              { migrationId: 10 },
+            ]);
+            expect(yield* migrated`SELECT event_organization_id FROM auth_instance`).toEqual([
+              { eventOrganizationId: "auth" },
             ]);
             yield* migrated`INSERT INTO "user" (id, name, email) VALUES ('automatic', 'Automatic', 'automatic@example.test')`;
             expect(
@@ -171,6 +194,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               [7, "project_oauth"],
               [8, "project_oauth_state_cookie"],
               [9, "project_oauth_callback_claim"],
+              [10, "instance_events"],
             ]);
             yield* sql`INSERT INTO "user" (id, name, email) VALUES ('locale-default', 'Default', 'default@example.test')`;
             expect(
@@ -280,6 +304,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               [7, "project_oauth"],
               [8, "project_oauth_state_cookie"],
               [9, "project_oauth_callback_claim"],
+              [10, "instance_events"],
             ]);
             expect(
               yield* sql`SELECT locale FROM "user" WHERE id = 'u'`,
@@ -433,11 +458,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             DROP COLUMN state_cookie_hash,
             DROP COLUMN callback_claimed
           `;
-          yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id IN (8, 9)`;
+          yield* sql`DROP TABLE auth_instance`;
+          yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id IN (8, 9, 10)`;
 
           expect(yield* migrate).toEqual([
             [8, "project_oauth_state_cookie"],
             [9, "project_oauth_callback_claim"],
+            [10, "instance_events"],
           ]);
           expect(
             yield* sql`SELECT state_cookie_hash, callback_claimed FROM project_oauth_flow`,
@@ -454,7 +481,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           });
           expect(
             results.map((rows) => rows.length).sort((a, b) => a - b),
-          ).toEqual([0, 9]);
+          ).toEqual([0, 10]);
         }),
       ),
     );
@@ -473,6 +500,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             [7, "project_oauth"],
             [8, "project_oauth_state_cookie"],
             [9, "project_oauth_callback_claim"],
+            [10, "instance_events"],
           ]);
         }),
       ),

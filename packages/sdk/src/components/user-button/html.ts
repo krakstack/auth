@@ -2,7 +2,6 @@ import { AppBrand } from "@krak-stack/registry/app-brand/html";
 import { AssociatedProjectsNotice } from "../associated-projects-notice/html.js";
 import { accountDeletionLayers } from "../account-deletion/index.js";
 import { associatedProjectsNoticeLayers } from "../associated-projects-notice/index.js";
-import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import {
   Building2,
@@ -22,6 +21,7 @@ import { Html, HtmlCommand } from "effect/ui/html";
 import { Menu } from "effect/ui/kit";
 import {
   MenuItem,
+  MenuTrigger,
   MenuPopup,
   MenuPositioner,
   MenuSeparator,
@@ -355,16 +355,13 @@ export const UserButton = Html.component({
           },
           view: (menu) =>
             h.div.class("flex").children(
-              menu
-                .trigger({
-                  element: Button(h, {
-                    element: h.button.ref(UserMenuTrigger),
-                    variant: h.props.variant ?? "outline",
-                    size,
-                    class: cn("relative overflow-visible", h.props.className),
-                    props: { type: "button" },
-                  }),
-                })
+              MenuTrigger(h, menu, {
+                variant: h.props.variant ?? "outline",
+                size,
+                class: cn("relative overflow-visible", h.props.className),
+              })
+                .ref(UserMenuTrigger)
+                .attr("type", "button")
                 .attr("data-auth-slot", "user-trigger")
                 .attr("aria-label", m.user_button_aria_label())
                 .children(

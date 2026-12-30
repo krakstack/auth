@@ -4,6 +4,8 @@ import { Headers, HttpServerRequest } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 
 import { BetterAuthRequest } from "@/services/auth/better-auth-request";
+import { eventOrganizationId } from "@/services/database";
+import { globalAdminRoles, hasAnyRole } from "@krak-stack/auth/roles";
 import {
   apiKeyAllowedOrigins,
   requestMatchesAllowedOrigins,
@@ -21,14 +23,6 @@ const userRole = (value: typeof Schema.Unknown.Type) =>
     Schema.decodeUnknownOption(UserRole)(value),
     (user) => user.role,
   ).pipe(Option.getOrUndefined);
-
-const hasAdminRole = (role: typeof Schema.Unknown.Type) => {
-  const decoded = Schema.decodeUnknownOption(Schema.String)(role);
-  return (
-    Option.isSome(decoded) &&
-    decoded.value.split(",").some((item) => item.trim() === "admin")
-  );
-};
 
 const internalServerError = (cause: unknown) => {
   console.error("Failed to authorize API request:", cause);
@@ -107,13 +101,11 @@ export const adminAuthMiddlewareLayer = Layer.succeed(
       if (session.session.impersonatedByOrganizationId) {
         return yield* new HttpApiError.Forbidden({});
       }
-      if (!hasAdminRole(userRole(session.user))) {
+      if (!hasAnyRole(userRole(session.user), globalAdminRoles)) {
         return yield* new HttpApiError.Forbidden({});
       }
 
-      const organizationId = yield* Config.String(
-        "VITE_KRAKSTACK_AUTH_ORGANIZATION_ID",
-      ).pipe(Effect.mapError(internalServerError));
+      const organizationId = yield* eventOrganizationId.pipe(Effect.mapError(internalServerError));
       return yield* effect.pipe(
         Effect.annotateLogs({
           "app.actor.type": "user",
@@ -173,9 +165,7 @@ export const serviceApiKeyMiddlewareLayer = Layer.succeed(
         });
       }
 
-      const organizationId = yield* Config.String(
-        "VITE_KRAKSTACK_AUTH_ORGANIZATION_ID",
-      ).pipe(Effect.mapError(internalServerError));
+      const organizationId = yield* eventOrganizationId.pipe(Effect.mapError(internalServerError));
       return yield* effect.pipe(
         Effect.annotateLogs({
           "app.actor.type": "api_key",

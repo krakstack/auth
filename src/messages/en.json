@@ -562,7 +562,6 @@
   "admin_ban_description": "Are you sure you want to ban {name} ({email})? They will not be able to sign in.",
   "admin_unban_title": "Unban user",
   "admin_unban_description": "Are you sure you want to unban {name} ({email})? They will be able to sign in again.",
-  "admin_error_access_required": "Admin access is required.",
   "admin_error_ban": "Unable to ban user.",
   "admin_error_unban": "Unable to unban user.",
   "admin_organizations_title": "Organizations",

@@ -1,3 +1,4 @@
+import { hasTestDatabase, testOrigin } from "@/lib/test-config";
 import * as BunHttpPlatform from "@effect/platform-bun/BunHttpPlatform";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect, it } from "@effect/vitest";
@@ -37,7 +38,7 @@ const services = ProjectWebhooks.layer.pipe(
   Layer.provideMerge(sqlTestLayer),
 );
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "Project webhook monitoring",
   () => {
     it.effect(
@@ -133,7 +134,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           const id = crypto.randomUUID();
           const endpointId = crypto.randomUUID();
           const base = new URL(
-            process.env.VITE_SITE_URL ?? "http://localhost:3001",
+            testOrigin,
           ).origin;
           const auth = createAuth({
             allowedHosts: [new URL(base).host],

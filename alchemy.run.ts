@@ -19,9 +19,8 @@ export default Alchemy.Stack(
     const port = yield* Config.Port("PORT").pipe(Config.withDefault(3001));
     const origin = `http://localhost:${port}`;
     const database = yield* postgres("auth", 15434);
-    const organizationId =
-      process.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID || "local";
-    const email = process.env.LOCAL_ADMIN_EMAIL?.trim().toLowerCase();
+    const email = (yield* Config.String("LOCAL_ADMIN_EMAIL").pipe(Config.withDefault("")))
+      .trim().toLowerCase();
     const auth = yield* Command.Dev("Auth", {
       command: "bun --bun vite dev --strictPort",
       port,
@@ -31,9 +30,7 @@ export default Alchemy.Stack(
         // Preserve the key used for existing sessions and encrypted SSO settings.
         APP_SECRET: yield* Alchemy.makeRandom("SessionSecret"),
         VITE_SITE_URL: origin,
-        VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: email
-          ? yield* LocalAdmin({ url: database, email, organizationId })
-          : organizationId,
+        ...(email ? { LOCAL_ADMIN_EMAIL: yield* LocalAdmin({ url: database, email }) } : {}),
         AUTH_WORKFLOW_RUNNER: "single",
         OTEL_SERVICE_NAME: "krakstack-auth-local",
         OTEL_SDK_DISABLED: "true",

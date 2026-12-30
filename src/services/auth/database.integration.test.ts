@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Redacted, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
@@ -9,7 +10,7 @@ import { ApiKeyRow, UserRow } from "@/db/schema";
 import { sqlTestLayer } from "@/services/database";
 import { createAuth } from "./config";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "Better Auth native PostgreSQL adapter",
   () => {
     it.effect(

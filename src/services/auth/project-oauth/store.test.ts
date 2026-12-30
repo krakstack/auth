@@ -1,10 +1,11 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Option } from "effect";
 import { SqlClient } from "effect/sql";
 import { sqlTestLayer } from "@/services/database";
 import { ProjectOAuthStore } from "./store";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("Project OAuth persistence", () => {
+describe.skipIf(!hasTestDatabase)("Project OAuth persistence", () => {
   it.effect(
     "binds redemption to browser, origin and registration and consumes only once across concurrent requests",
     () =>

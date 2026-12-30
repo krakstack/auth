@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Redacted } from "effect";
 import { SqlClient } from "effect/sql";
@@ -6,7 +7,7 @@ import { proxyOriginHeaders } from "@krak-stack/auth/server";
 import { sqlTestLayer } from "@/services/database";
 import { restoreProxyAuthOrigin } from "./better-auth-request";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "restoreProxyAuthOrigin domain authorization",
   () => {
     for (const scenario of [

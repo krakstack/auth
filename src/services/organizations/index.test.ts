@@ -1,3 +1,4 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
@@ -10,7 +11,7 @@ import { BetterAuthRequest } from "@/services/auth/better-auth-request";
 import { sqlTestLayer } from "@/services/database";
 import { Organizations } from ".";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("organization auditing", () => {
+describe.skipIf(!hasTestDatabase)("organization auditing", () => {
   it.effect(
     "audits only successful Better Auth actions without logging organization data or upstream errors",
     () =>

@@ -1,10 +1,12 @@
 import { defineConfig, loadEnv } from "vite";
-import { fileURLToPath } from "node:url";
+import { Config, ConfigProvider, Effect, Path } from "effect";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 
 import { plugin as effectUi } from "effect/ui/html/HtmlServerVite";
 import tailwindcss from "@tailwindcss/vite";
 
+const fileURLToPath = (url: URL) =>
+  Effect.runSync(Path.Path.use((path) => path.fromFileUrl(url)).pipe(Effect.provide(Path.layer)));
 const config = defineConfig({
   build: { outDir: "dist/client" },
   ssr: { noExternal: ["@krak-stack/registry"] },
@@ -83,7 +85,7 @@ const config = defineConfig({
   },
   server: {
     host: "127.0.0.1",
-    port: Number(process.env.PORT) || 3001,
+    port: Effect.runSync(Config.Port("PORT").pipe(Config.withDefault(3001)).parse(ConfigProvider.fromEnv())),
     cors: false,
   },
   plugins: [
@@ -93,6 +95,7 @@ const config = defineConfig({
         // The Vite CLI can run without Bun's automatic .env loading. Keep
         // server settings in process.env and leave Vite's client prefix intact.
         for (const [key, value] of Object.entries(loadEnv(config.mode, config.envDir, ""))) {
+          // oxlint-disable-next-line krak-stack/no-runtime-globals -- Vite must expose server-only settings to SSR modules without adding them to client imports.
           process.env[key] ??= value;
         }
       },

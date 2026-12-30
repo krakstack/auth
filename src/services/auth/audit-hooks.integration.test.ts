@@ -1,5 +1,6 @@
+import { hasTestDatabase, testEventOrganizationId } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
-import { Data, Effect, ManagedRuntime, Schema } from "effect";
+import { Data, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { sqlTestLayer } from "@/services/database";
 import { testEventsLayer } from "@/services/audit/test-layer";
@@ -14,7 +15,7 @@ class NativeAuditFixtureError extends Data.TaggedError(
   readonly cause: unknown;
 }> {}
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "native Better Auth audit hooks",
   () => {
     it.effect(
@@ -22,13 +23,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       () =>
         Effect.gen(function* () {
           const sql = yield* SqlClient.SqlClient;
-          const runtime = ManagedRuntime.make(testEventsLayer);
+          const runAudit = Effect.runPromiseWith(yield* Layer.build(testEventsLayer));
           const id = crypto.randomUUID();
           const email = `${id}@example.test`;
           const password = "PRIVATE-test-password-123";
           const auth = createAuth({
             allowedHosts: ["localhost:3001"],
-            auditRun: (effect) => runtime.runPromise(effect),
+            auditRun: runAudit,
           });
           const context = yield* Effect.promise(() => auth.$context);
           const now = new Date();
@@ -187,7 +188,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               },
             );
             const appOrganization = yield* Effect.promise(() =>
-              runtime.runPromise(
+              runAudit(
                 Effect.flatMap(Organizations.make, (organizations) =>
                   organizations.create({
                     payload: {
@@ -208,7 +209,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
                     "app.actor.id": id,
                     "user.id": id,
                     "organization.id":
-                      process.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID!,
+                      testEventOrganizationId,
                   }),
                 ),
               ),
@@ -302,7 +303,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             ]);
             for (const event of events) {
               expect(event.organizationId).toBe(
-                process.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID,
+                testEventOrganizationId,
               );
               expect(event.payload).toContain(id);
               expect(event.payload).not.toMatch(
@@ -375,11 +376,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
                 yield* sql`DELETE FROM apikey WHERE reference_id = ${id}`;
                 yield* sql`DELETE FROM "user" WHERE id = ${id}`;
                 yield* sql`DELETE FROM events WHERE payload_json::text LIKE ${`%${id}%`}`;
-                yield* Effect.promise(() => runtime.dispose());
               }).pipe(Effect.orDie),
             ),
           );
-        }).pipe(Effect.provide(sqlTestLayer)),
+        }).pipe(Effect.scoped, Effect.provide(sqlTestLayer)),
     );
   },
 );

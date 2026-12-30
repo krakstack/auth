@@ -12,6 +12,7 @@ describe("AdminListQuery", () => {
   it("round-trips validated column filters with project scope through HTTP and atom keys", () => {
     const filters = [
       { id: "email", kind: "text", operator: "contains", value: "example.com" },
+      { id: "role", kind: "values", values: ["admin"] },
       { id: "emailVerified", kind: "boolean", value: false },
       { id: "createdAt", kind: "date", from: "2026-01-01", to: "2026-01-31" },
     ];
@@ -51,6 +52,8 @@ describe("AdminListQuery", () => {
         value: "true",
       },
       { id: "projects", kind: "values", values: ["project-a"] },
+      { id: "email", kind: "values", values: ["admin"] },
+      { id: "role", kind: "boolean", value: true },
     ])
       expect(() =>
         Schema.decodeUnknownSync(AdminUserListQuery)({ filters: [filter] }),

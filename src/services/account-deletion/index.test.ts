@@ -1,7 +1,8 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import * as Data from "effect/Data";
 import { describe, expect, it } from "@effect/vitest";
 import { vi } from "vitest";
-import { Clock, Effect, Layer, ManagedRuntime, Schedule } from "effect";
+import { Clock, Effect, Layer, Schedule } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { ClusterWorkflowEngine, SingleRunner } from "effect/cluster";
@@ -57,7 +58,7 @@ const services = AccountDeletions.layer.pipe(
 );
 const subscribed = deletionSubscriberLayer.pipe(Layer.provideMerge(services));
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "Native account deletion",
   () => {
     it.effect(
@@ -70,9 +71,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             // SQL mailbox IDs survive test runs; starting every runner at epoch
             // zero reuses snowflake IDs and collides with persisted messages.
             yield* clock.setTime(yield* Clock.currentTimeMillis);
-            const runtime = ManagedRuntime.make(
+            const runDeletion = Effect.runPromiseWith(yield* Layer.build(
               subscribed.pipe(Layer.provide(Layer.succeed(Clock.Clock, clock))),
-            );
+            ));
             const id = crypto.randomUUID();
             const otherId = crypto.randomUUID();
             const orgId = crypto.randomUUID();
@@ -97,13 +98,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
                 yield* sql`DELETE FROM apikey WHERE reference_id = ${id}`;
               }).pipe(Effect.orDie),
             );
-            yield* Effect.addFinalizer(() =>
-              Effect.promise(() => runtime.dispose()),
-            );
             const auth = createAuth({
               allowedHosts: ["localhost:3001"],
               auditRun: async () => {},
-              deletionRun: (effect) => runtime.runPromise(effect),
+              deletionRun: runDeletion,
             });
             const context = yield* Effect.promise(() => auth.$context);
             const now = new Date();
@@ -259,7 +257,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             yield* sql`UPDATE member SET role = 'member' WHERE user_id = ${id} AND organization_id = ${orgId}`;
             yield* sql`INSERT INTO member (id, organization_id, user_id, role, created_at) VALUES (${crypto.randomUUID()}, ${personalId}, ${otherId}, 'member', now())`;
             const sharedPersonalPlan = yield* Effect.promise(() =>
-              runtime.runPromise(
+              runDeletion(
                 Effect.gen(function* () {
                   return yield* (yield* AccountDeletions).plan({ userId: id });
                 }),
@@ -287,7 +285,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             });
             yield* sql`UPDATE "user" SET role = 'user' WHERE id = ${id}`;
             const config = yield* Effect.promise(() =>
-              runtime.runPromise(
+              runDeletion(
                 Effect.gen(function* () {
                   const webhooks = yield* ProjectWebhooks;
                   const first = yield* webhooks.configure({

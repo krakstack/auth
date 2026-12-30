@@ -37,7 +37,7 @@ type FetchHandler = (
 
 const mockFetch = (handler: FetchHandler): typeof fetch => {
   const implementation = (request: RequestInfo | URL, init?: RequestInit) =>
-    handler(request, init);
+    handler(new Request(request, init), init);
   return Object.assign(implementation, globalThis.fetch);
 };
 

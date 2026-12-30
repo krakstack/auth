@@ -1,7 +1,8 @@
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, ManagedRuntime, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import { createHash } from "node:crypto";
+import { sha256 } from "@/lib/digest.server";
 import { getOAuthAuthorizationQuery } from "../../../packages/sdk/src/oauth/authorization";
 import { decodeJwt, decodeProtectedHeader, jwtVerify, createLocalJWKSet } from "jose";
 
@@ -17,19 +18,19 @@ const RedirectResponse = Schema.Struct({ url: Schema.String }).annotate({
   identifier: "TestOAuthRedirect",
 });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("MCP OAuth authorization", () => {
+describe.skipIf(!hasTestDatabase)("MCP OAuth authorization", () => {
   it.effect(
     "advertises anonymous DCR only when enabled and limits registrations to the MCP resource",
     () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
-        const runtime = ManagedRuntime.make(testEventsLayer);
+        const runAudit = Effect.runPromiseWith(yield* Layer.build(testEventsLayer));
         const origin = "https://localhost:3001";
         const resource = `${origin}/api/mcp/dcr-${crypto.randomUUID()}`;
         const auth = createAuth({
           allowedHosts: ["localhost:3001"],
           mcpResource: resource,
-          auditRun: (effect) => runtime.runPromise(effect),
+          auditRun: runAudit,
         });
         let clientId = "";
         yield* Effect.gen(function* () {
@@ -113,11 +114,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("MCP OAuth authorization", () =>
             Effect.gen(function* () {
               yield* sql`DELETE FROM oauth_client WHERE client_id = ${clientId}`;
               yield* sql`DELETE FROM oauth_resource WHERE identifier = ${resource}`;
-              yield* Effect.promise(() => runtime.dispose());
             }).pipe(Effect.orDie),
           ),
         );
-      }).pipe(Effect.provide(sqlTestLayer)),
+      }).pipe(Effect.scoped, Effect.provide(sqlTestLayer)),
     { timeout: 30_000 },
   );
 
@@ -126,7 +126,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("MCP OAuth authorization", () =>
     () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
-        const runtime = ManagedRuntime.make(testEventsLayer);
+        const runAudit = Effect.runPromiseWith(yield* Layer.build(testEventsLayer));
         const id = `mcp-${crypto.randomUUID()}`;
         const origin = "https://localhost:3001";
         const resource = `https://localhost:3001/api/mcp/${id}`;
@@ -136,7 +136,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("MCP OAuth authorization", () =>
           mcpResource: resource,
           mcpDynamicClientRegistration: false,
           mcpScopes: ["mcp:read", "mcp:write"],
-          auditRun: (effect) => runtime.runPromise(effect),
+          auditRun: runAudit,
         });
         const context = yield* Effect.promise(() => auth.$context);
         let clientId = "";
@@ -241,7 +241,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("MCP OAuth authorization", () =>
             scope: "mcp:read mcp:write offline_access",
             state: id,
             resource,
-            code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+            code_challenge: sha256(verifier, "base64url"),
             code_challenge_method: "S256",
           }).toString();
           const anonymous = yield* Effect.promise(() => auth.handler(new Request(authorize)));
@@ -392,11 +392,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("MCP OAuth authorization", () =>
               yield* sql`DELETE FROM "user" WHERE id = ${id}`;
               yield* sql`DELETE FROM organization WHERE id IN (${selectedOrganizationId}, ${nonMemberOrganizationId})`;
               if (organizationId) yield* sql`DELETE FROM organization WHERE id = ${organizationId}`;
-              yield* Effect.promise(() => runtime.dispose());
             }).pipe(Effect.orDie),
           ),
         );
-      }).pipe(Effect.provide(sqlTestLayer)),
+      }).pipe(Effect.scoped, Effect.provide(sqlTestLayer)),
     { timeout: 30_000 },
   );
 });

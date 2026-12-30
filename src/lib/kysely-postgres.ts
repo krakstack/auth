@@ -13,7 +13,10 @@ import {
   validateTransactionSettings,
 } from "kysely";
 
-type DatabaseRuntime = ManagedRuntime.ManagedRuntime<PgClient.PgClient, unknown>;
+interface DatabaseRuntime {
+  readonly scope: Scope.Scope;
+  readonly runPromise: ManagedRuntime.ManagedRuntime<PgClient.PgClient, unknown>["runPromise"];
+}
 
 // Keep PostgreSQL's SQLSTATE and constraint on errors crossing into Better Auth.
 const postgresError = (error: SqlError.SqlError) =>

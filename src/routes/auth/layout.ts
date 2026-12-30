@@ -17,6 +17,7 @@ import { authContext, authBaseUrl } from "@/services/auth/client";
 import { Preferences } from "@/components/preferences";
 import { AuthRoutes } from "@/router";
 import { m } from "@/paraglide/messages";
+import { localizeHref } from "@/paraglide/runtime";
 export const AuthPage = Html.component({
   name: "AuthPage",
   props: Schema.Struct({ route: AuthRoutes }),
@@ -63,11 +64,10 @@ export const AuthPage = Html.component({
       .attr("data-project-theme", config?.projectKey)
       .children(
         config?.themeCss && h.el("style").children(config.themeCss),
-        h.div
+        h.a
           .class("absolute top-6 left-6 md:top-10 md:left-10")
-          .children(
-            config?.rootDomain ? h.a.attr("href", `//${config.rootDomain}`).children(brand) : brand,
-          ),
+          .attr("href", config?.rootDomain ? `//${config.rootDomain}` : localizeHref("/", { locale }))
+          .children(brand),
         h.div.class("absolute top-6 right-6 md:top-10 md:right-10").children(Preferences(h, {})),
         h.div.class("flex w-full flex-col items-center").children(
           AuthRoutes.match(route, {

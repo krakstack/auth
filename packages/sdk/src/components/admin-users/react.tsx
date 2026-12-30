@@ -109,7 +109,7 @@ const ScopedAdminUsersTable = ({ input, scope, onSearchChange, onTotalChange }: 
 
   return (
     <>
-      {failed ? <FieldError>{m.admin_error_access_required}</FieldError> : null}
+      {failed ? <FieldError>{m.admin_error_load_users}</FieldError> : null}
       {model.impersonationError !== null ? (
         <FieldError>
           {model.impersonationError || m.admin_error_impersonate}

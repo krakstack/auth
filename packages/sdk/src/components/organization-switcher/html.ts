@@ -38,6 +38,7 @@ import {
 } from "@/components/effectcn/dialog";
 import {
   MenuItem,
+  MenuTrigger,
   MenuPopup,
   MenuPositioner,
   MenuSeparator,
@@ -491,9 +492,7 @@ const Switcher = Html.component({
                 ),
               );
             return h.div.children(
-              menu
-                .trigger({
-                  element: Button(h, {
+              MenuTrigger(h, menu, {
                     variant: h.props.variant ?? "ghost",
                     size: kitSize,
                     class: cn(
@@ -507,8 +506,7 @@ const Switcher = Html.component({
                     "aria-label": active
                       ? `${activeDisplay.name} ${organizationSwitcherSubtitle(active, activeDisplay.subtitle, m)}`.trim()
                       : activeDisplay.name,
-                  }),
-                })
+                  })
                 .children(
                   h.slots.triggerBadge &&
                     h.span
@@ -531,14 +529,12 @@ const Switcher = Html.component({
                    projects &&
                      h.div.class(projectClasses.root).children(
                        h.div.class(projectClasses.details).children(
-                         menu.item({
+                         MenuItem(h, menu, {
                            value: "projects",
                            closeOnClick: false,
-                           element: h.div.class(
-                             cn(
+                           class: cn(
                                projectClasses.summary,
                                "w-fit rounded-sm focus-visible:outline-2 focus-visible:outline-ring",
-                             ),
                            ),
                          })
                            .attrs({

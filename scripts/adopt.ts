@@ -1,12 +1,14 @@
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import { PgClient } from "@effect/sql-pg";
-import { Config, Effect, String } from "effect";
+import { Config, Effect, Stdio, String } from "effect";
+import * as BunStdio from "@effect/platform-bun/BunStdio";
 import { SqlClient } from "effect/sql";
 import { adopt, verifyBaseline } from "../src/db/adopt";
 
+const args = await Effect.runPromise(Stdio.Stdio.use((stdio) => stdio.args).pipe(Effect.provide(BunStdio.layer)));
 const databaseLayer = PgClient.layerConfig({
   url: Config.Redacted(
-    process.argv.includes("--test") ? "TEST_DATABASE_URL" : "DATABASE_URL",
+    args.includes("--test") ? "TEST_DATABASE_URL" : "DATABASE_URL",
   ),
   transformQueryNames: Config.succeed(String.camelToSnake),
   transformResultNames: Config.succeed(String.snakeToCamel),
@@ -20,7 +22,7 @@ const check = Effect.gen(function* () {
   );
 });
 BunRuntime.runMain(
-  (process.argv.includes("--check")
+  (args.includes("--check")
     ? check
     : adopt.pipe(
         Effect.tap((recorded) =>

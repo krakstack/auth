@@ -1,3 +1,4 @@
+import { hasTestDatabase, testOrigin, testEventOrganizationId } from "@/lib/test-config";
 import * as BunHttpPlatform from "@effect/platform-bun/BunHttpPlatform";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect, it } from "@effect/vitest";
@@ -20,7 +21,7 @@ import { BackendAuthApi } from "./api.group";
 import { backendAuthApiHandler } from "./api.builder";
 import { BackendAuthUsersByEmailsResponse } from "./schema";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!hasTestDatabase)(
   "backend domain audit attribution",
   () => {
     it.effect(
@@ -32,7 +33,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           const id = crypto.randomUUID();
           const hostname = `audit-${id}.example.test`;
           const base = new URL(
-            process.env.VITE_SITE_URL ?? "http://localhost:3001",
+            testOrigin,
           ).origin;
           const auth = createAuth({
             allowedHosts: [new URL(base).host],
@@ -140,7 +141,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             expect(rows).toHaveLength(2);
             for (const row of rows) {
               expect(row.organizationId).toBe(
-                process.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID,
+                testEventOrganizationId,
               );
               expect(row.payload).toContain(key.id);
               expect(row.payload).toContain("api_key");
