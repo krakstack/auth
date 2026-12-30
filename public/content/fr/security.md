@@ -16,14 +16,14 @@ Une authentification centrale réduit le code de sécurité dupliqué, mais augm
 
 ## Secrets
 
-- Placez les secrets OAuth, clés API, identifiants de base et `BETTER_AUTH_SECRET` dans un coffre.
+- Placez les secrets OAuth, clés API, identifiants de base et `APP_SECRET` dans un coffre.
 - N'exposez aucun secret serveur par `VITE_*`, les sources maps, journaux navigateur ou erreurs.
 - Utilisez des secrets distincts par environnement et service.
 - Renouvelez-les après un changement de personnel, fournisseur ou frontière de déploiement.
 
 ## Origines et rappels
 
-Limitez précisément `BETTER_AUTH_TRUSTED_ORIGINS`, les audiences, URI OAuth et domaines enregistrés. Exigez des origines HTTPS exactes et retirez rapidement les URL de prévisualisation obsolètes.
+Limitez précisément les audiences, URI OAuth et domaines enregistrés. Exigez des origines HTTPS exactes et retirez rapidement les URL de prévisualisation obsolètes.
 
 ## Autorisation
 

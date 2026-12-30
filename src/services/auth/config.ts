@@ -33,7 +33,7 @@ import {
   allowedHostsForRequest,
   authDomainContextForRequest,
   hostFromRequest,
-  parseCsv,
+  authOrigin,
   trustedOriginsForRequest,
 } from "@/services/domains";
 import {
@@ -78,7 +78,6 @@ class PersonalOrganizationProvisionError extends Data.TaggedError(
 
 const isDev = process.env.NODE_ENV === "development";
 
-const validAudiences = parseCsv(process.env.BETTER_AUTH_VALID_AUDIENCES);
 const apiKeyRateLimit = {
   enabled: true,
   timeWindow: 1000 * 60 * 60 * 24,
@@ -239,7 +238,6 @@ const validateOrganizationParent = ({
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
-const betterAuthUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 const projectContextCookie = "krakstack-auth.project_context";
 
 const organizationSlugPart = (value: string) =>
@@ -487,13 +485,10 @@ export const createAuth = ({
       return referenceId ? { organization_id: referenceId } : {};
     },
   };
-  if (validAudiences || mcpResource)
-    oauthOptions.resources = Array.from(
-      new Set([
-        ...(validAudiences ?? []),
-        ...(mcpResource ? [mcpResource] : []),
-      ]),
-    );
+  const origin = authOrigin();
+  oauthOptions.resources = mcpResource ? [origin, mcpResource] : [origin];
+  const secret = process.env.APP_SECRET;
+  if (!secret || secret.length < 32) throw new Error("APP_SECRET must be at least 32 characters");
   const socialProviderOptions =
     googleClientId && googleClientSecret
       ? {
@@ -508,6 +503,7 @@ export const createAuth = ({
 
   const nativeAudit = makeNativeAudit(auditRun, projectId);
   const auth = betterAuth({
+    secret,
     rateLimit: { customRules: { "/oauth2/register": { window: 60, max: 10 } } },
     disabledPaths: ["/token"],
     appName: "Krakstack Auth",
@@ -532,7 +528,7 @@ export const createAuth = ({
     baseURL: fixedBaseURL ?? {
       allowedHosts: Array.from(allowedHosts),
       protocol: isDev ? "http" : "https",
-      fallback: betterAuthUrl,
+      fallback: origin,
     },
     trustedOrigins: async (request) => [
       ...(await trustedOriginsForRequest(request)),

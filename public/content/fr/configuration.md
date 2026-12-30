@@ -19,7 +19,6 @@ Krakstack Auth mélange actuellement des valeurs Vite définies à la compilatio
 | Variable                              | Usage                                                |
 | ------------------------------------- | ---------------------------------------------------- |
 | `VITE_SITE_URL`                       | Origine publique intégrée aux ressources navigateur  |
-| `VITE_KRAKSTACK_AUTH_URL`             | Origine auth navigateur pour un accès central direct |
 | `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` | Organisation qui protège la route admin              |
 
 Le workflow officiel fournit les valeurs de l'instance officielle. L'image publiée n'est donc pas actuellement démontrée comme artefact générique configurable uniquement à l'exécution. Construisez une image propre au déploiement jusqu'à la disponibilité d'une configuration publique dynamique.
@@ -29,11 +28,8 @@ Le workflow officiel fournit les valeurs de l'instance officielle. L'image publi
 | Variable                       | Exigence                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------- |
 | `DATABASE_URL`                 | Connexion PostgreSQL requise                                              |
-| `BETTER_AUTH_SECRET`           | Secret auth stable et aléatoire requis                                    |
-| `BETTER_AUTH_URL`              | Origine HTTPS publique stable; localhost sert uniquement au développement |
-| `BETTER_AUTH_TRUSTED_ORIGINS`  | Origines navigateur exactes séparées par des virgules                     |
-| `BETTER_AUTH_VALID_AUDIENCES`  | Audiences OAuth acceptées facultatives                                    |
-| `BETTER_AUTH_ADDITIONAL_HOSTS` | Hôtes publics fixes facultatifs                                           |
+| `APP_SECRET`                  | Secret auth stable et aléatoire requis                                    |
+| `VITE_SITE_URL`               | Origine HTTPS publique stable; localhost sert uniquement au développement |
 | `PORT`                         | Port du serveur, `3000` par défaut                                        |
 
 ## Stockage

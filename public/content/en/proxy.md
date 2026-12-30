@@ -119,7 +119,7 @@ See [provider setup](/docs/components#provider).
 
 ## Configure central auth
 
-Add every application origin to `BETTER_AUTH_TRUSTED_ORIGINS` and `BETTER_AUTH_VALID_AUDIENCES` on the auth server. Use exact production origins and HTTPS. Register the project's root hostname when using dynamic domain resolution.
+Register each application’s exact hostname (including any nonstandard port) with its project. Auth resolves active domains on each request. Use HTTPS in production. OAuth audiences are limited to Auth and the project’s configured MCP resource.
 
 ## Verify
 

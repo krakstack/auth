@@ -19,7 +19,6 @@ Krakstack Auth currently mixes Vite build-time values with server runtime config
 | Variable                              | Purpose                                                    |
 | ------------------------------------- | ---------------------------------------------------------- |
 | `VITE_SITE_URL`                       | Public application origin compiled into browser assets     |
-| `VITE_KRAKSTACK_AUTH_URL`             | Browser auth origin when direct central access is required |
 | `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` | Organization that gates the admin route                    |
 
 The official production workflow supplies official-instance values. The published image is therefore not currently demonstrated to be a generic runtime-configurable artifact. Build a deployment-specific image until runtime public configuration or a generic image pipeline is available.
@@ -29,11 +28,8 @@ The official production workflow supplies official-instance values. The publishe
 | Variable                       | Requirement                                                                 |
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `DATABASE_URL`                 | Required PostgreSQL connection string                                       |
-| `BETTER_AUTH_SECRET`           | Required stable high-entropy auth secret                                    |
-| `BETTER_AUTH_URL`              | Stable public HTTPS auth origin; defaults to localhost only for development |
-| `BETTER_AUTH_TRUSTED_ORIGINS`  | Comma-separated exact browser origins                                       |
-| `BETTER_AUTH_VALID_AUDIENCES`  | Optional accepted OAuth audiences                                           |
-| `BETTER_AUTH_ADDITIONAL_HOSTS` | Optional fixed public hosts                                                 |
+| `APP_SECRET`                  | Required stable high-entropy auth secret                                    |
+| `VITE_SITE_URL`               | Stable public HTTPS auth origin; defaults to localhost only for development |
 | `PORT`                         | Server port; defaults to `3000`                                             |
 
 ## Storage

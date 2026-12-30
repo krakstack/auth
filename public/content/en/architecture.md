@@ -46,7 +46,7 @@ Browser sessions and valid API keys establish an actor. They do not automaticall
 ## Credential boundaries
 
 - Browser cookies remain HttpOnly and should normally stay on the consumer origin through the proxy.
-- OAuth client secrets, service keys, database credentials, and `BETTER_AUTH_SECRET` remain server-only.
+- OAuth client secrets, service keys, database credentials, and `APP_SECRET` remain server-only.
 - User and organization API-key permissions are ceilings and explicit grants, not automatic access to consumer resources.
 - Service keys authorize trusted identity-service endpoints. They are not project RBAC principals in the current SDK actor model.
 

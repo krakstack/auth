@@ -7,7 +7,7 @@ export const supportsProjectOAuthOrigin = (url: URL) =>
     url.hostname === "localhost");
 
 export const centralOAuthOrigin = () => {
-  const value = process.env.BETTER_AUTH_URL ?? "";
+  const value = process.env.VITE_SITE_URL ?? "";
   if (!URL.canParse(value)) return null;
   const url = new URL(value);
   return supportsProjectOAuthOrigin(url) && url.href === `${url.origin}/`

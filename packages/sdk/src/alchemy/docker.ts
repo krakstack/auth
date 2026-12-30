@@ -9,7 +9,6 @@ export const providers = () =>
 
 export interface BackendOptions {
   readonly image: string | Docker.Image | Docker.RemoteImage;
-  readonly origins: readonly string[];
   readonly port?: number;
   readonly adminOrganizationId?: string;
 }
@@ -41,7 +40,6 @@ export const Backend = Effect.fn(function* (
     start: true,
   });
   const adminKey = yield* Alchemy.makeRandom(`${id}AdminKey`);
-  const origins = [url, ...options.origins].join(",");
   const server = yield* Docker.Container(id, {
     image: options.image,
     networks: [{ name: network.name }],
@@ -54,16 +52,12 @@ export const Backend = Effect.fn(function* (
             `postgresql://krakstack:${Redacted.value(secret)}@${host}:5432/auth`,
           ),
       ),
-      APP_SECRET: yield* Alchemy.makeRandom(`${id}AppSecret`),
-      BETTER_AUTH_SECRET: yield* Alchemy.makeRandom(`${id}SessionSecret`),
+      // Keep the resource ID stable for existing encrypted SSO settings.
+      APP_SECRET: yield* Alchemy.makeRandom(`${id}SessionSecret`),
       AUTH_ADMIN_KEY: adminKey,
       VITE_KRAKSTACK_AUTH_ORGANIZATION_ID:
         options.adminOrganizationId ?? "local",
-      VITE_KRAKSTACK_AUTH_URL: url,
       VITE_SITE_URL: url,
-      BETTER_AUTH_URL: url,
-      BETTER_AUTH_TRUSTED_ORIGINS: origins,
-      BETTER_AUTH_VALID_AUDIENCES: origins,
       AUTH_WORKFLOW_RUNNER: "single",
       OTEL_SERVICE_NAME: "krakstack-auth-local",
       OTEL_SDK_DISABLED: "true",

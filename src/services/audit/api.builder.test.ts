@@ -28,7 +28,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           const tenant = `audit-global-${id}`;
           const otherTenant = `audit-other-${id}`;
           const base = new URL(
-            process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+            process.env.VITE_SITE_URL ?? "http://localhost:3001",
           ).origin;
           const auth = createAuth({ allowedHosts: [new URL(base).host] });
           const context = yield* Effect.promise(() => auth.$context);

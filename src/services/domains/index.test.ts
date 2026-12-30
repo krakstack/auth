@@ -22,6 +22,28 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           });
           const hostname = `${project.id}.example.com`;
           yield* Effect.gen(function* () {
+            const central = "http://localhost:3001";
+            const app = "http://localhost:5173";
+            const trusted = (url = central) =>
+              domains.trustedOriginsForRequest({
+                request: new Request(url, { headers: { origin: app } }),
+              });
+            expect(yield* domains.allowedHostsForRequest()).toEqual([
+              "localhost:3001",
+            ]);
+            expect(yield* trusted()).toEqual([central]);
+            const local = yield* domains.create({
+              payload: {
+                hostname: "localhost:5173",
+                rootHostname: "localhost:5173",
+                projectId: project.id,
+                managed: false,
+              },
+            });
+            expect(yield* trusted()).toEqual([central, app]);
+            expect(yield* trusted("http://localhost:3000")).toEqual([central]);
+            if (local) yield* domains.delete({ id: local.id });
+            expect(yield* trusted()).toEqual([central]);
             const first = yield* domains.create({
               payload: {
                 hostname,

@@ -16,14 +16,14 @@ Central authentication reduces duplicated security code but increases the import
 
 ## Credentials
 
-- Store OAuth client secrets, service API keys, database credentials, and `BETTER_AUTH_SECRET` in a secret manager.
+- Store OAuth client secrets, service API keys, database credentials, and `APP_SECRET` in a secret manager.
 - Never expose server credentials through `VITE_*`, source maps, browser logs, or error responses.
 - Use separate credentials per environment and consumer service.
 - Rotate keys after personnel, vendor, or deployment-boundary changes.
 
 ## Origins and callbacks
 
-Keep `BETTER_AUTH_TRUSTED_ORIGINS`, audiences, OAuth redirect URIs, and registered domains as narrow as possible. Require exact HTTPS origins in production. Remove preview and retired deployment URLs promptly.
+Keep audiences, OAuth redirect URIs, and registered domains as narrow as possible. Require exact HTTPS origins in production. Remove preview and retired deployment URLs promptly.
 
 ## Authorization
 

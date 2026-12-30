@@ -12,7 +12,7 @@ type: how-to
 
 # Authentification unique d’organisation
 
-Les connexions SSO sont des **paramètres d’organisation**, enregistrés dans Postgres. Chaque organisation peut configurer une connexion OIDC, sans variable d’environnement propre à la connexion ni redémarrage du serveur. Les identifiants sont chiffrés avec le secret serveur existant `BETTER_AUTH_SECRET` ; conservez-le lors des redéploiements.
+Les connexions SSO sont des **paramètres d’organisation**, enregistrés dans Postgres. Chaque organisation peut configurer une connexion OIDC, sans variable d’environnement propre à la connexion ni redémarrage du serveur. Les identifiants sont chiffrés avec le secret serveur existant `APP_SECRET` ; conservez-le lors des redéploiements.
 
 Le SSO reste facultatif. Les méthodes par mot de passe et code par courriel restent disponibles. Seuls les membres existants peuvent se connecter ; une invitation doit être acceptée au préalable. La première association exige un courriel local vérifié appartenant au domaine exact configuré. Les connexions suivantes utilisent le sujet stable du fournisseur, pas un courriel modifiable.
 

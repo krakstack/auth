@@ -20,7 +20,7 @@ Start from the failing boundary. Record the request origin, host, path, status, 
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `/api/auth/ok` returns 502 or 500           | Validate server-only `KRAKSTACK_AUTH_URL`, upstream reachability, and proxy logs                                      |
 | Sign-in succeeds but refresh is signed out  | Confirm cookies belong to the application origin, requests include credentials, and the full wildcard path is proxied |
-| Origin rejected                             | Add the exact HTTPS origin to `BETTER_AUTH_TRUSTED_ORIGINS`; do not use broad wildcard origins                        |
+| Origin rejected                             | Verify that the exact hostname is active on the project; do not use broad wildcard origins                        |
 | Wrong auth host appears in browser requests | Check build-time `VITE_*` values, not only runtime container variables                                                |
 
 ## OAuth failures

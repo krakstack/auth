@@ -20,7 +20,7 @@ Commencez par la frontière défaillante. Notez l'origine, l'hôte, le chemin, l
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | `/api/auth/ok` retourne 502 ou 500               | Validez `KRAKSTACK_AUTH_URL` côté serveur, l'accès amont et les journaux du proxy                       |
 | Connexion réussie mais actualisation déconnectée | Confirmez l'origine des témoins, les requêtes avec identifiants et le proxy du chemin générique complet |
-| Origine refusée                                  | Ajoutez l'origine HTTPS exacte à `BETTER_AUTH_TRUSTED_ORIGINS`; évitez les jokers larges                |
+| Origine refusée                                  | Vérifiez que le nom d’hôte exact est actif dans le projet; évitez les jokers larges                |
 | Mauvais hôte auth dans le navigateur             | Vérifiez les valeurs `VITE_*` de compilation, pas seulement celles du conteneur à l'exécution           |
 
 ## Échecs OAuth

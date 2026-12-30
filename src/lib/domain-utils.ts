@@ -1,8 +1,17 @@
-export const parseCsv = (value: string | undefined) =>
-  value
-    ?.split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
+export const authOrigin = () => {
+  const url = process.env.VITE_SITE_URL;
+  if (!url && process.env.NODE_ENV === "development")
+    return "http://localhost:3001";
+  if (!url) throw new Error("VITE_SITE_URL is required");
+  const site = new URL(url);
+  if (
+    !["http:", "https:"].includes(site.protocol) ||
+    site.href !== `${site.origin}/`
+  ) {
+    throw new Error("VITE_SITE_URL must be an HTTP(S) origin");
+  }
+  return site.origin;
+};
 
 export const normalizeAuthHost = (value: string | null | undefined) => {
   if (!value) return null;

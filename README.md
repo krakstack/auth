@@ -45,9 +45,11 @@ bun install --frozen-lockfile
 LOCAL_ADMIN_EMAIL=admin@example.test bun run dev
 ```
 
-Alchemy prompts for a password and creates the administrator, credential and organization membership in one transaction. This setup never promotes existing users or resets passwords. On subsequent starts use `bun run dev`. To trust additional local applications, use `LOCAL_APP_ORIGINS=http://localhost:3100,http://localhost:3102 bun run dev`.
+Alchemy prompts for a password and creates the administrator, credential and organization membership in one transaction. This setup never promotes existing users or resets passwords. On subsequent starts use `bun run dev`. Register each application domain through its project or `KrakstackAuth.App`.
 
-[Alchemy](alchemy.run.ts) runs Auth from source at [localhost:3001](http://localhost:3001), generates stable application and session secrets, and starts PostgreSQL 18 on `127.0.0.1:15434`. Use `PORT=3101 bun run dev` if port 3001 is occupied. Point consuming applications at the same Auth origin. Admin access requires an administrator and organization. Set `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` to the organization ID if it differs from `local`.
+**Upgrading:** Existing deployments must copy their current session signing secret to `APP_SECRET` unchanged to preserve sessions and encrypted SSO credentials. If the previous `APP_SECRET` was different, analytics identifiers will change.
+
+[Alchemy](alchemy.run.ts) runs Auth from source at [localhost:3001](http://localhost:3001), generates a stable `APP_SECRET`, and starts PostgreSQL 18 on `127.0.0.1:15434`. Use `PORT=3101 bun run dev` if port 3001 is occupied. Point consuming applications at the same Auth origin. Admin access requires an administrator and organization. Set `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` to the organization ID if it differs from `local`.
 
 The `KrakStackAuthDev` stack is independent of any existing Docker Auth server. Stopping Vite leaves PostgreSQL running. Keep `.alchemy/` private. `bun alchemy destroy --stage local` deletes this development database and its generated secrets. See `.env.example` for optional integrations and manual deployments.
 

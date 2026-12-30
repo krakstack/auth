@@ -1,8 +1,5 @@
-import { trustedOrigins } from "@/lib/trusted-origins";
-import {
-  authDomainContextForRequest,
-  normalizeAuthHost,
-} from "@/services/domains";
+import { authOrigin } from "@/lib/domain-utils";
+import { authDomainContextForRequest } from "@/services/domains";
 
 export type CorsOptions = {
   allowedOrigins?: "*" | readonly string[];
@@ -11,10 +8,9 @@ export type CorsOptions = {
 };
 
 const defaultCorsOptions = {
-  allowedOrigins: trustedOrigins,
   allowedMethods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
   credentials: true,
-} satisfies Required<CorsOptions>;
+} satisfies CorsOptions;
 
 export const publicCorsOptions = {
   allowedOrigins: "*",
@@ -27,22 +23,14 @@ const maxAge = "86400";
 const varyRequestHeaders = "Access-Control-Request-Headers";
 
 const resolveOptions = (options?: CorsOptions): Required<CorsOptions> => ({
+  allowedOrigins: options?.allowedOrigins ?? [authOrigin()],
   ...defaultCorsOptions,
   ...options,
 });
 
 const registeredDomainOrigin = async (request: Request, origin: string) => {
-  const originHost = normalizeAuthHost(origin);
-  if (!originHost) return undefined;
-
   const context = await authDomainContextForRequest(request);
-  if (!context?.hosts.includes(originHost)) return undefined;
-
-  try {
-    return new URL(origin).origin;
-  } catch {
-    return undefined;
-  }
+  return context?.origins.includes(origin) ? origin : undefined;
 };
 
 const allowedOrigin = async (

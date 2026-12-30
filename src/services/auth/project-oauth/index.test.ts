@@ -18,7 +18,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Central Google sign-in", () => 
         const project = `https://${hostname}`;
         const central = "https://auth.example.test";
         const email = `${id}@example.test`;
-        vi.stubEnv("BETTER_AUTH_URL", central);
+        vi.stubEnv("VITE_SITE_URL", central);
         yield* sql`INSERT INTO project (id, name) VALUES (${id}, 'Central OAuth test')`;
         yield* sql`INSERT INTO domains (id, hostname, root_hostname, project_id, hostname_id, managed, active)
         VALUES (${id}, ${hostname}, ${hostname}, ${id}, ${id}, false, true)`;

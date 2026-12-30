@@ -12,7 +12,7 @@ type: how-to
 
 # Organization single sign-on
 
-SSO connections are **organization settings**, stored in Postgres. Each organization can configure one OIDC connection. No connection-specific environment variables or server restart are needed. The service encrypts credentials with its existing server-side `BETTER_AUTH_SECRET`; retain that secret when redeploying.
+SSO connections are **organization settings**, stored in Postgres. Each organization can configure one OIDC connection. No connection-specific environment variables or server restart are needed. The service encrypts credentials with its existing server-side `APP_SECRET`; retain that secret when redeploying.
 
 SSO is optional. Existing password and email-OTP methods keep working. Only existing organization members can sign in; an invitation must be accepted before SSO can be used. Initial account linking requires a verified local email address at the exact configured domain. Returning users are identified by their stable provider subject, not a mutable email address.
 

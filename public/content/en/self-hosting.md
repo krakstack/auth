@@ -29,7 +29,6 @@ Build with the public origin and administration organization that belong to the 
 ```bash
 docker build \
   --build-arg VITE_SITE_URL=https://auth.example.com \
-  --build-arg VITE_KRAKSTACK_AUTH_URL=https://auth.example.com \
   --build-arg VITE_KRAKSTACK_AUTH_ORGANIZATION_ID=organization_id \
   -t krakstack-auth:local .
 ```
@@ -47,9 +46,8 @@ services:
       - "3000:3000"
     environment:
       DATABASE_URL: postgres://krakstack:${POSTGRES_PASSWORD}@postgres:5432/krakstack_auth
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-      BETTER_AUTH_URL: https://auth.example.com
-      BETTER_AUTH_TRUSTED_ORIGINS: https://auth.example.com,https://app.example.com
+      APP_SECRET: ${APP_SECRET}
+      VITE_SITE_URL: https://auth.example.com
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
       S3_BUCKET: ${S3_BUCKET}
@@ -76,7 +74,7 @@ volumes:
   postgres-data:
 ```
 
-Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32` and keep every secret outside version control. The current API layer requires S3 configuration. Production email flows require SES credentials when they run. See [configuration](/docs/configuration) for the complete categories.
+Generate `APP_SECRET` with `openssl rand -base64 32` and keep every secret outside version control. Logo storage requires S3 configuration. Production email flows require SES credentials when they run. See [configuration](/docs/configuration) for the complete categories.
 
 ## Start and validate
 

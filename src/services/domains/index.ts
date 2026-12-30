@@ -10,7 +10,7 @@ import {
   cookieDomainForAuthDomainContext,
   normalizeAuthHost,
   normalizeOAuthClientDomains,
-  parseCsv,
+  authOrigin,
 } from "@/lib/domain-utils";
 import { sqlLayer, sqlTestLayer, runWithDatabase } from "@/services/database";
 import type {
@@ -27,7 +27,7 @@ import {
   DomainWrite,
 } from "./schema";
 
-export { normalizeAuthHost, normalizeOAuthClientDomains, parseCsv };
+export { normalizeAuthHost, normalizeOAuthClientDomains, authOrigin };
 
 export type AuthDomainContext = {
   readonly requestHost: string;
@@ -51,28 +51,10 @@ const originHostFromRequest = (request: Request) =>
     request.headers.get("origin") ?? request.headers.get("referer"),
   );
 
-const configuredPrimaryHosts = () => {
-  const hosts = new Set<string>();
-
-  const betterAuthHost = normalizeAuthHost(process.env.BETTER_AUTH_URL);
-  if (betterAuthHost) hosts.add(betterAuthHost);
-
-  for (const host of parseCsv(process.env.BETTER_AUTH_ADDITIONAL_HOSTS) ?? []) {
-    const normalized = normalizeAuthHost(host);
-    if (normalized) hosts.add(normalized);
-  }
-
-  if (process.env.NODE_ENV === "development") {
-    hosts.add("localhost:3001");
-    hosts.add("localhost:3000");
-    hosts.add("auth.local.kokobi.test:3001");
-  }
-
-  return hosts;
-};
+const primaryHost = () => new URL(authOrigin()).host;
 
 export const isPrimaryAuthHost = (host: string | null | undefined) =>
-  Boolean(host && configuredPrimaryHosts().has(host));
+  host === primaryHost();
 
 const originForHost = (host: string, protocol: string) => {
   const normalized = normalizeAuthHost(host);
@@ -123,15 +105,7 @@ const cnameTarget = () => {
   const configured = process.env.AUTH_DOMAIN_CNAME_TARGET;
   if (configured) return configured;
 
-  const authUrl =
-    process.env.VITE_KRAKSTACK_AUTH_URL ?? process.env.BETTER_AUTH_URL;
-  if (!authUrl) return "auth.kokobi.org";
-
-  try {
-    return new URL(authUrl).hostname;
-  } catch {
-    return authUrl;
-  }
+  return new URL(authOrigin()).hostname;
 };
 
 const requireCloudflareZoneId = Effect.sync(() => {
@@ -400,7 +374,12 @@ export class Domains extends Context.Service<Domains>()("Domains", {
           requestHost,
           projectId: hostDomain?.projectId ?? null,
           hosts: hostList,
-          origins: originsForHosts(hostList, requestProtocol(request)),
+          origins: originsForHosts(
+            hostList,
+            isPrimaryAuthHost(requestHost)
+              ? new URL(authOrigin()).protocol
+              : requestProtocol(request),
+          ),
           cookieDomain: cookieDomainForAuthDomainContext({
             isOriginDomain,
             sharedCookieDomain: sharedCookieDomain(
@@ -414,7 +393,7 @@ export class Domains extends Context.Service<Domains>()("Domains", {
 
     const allowedHostsForRequest = Effect.fn("Domains.allowedHostsForRequest")(
       function* ({ request }: { request?: Request } = {}) {
-        const hosts = new Set(configuredPrimaryHosts());
+        const hosts = new Set([primaryHost()]);
         if (!request) return Array.from(hosts);
 
         const context = yield* contextForRequest({ request });
@@ -429,32 +408,13 @@ export class Domains extends Context.Service<Domains>()("Domains", {
     const trustedOriginsForRequest = Effect.fn(
       "Domains.trustedOriginsForRequest",
     )(function* ({ request }: { request?: Request } = {}) {
-      const origins = new Set(
-        parseCsv(process.env.BETTER_AUTH_TRUSTED_ORIGINS) ?? [],
-      );
-
-      for (const origin of originsForHosts(configuredPrimaryHosts(), "https")) {
-        origins.add(origin);
-      }
+      const origins = new Set([authOrigin()]);
 
       if (!request) return Array.from(origins);
 
       const context = yield* contextForRequest({ request });
       for (const origin of context?.origins ?? []) {
         origins.add(origin);
-      }
-
-      const originHost = normalizeAuthHost(request.headers.get("origin"));
-      const [originDomain] = originHost
-        ? yield* findActiveByRoot(originHost)
-        : [];
-      if (originDomain) {
-        for (const origin of originsForHosts(
-          [originDomain.hostname, originDomain.rootHostname],
-          requestProtocol(request),
-        )) {
-          origins.add(origin);
-        }
       }
 
       return Array.from(origins);

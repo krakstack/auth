@@ -32,7 +32,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           const id = crypto.randomUUID();
           const hostname = `audit-${id}.example.test`;
           const base = new URL(
-            process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+            process.env.VITE_SITE_URL ?? "http://localhost:3001",
           ).origin;
           const auth = createAuth({
             allowedHosts: [new URL(base).host],

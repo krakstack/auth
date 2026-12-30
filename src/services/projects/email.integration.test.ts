@@ -40,7 +40,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           const legacyProjectId = `${id}-legacy`;
           const email = `${id}@example.test`;
           const base = new URL(
-            process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+            process.env.VITE_SITE_URL ?? "http://localhost:3001",
           ).origin;
           const settings = {
             appearance: {

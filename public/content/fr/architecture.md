@@ -46,7 +46,7 @@ Une session ou une clé API valide établit un acteur sans autoriser automatique
 ## Frontières des identifiants
 
 - Les témoins navigateur restent HttpOnly et devraient demeurer sur l'origine consommatrice grâce au proxy.
-- Les secrets OAuth, clés de service, identifiants de base de données et `BETTER_AUTH_SECRET` restent côté serveur.
+- Les secrets OAuth, clés de service, identifiants de base de données et `APP_SECRET` restent côté serveur.
 - Les autorisations des clés utilisateur et organisation sont des plafonds et droits explicites, pas un accès automatique aux ressources.
 - Les clés de service autorisent les points de terminaison de confiance du service d'identité. Elles ne sont pas des acteurs RBAC de projet dans le modèle SDK actuel.
 

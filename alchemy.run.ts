@@ -18,16 +18,6 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     const port = yield* Config.Port("PORT").pipe(Config.withDefault(3001));
     const origin = `http://localhost:${port}`;
-    const origins = [
-      origin,
-      "http://localhost:3000",
-      "http://localhost:3002",
-      "http://localhost:3003",
-      "http://localhost:5173",
-      ...(process.env.LOCAL_APP_ORIGINS?.split(",")
-        .filter(Boolean)
-        .map((value) => new URL(value.trim()).origin) ?? []),
-    ].join(",");
     const database = yield* postgres("auth", 15434);
     const organizationId =
       process.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID || "local";
@@ -38,13 +28,9 @@ export default Alchemy.Stack(
       env: {
         NODE_ENV: "development",
         DATABASE_URL: database,
-        APP_SECRET: yield* Alchemy.makeRandom("AppSecret"),
-        BETTER_AUTH_SECRET: yield* Alchemy.makeRandom("SessionSecret"),
-        BETTER_AUTH_URL: origin,
-        BETTER_AUTH_TRUSTED_ORIGINS: origins,
-        BETTER_AUTH_VALID_AUDIENCES: origins,
+        // Preserve the key used for existing sessions and encrypted SSO settings.
+        APP_SECRET: yield* Alchemy.makeRandom("SessionSecret"),
         VITE_SITE_URL: origin,
-        VITE_KRAKSTACK_AUTH_URL: origin,
         VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: email
           ? yield* LocalAdmin({ url: database, email, organizationId })
           : organizationId,

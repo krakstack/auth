@@ -119,7 +119,7 @@ Consultez [la configuration du fournisseur](/docs/components#fournisseur).
 
 ## Configurer le service central
 
-Ajoutez chaque origine d'application à `BETTER_AUTH_TRUSTED_ORIGINS`. Utilisez des origines HTTPS exactes en production. Ajoutez les audiences OAuth séparément lorsqu'elles sont requises.
+Enregistrez le nom d’hôte exact de chaque application (avec le port non standard) dans son projet. Auth vérifie les domaines actifs à chaque requête. Utilisez HTTPS en production. Les audiences OAuth se limitent à Auth et à la ressource MCP configurée du projet.
 
 ## Vérifier
 

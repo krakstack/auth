@@ -33,7 +33,7 @@ const invalid = () => new SsoSettingsError({ status: "BAD_REQUEST" });
 export const encryptSsoConfig = Effect.fn("Sso.encryptConfig")(function* (
   value: string,
 ) {
-  const key = yield* Config.Redacted("BETTER_AUTH_SECRET");
+  const key = yield* Config.Redacted("APP_SECRET");
   return yield* Effect.tryPromise({
     try: () => symmetricEncrypt({ key: Redacted.value(key), data: value }),
     catch: invalid,
@@ -42,7 +42,7 @@ export const encryptSsoConfig = Effect.fn("Sso.encryptConfig")(function* (
 export const decryptSsoConfig = Effect.fn("Sso.decryptConfig")(function* (
   value: string,
 ) {
-  const key = yield* Config.Redacted("BETTER_AUTH_SECRET");
+  const key = yield* Config.Redacted("APP_SECRET");
   return yield* Effect.tryPromise({
     try: () => symmetricDecrypt({ key: Redacted.value(key), data: value }),
     catch: invalid,

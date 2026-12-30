@@ -287,7 +287,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             yield* sql`INSERT INTO project (id, name) VALUES (${id}, 'Shared SSO project')`;
             yield* sql`INSERT INTO domains (id, hostname, root_hostname, project_id, hostname_id, managed, active)
               VALUES (${id}, ${domain}, ${domain}, ${id}, ${id}, false, true)`;
-            vi.stubEnv("BETTER_AUTH_URL", origin);
+            vi.stubEnv("VITE_SITE_URL", origin);
             expectedCallback = sharedCallback;
             yield* Effect.promise(async () => {
               const handle = (request: Request) =>

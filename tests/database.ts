@@ -44,12 +44,6 @@ export default async function setup(project: TestProject) {
       ...project.config.env,
       TEST_DATABASE_URL: Redacted.value(url),
       APP_SECRET: crypto.randomUUID(),
-      BETTER_AUTH_SECRET: crypto.randomUUID(),
-      BETTER_AUTH_URL: "http://localhost:3001",
-      BETTER_AUTH_TRUSTED_ORIGINS:
-        "http://localhost:3001,http://localhost:3000",
-      BETTER_AUTH_VALID_AUDIENCES:
-        "http://localhost:3001,http://localhost:3000",
       VITE_SITE_URL: "http://localhost:3001",
       VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: "local",
       OTEL_SERVICE_NAME: "krakstack-auth-test",
