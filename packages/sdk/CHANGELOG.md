@@ -1,5 +1,12 @@
 # @krak-stack/auth
 
+## 0.9.1
+
+### Patch Changes
+
+- 1888231: Add Alchemy resources for Auth projects, domains, service keys, webhooks and OAuth clients, plus an app component and an optional Docker backend.
+- 9050050: Update Better Auth Core to 1.7.32 to keep the SDK aligned with the patched auth server.
+
 ## 0.9.0
 
 ### Minor Changes

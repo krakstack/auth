@@ -19,7 +19,6 @@ jobs:
       krak_group: ka-app
       krak_task: auth
       vite_site_url: https://auth.krakstack.net
-      vite_krakstack_auth_url: https://auth.krakstack.net
       vite_krakstack_auth_organization_id: SFriMuzEgwvtPV0acbQMLMmCW7pOIMGV
     secrets:
       KRAK_RELEASE_TOKEN: ${{ secrets.KRAK_RELEASE_TOKEN }}
