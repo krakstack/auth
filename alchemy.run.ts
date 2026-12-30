@@ -23,7 +23,7 @@ export default Alchemy.Stack(
       process.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID || "local";
     const email = process.env.LOCAL_ADMIN_EMAIL?.trim().toLowerCase();
     const auth = yield* Command.Dev("Auth", {
-      command: "bun --bun vite dev --host 127.0.0.1 --strictPort",
+      command: "bun --bun vite dev --strictPort",
       port,
       env: {
         NODE_ENV: "development",

@@ -82,9 +82,8 @@ const config = defineConfig({
     tsconfigPaths: true,
   },
   server: {
-    host: "0.0.0.0",
-    port: Number(process.env.PORT) || 3000,
-    allowedHosts: [".kokobi.test"],
+    host: "127.0.0.1",
+    port: Number(process.env.PORT) || 3001,
     cors: false,
   },
   plugins: [
