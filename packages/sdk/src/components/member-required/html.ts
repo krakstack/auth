@@ -94,8 +94,11 @@ export const MemberRequiredView = Html.component({
       Loading(h, { props: { className: "min-h-svh", label: m.member_required_loading } });
     const sessionResult = auth?.session;
     const session =
-      auth?.enabled !== false && auth?.loadSession !== false && sessionResult
-        ? currentMemberResult(sessionResult)
+      auth?.enabled !== false &&
+      auth?.loadSession !== false &&
+      sessionResult &&
+      AsyncResult.isSuccess(sessionResult)
+        ? sessionResult.value
         : undefined;
     if (!auth || session === undefined) {
       if (sessionResult && !AsyncResult.isFailure(sessionResult))
@@ -110,12 +113,19 @@ export const MemberRequiredView = Html.component({
         auth?.baseUrl,
         auth?.locale,
       );
+    // dropPrevious clears the grant when the session or organization changes.
+    if (
+      scope &&
+      AsyncResult.isSuccess(h.queries.access) &&
+      h.queries.access.value.allowed &&
+      model.switchStatus !== "pending"
+    )
+      return h.slots.content;
+    if (sessionResult?.waiting) return loading();
     const access = scope
       ? currentMemberResult(h.queries.access)
       : noMemberAccess;
     if (!access && !AsyncResult.isFailure(h.queries.access)) return loading();
-    if (scope && access?.allowed && model.switchStatus !== "pending")
-      return h.slots.content;
 
     const denied = access && !access.allowed ? access : noMemberAccess;
     const { invitation } = denied;

@@ -24,7 +24,7 @@ export const noMemberAccess = {
   organization: null,
 } as const satisfies MemberAccess;
 
-// Never use a previous success while revalidating authorization.
+// Wait for a settled denial before offering invitation or account actions.
 export const currentMemberResult = <A, E>(
   result: AsyncResult.AsyncResult<A, E>,
 ) =>

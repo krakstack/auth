@@ -1,15 +1,22 @@
 import { Layer } from "effect";
 import { expect, it } from "@effect/vitest";
 import { Effect, Fiber, Redacted, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
-import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { HtmlLocator, HtmlPlay, HtmlScene } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 import { registerAuthFixtureTransport } from "../auth-client-api.js";
 import { previewSession } from "../auth-preview-data.fixture.js";
 import { KrakstackAuthProvider } from "../auth-provider/html.js";
-import { authProviderLayers, GetAuthSession } from "../auth-provider/index.js";
-import { MemberRequired } from "./html.js";
+import {
+  authProviderBehaviours,
+  authProviderLayers,
+  AuthProviderState,
+  GetAuthSession,
+} from "../auth-provider/index.js";
+import { MemberRequired, MemberRequiredView } from "./html.js";
+import { noMemberAccess } from "./index.js";
 
 const protectedContent = "Organization dashboard";
 const Message = UiSchema.TaggedEnum({ ChangeOrganization: {} });
@@ -67,6 +74,31 @@ const found = Locator.text(protectedContent);
 const denied = HtmlLocator.role("heading", {
   name: "Organization access required",
 });
+
+it.effect("keeps the dashboard visible during same-session refresh until access is revoked", () =>
+  Effect.gen(function* () {
+    const scene = yield* HtmlScene.make(
+      MemberRequiredView,
+      { organizationId: "org-a" },
+      { slots: (h) => ({ content: h.p.children(protectedContent) }) },
+    );
+    const account = Redacted.make(previewSession("en"));
+    const auth = { ...authProviderBehaviours.init(), session: AsyncResult.success(account) };
+    scene.shared(AuthProviderState, auth);
+    scene.loaded("access", { allowed: true }).expect(found).toExist();
+    scene.loaded("access", { allowed: true }, { waiting: true }).expect(found).toExist();
+    scene
+      .shared(AuthProviderState, {
+        ...auth,
+        session: AsyncResult.success(account, { waiting: true }),
+      })
+      .expect(found)
+      .toExist();
+    scene.loaded("access", { allowed: true }).expect(found).toExist();
+    scene.shared(AuthProviderState, auth);
+    scene.loaded("access", noMemberAccess).expect(found).toBeAbsent();
+  }),
+);
 
 it.effect("does not consult membership or render protected content when signed out", () =>
   Effect.gen(function* () {
