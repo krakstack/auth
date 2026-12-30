@@ -1,21 +1,31 @@
 import { describe, expect, it } from "@effect/vitest";
-import { parseUtcTimestamp } from "./database-timestamps";
+import { PgTypes } from "@effect/sql-pg";
+import { Result } from "effect";
+import { databaseTypes } from "./database-timestamps";
+
+const roundTrip = (value: Date | number, oid: number = PgTypes.OID.timestamp) => {
+  const bytes = Result.getOrThrow(PgTypes.encode(value, oid, databaseTypes));
+  return Result.getOrThrow(PgTypes.decode(bytes, oid, 1, databaseTypes));
+};
 
 describe("UTC PostgreSQL timestamps", () => {
   it("decodes stored timestamps without applying the process timezone", () => {
-    expect(parseUtcTimestamp("2026-11-09 17:52:41.328")).toEqual(
+    expect(roundTrip(new Date("2026-11-09T17:52:41.328Z"))).toEqual(
       new Date("2026-11-09T17:52:41.328Z"),
     );
   });
 
   it("keeps expired rate-limit windows expired after decoding", () => {
-    const lastRequest = parseUtcTimestamp("2026-11-09 17:52:41.328");
+    const lastRequest = roundTrip(new Date("2026-11-09T17:52:41.328Z"));
     const windowStart = new Date("2026-11-09T18:15:15.293Z");
-    expect(lastRequest < windowStart).toBe(true);
+    expect(lastRequest).toBeInstanceOf(Date);
+    expect(Number(lastRequest)).toBeLessThan(windowStart.getTime());
   });
 
   it("preserves PostgreSQL infinity values", () => {
-    expect(parseUtcTimestamp("infinity")).toBe(Infinity);
-    expect(parseUtcTimestamp("-infinity")).toBe(-Infinity);
+    for (const oid of [PgTypes.OID.timestamp, PgTypes.OID.timestamptz]) {
+      expect(roundTrip(Infinity, oid)).toBe(Infinity);
+      expect(roundTrip(-Infinity, oid)).toBe(-Infinity);
+    }
   });
 });

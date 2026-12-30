@@ -46,7 +46,7 @@ import { mcpRegistration } from "@/services/auth/plugins/mcp-registration";
 import { resolveProjectMcp } from "@/services/project-mcp/runtime";
 import { mergeOrganizationMetadata } from "@/services/auth/organization-metadata";
 import { organizationAuthRoles } from "@/services/auth/organization-access";
-import { databasePool, runWithDatabase } from "@/services/database";
+import { databaseDialect, runWithDatabase } from "@/services/database";
 import { connectProjectSession } from "@/services/projects/connections";
 import {
   makeNativeAudit,
@@ -543,7 +543,7 @@ export const createAuth = ({
         ? ssoIdpOrigins
         : []),
     ],
-    database: databasePool,
+    database: { dialect: databaseDialect, type: "postgres", transaction: true },
     verification: { fields: coreSqlFields.verification },
     advanced: {
       // BetterAuthRequest strips untrusted forwarding headers and restores only

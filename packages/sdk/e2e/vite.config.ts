@@ -23,7 +23,7 @@ export default defineConfig({
       "effect/ui/html",
       "effect/ui/kit",
       "@effect/ui-devtools",
-      "tailwind-merge",
+      "cn",
       "libphonenumber-js/max",
     ],
     exclude: ["@krak-stack/registry"],

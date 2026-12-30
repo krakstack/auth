@@ -3,10 +3,10 @@ import { resourceFromAttributes } from "@opentelemetry/resources";
 import {
   BatchSpanProcessor,
   ConsoleSpanExporter,
+  NodeTracerProvider,
   SimpleSpanProcessor,
   type SpanProcessor,
-} from "@opentelemetry/sdk-trace-base";
-import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
+} from "@opentelemetry/sdk-trace-node";
 
 const spanProcessors: SpanProcessor[] = [
   new BatchSpanProcessor(new OTLPTraceExporter()),

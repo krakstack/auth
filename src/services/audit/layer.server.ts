@@ -1,4 +1,3 @@
-import { BrowserCrypto } from "@effect/platform-browser";
 import { Events } from "@krak-stack/registry/events";
 import { Otlp } from "@krak-stack/registry/opentelemetry";
 import { Layer, ManagedRuntime } from "effect";
@@ -8,7 +7,6 @@ export const auditEventsLayer = Events.layerWith({
   geolocation: "cloudflare",
   requireConsent: false,
 }).pipe(
-  Layer.provide(BrowserCrypto.layer),
   Layer.provide(sqlLayer),
   Layer.provideMerge(Otlp.layer),
 );

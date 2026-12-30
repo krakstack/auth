@@ -1,4 +1,3 @@
-import { BrowserCrypto } from "@effect/platform-browser";
 import { Events } from "@krak-stack/registry/events";
 import { Otlp } from "@krak-stack/registry/opentelemetry";
 import { ConfigProvider, Layer, Redacted, References } from "effect";
@@ -10,7 +9,6 @@ const eventsLayer = Events.layerWith({
   serviceName: "auth-audit-test",
   requireConsent: false,
 }).pipe(
-  Layer.provide(BrowserCrypto.layer),
   Layer.provide(
     Otlp.layer.pipe(
       Layer.provide(

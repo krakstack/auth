@@ -9,13 +9,9 @@ import {
 } from "effect";
 import { PgClient } from "@effect/sql-pg";
 import { SqlClient } from "effect/sql";
-import { defaults, Pool, types } from "pg";
+import { effectPostgresDialect } from "@/lib/kysely-postgres";
 import { migrate } from "@/db/migrate";
-import { parseUtcTimestamp } from "./database-timestamps";
-
-// The existing schema uses timestamp without time zone and stores UTC.
-defaults.parseInputDatesAsUTC = true;
-types.setTypeParser(types.builtins.TIMESTAMP, parseUtcTimestamp);
+import { databaseTypes } from "./database-timestamps";
 
 const DatabasePoolSize = Schema.FiniteFromString.check(
   Schema.isBetween({ minimum: 1, maximum: 100 }),
@@ -23,22 +19,7 @@ const DatabasePoolSize = Schema.FiniteFromString.check(
 
 const databasePoolSize = process.env.DATABASE_POOL_SIZE
   ? Schema.decodeSync(DatabasePoolSize)(process.env.DATABASE_POOL_SIZE)
-  : 5;
-
-export const databasePool = new Pool({
-  application_name: "krakstack-auth",
-  connectionString:
-    process.env.NODE_ENV === "test"
-      ? process.env.TEST_DATABASE_URL
-      : process.env.DATABASE_URL,
-  connectionTimeoutMillis: 5_000,
-  idleTimeoutMillis: 30_000,
-  max: databasePoolSize,
-});
-
-databasePool.on("error", (error) => {
-  console.error("[PostgreSQL] Pool error", error);
-});
+  : undefined;
 
 const naming = {
   transformQueryNames: String.camelToSnake,
@@ -46,8 +27,6 @@ const naming = {
   transformJson: false,
 };
 
-// Effect 4 uses its native PostgreSQL pool; Better Auth retains the pg pool above.
-// Native timestamp codecs already decode timestamp-without-time-zone as UTC.
 const databaseRuntime = ManagedRuntime.make(
   Layer.effectDiscard(migrate).pipe(
     Layer.provideMerge(
@@ -57,8 +36,12 @@ const databaseRuntime = ManagedRuntime.make(
         ),
         applicationName: Config.succeed("krakstack-auth"),
         connectTimeout: Config.succeed("5 seconds"),
+        acquireTimeout: Config.succeed("5 seconds"),
+        types: Config.succeed(databaseTypes),
         idleTimeout: Config.succeed("30 seconds"),
-        maxConnections: Config.succeed(databasePoolSize),
+        ...(databasePoolSize === undefined
+          ? {}
+          : { maxConnections: Config.succeed(databasePoolSize) }),
         startupParameters: Config.succeed({ TimeZone: "UTC" }),
         transformQueryNames: Config.succeed(naming.transformQueryNames),
         transformResultNames: Config.succeed(naming.transformResultNames),
@@ -67,6 +50,8 @@ const databaseRuntime = ManagedRuntime.make(
     ),
   ),
 );
+
+export const databaseDialect = effectPostgresDialect(databaseRuntime);
 
 // Request layers and independently built runtimes borrow the same SQL client.
 // Only the database runtime owns the pool and runs migrations.
@@ -81,6 +66,8 @@ const pgLayer = (url: Redacted.Redacted) =>
         url,
         applicationName: "krakstack-auth-test",
         connectTimeout: "5 seconds",
+        acquireTimeout: "5 seconds",
+        types: databaseTypes,
         idleTimeout: "30 seconds",
         maxConnections: databasePoolSize,
         startupParameters: { TimeZone: "UTC" },
@@ -105,9 +92,6 @@ export const runWithDatabase = <A, E>(
 
 let disposePromise: Promise<void> | undefined;
 export const disposeDatabase = () =>
-  (disposePromise ??= Promise.all([
-    databaseRuntime.dispose(),
-    databasePool.end(),
-  ]).then(() => undefined));
+  (disposePromise ??= databaseRuntime.dispose());
 
 if (import.meta.hot) import.meta.hot.dispose(disposeDatabase);

@@ -1,5 +1,6 @@
 import type { BetterAuthPlugin } from "better-auth";
-import { Schema, String } from "effect";
+import { PgTypes } from "@effect/sql-pg";
+import { Result, Schema, String } from "effect";
 
 const StringArray = Schema.UndefinedOr(
   Schema.NullOr(Schema.Array(Schema.String)),
@@ -30,9 +31,9 @@ export const withSqlNames = <T extends BetterAuthPlugin>(plugin: T): T => {
                 ? Schema.decodeUnknownSync(StringArray)(transformed)
                 : Schema.decodeUnknownSync(NumberArray)(transformed);
             if (array === null || array === undefined) return array;
-            // Bypass the native adapter's JSON encoding for array fields. pg's
-            // parameter encoder handles escaping and the PostgreSQL array format.
-            return { toPostgres: () => [...array] };
+            // A typed parameter bypasses Better Auth's JSON encoding of arrays.
+            const oid = arrayType === "string[]" ? PgTypes.OID.text : PgTypes.OID.float8;
+            return { ...Result.getOrThrow(PgTypes.array(array, oid)) };
           },
         };
       }
