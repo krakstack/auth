@@ -1,4 +1,4 @@
-import { hasTestDatabase, testEventOrganizationId } from "@/lib/test-config";
+import { hasTestDatabase } from "@/lib/test-config";
 import { describe, expect, it } from "@effect/vitest";
 import { Data, Effect, Layer, Schema } from "effect";
 import { SqlClient } from "effect/sql";
@@ -208,8 +208,7 @@ describe.skipIf(!hasTestDatabase)(
                     "app.actor.type": "user",
                     "app.actor.id": id,
                     "user.id": id,
-                    "organization.id":
-                      testEventOrganizationId,
+                    "organization.id": created.id,
                   }),
                 ),
               ),
@@ -301,9 +300,11 @@ describe.skipIf(!hasTestDatabase)(
               "auth.user_active",
               "auth.user.updated",
             ]);
+            const [personal] =
+              yield* sql`SELECT id FROM organization WHERE user_id = ${id}`;
             for (const event of events) {
               expect(event.organizationId).toBe(
-                testEventOrganizationId,
+                event.eventName === "auth.invitation.created" ? created.id : personal?.id,
               );
               expect(event.payload).toContain(id);
               expect(event.payload).not.toMatch(

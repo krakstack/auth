@@ -2,7 +2,7 @@ import * as Docker from "@alchemy.run/docker";
 import * as Test from "@alchemy.run/test/Core";
 import { PgClient } from "@effect/sql-pg";
 import * as Alchemy from "alchemy";
-import { ConfigProvider, Effect, Layer, Redacted, Schedule } from "effect";
+import { Effect, Layer, Redacted, Schedule } from "effect";
 import { SqlClient } from "effect/sql";
 import type { TestProject } from "vitest/node";
 import { migrate } from "../src/db/migrate";
@@ -39,12 +39,7 @@ export default async function setup(project: TestProject) {
     );
     await Effect.runPromise(
       migrate.pipe(
-        Effect.provide(Layer.merge(
-          PgClient.layer({ url }),
-          ConfigProvider.layer(ConfigProvider.fromUnknown({
-            VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: "local",
-          })),
-        )),
+        Effect.provide(PgClient.layer({ url })),
       ),
     );
     project.config.env = {
@@ -52,7 +47,6 @@ export default async function setup(project: TestProject) {
       TEST_DATABASE_URL: Redacted.value(url),
       APP_SECRET: crypto.randomUUID(),
       VITE_SITE_URL: "http://localhost:3001",
-      VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: "local",
       OTEL_SERVICE_NAME: "krakstack-auth-test",
       OTEL_SDK_DISABLED: "true",
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://localhost:4318",

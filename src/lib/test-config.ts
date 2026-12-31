@@ -11,7 +11,3 @@ export const hasTestDatabase = Effect.runSync(
 export const testOrigin = Effect.runSync(
   Config.String("VITE_SITE_URL").pipe(Config.withDefault("http://localhost:3001")),
 );
-
-export const testEventOrganizationId = Effect.runSync(
-  Config.String("VITE_KRAKSTACK_AUTH_ORGANIZATION_ID").pipe(Config.withDefault("auth")),
-);

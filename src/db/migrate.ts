@@ -13,6 +13,7 @@ import projectOAuthMigration from "./migrations/0007_project_oauth";
 import projectOAuthStateCookieMigration from "./migrations/0008_project_oauth_state_cookie";
 import projectOAuthCallbackClaimMigration from "./migrations/0009_project_oauth_callback_claim";
 import instanceEventsMigration from "./migrations/0010_instance_events";
+import dropAuthInstance from "./migrations/0011_drop_auth_instance";
 
 // Keep the already-persisted ID/name; replacing the implementation must not
 // rewrite an existing Effect ledger or reapply migration 1.
@@ -27,6 +28,7 @@ export const migrationLoader = PgMigrator.fromRecord({
   "8_project_oauth_state_cookie": projectOAuthStateCookieMigration,
   "9_project_oauth_callback_claim": projectOAuthCallbackClaimMigration,
   "10_instance_events": instanceEventsMigration,
+  "11_drop_auth_instance": dropAuthInstance,
 });
 
 export const migrate = Effect.gen(function* () {

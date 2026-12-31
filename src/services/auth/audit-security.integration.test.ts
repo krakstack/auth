@@ -1,4 +1,4 @@
-import { hasTestDatabase, testEventOrganizationId } from "@/lib/test-config";
+import { hasTestDatabase } from "@/lib/test-config";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "@effect/vitest";
 import { Events } from "@krak-stack/registry/events";
@@ -238,7 +238,7 @@ describe.skipIf(!hasTestDatabase)(
                 yield* sql`SELECT user_id, organization_id, payload_json::text AS payload FROM events WHERE payload_json::text LIKE ${`%${yield* Schema.decodeUnknownEffect(Schema.String)(event.properties?.operationId)}%`} AND event_name = ${event.name}`;
               expect(rows).toHaveLength(1);
               expect(rows[0]?.userId).toBeNull();
-              expect(rows[0]?.organizationId).toBe(testEventOrganizationId);
+              expect(rows[0]?.organizationId).toBeNull();
               expect(rows[0]?.payload).toContain('"system"');
               expect(rows[0]?.payload).toContain('"better-auth"');
               expect(rows[0]?.payload).not.toMatch(/PRIVATE-|private.example/);

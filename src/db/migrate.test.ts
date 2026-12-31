@@ -106,20 +106,18 @@ const applicationSnapshot = Effect.gen(function* () {
 describe.skipIf(!hasTestDatabase)(
   "Verified Effect SQL baseline",
   () => {
-    it.effect("preserves the original event partition after configuration changes", () =>
+    it.effect("drops the instance setting without rewriting historical events", () =>
       withDatabase(
         Effect.gen(function* () {
           const sql = yield* SqlClient.SqlClient;
-          for (const id of ["original", "changed"]) {
-            yield* migrate.pipe(
-              Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({
-                VITE_KRAKSTACK_AUTH_ORGANIZATION_ID: id,
-              }))),
-            );
-          }
-          expect(yield* sql`SELECT event_organization_id FROM auth_instance`).toEqual([
-            { eventOrganizationId: "original" },
-          ]);
+          yield* migrate;
+          yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id IN (10, 11)`;
+          yield* sql`CREATE TABLE events (organization_id text)`;
+          yield* sql`INSERT INTO events VALUES ('original'), ('auth'), (NULL)`;
+          const history = sql`SELECT organization_id FROM events ORDER BY organization_id`;
+          const before = yield* history;
+          yield* migrate;
+          expect(yield* history).toEqual(before);
         }),
       ),
     );
@@ -154,10 +152,11 @@ describe.skipIf(!hasTestDatabase)(
               { migrationId: 8 },
               { migrationId: 9 },
               { migrationId: 10 },
+              { migrationId: 11 },
             ]);
-            expect(yield* migrated`SELECT event_organization_id FROM auth_instance`).toEqual([
-              { eventOrganizationId: "auth" },
-            ]);
+            expect(
+              yield* migrated`SELECT to_regclass('public.auth_instance') IS NOT NULL AS present`,
+            ).toEqual([{ present: false }]);
             yield* migrated`INSERT INTO "user" (id, name, email) VALUES ('automatic', 'Automatic', 'automatic@example.test')`;
             expect(
               yield* migrated`SELECT locale FROM "user" WHERE id = 'automatic'`,
@@ -195,6 +194,7 @@ describe.skipIf(!hasTestDatabase)(
               [8, "project_oauth_state_cookie"],
               [9, "project_oauth_callback_claim"],
               [10, "instance_events"],
+              [11, "drop_auth_instance"],
             ]);
             yield* sql`INSERT INTO "user" (id, name, email) VALUES ('locale-default', 'Default', 'default@example.test')`;
             expect(
@@ -305,6 +305,7 @@ describe.skipIf(!hasTestDatabase)(
               [8, "project_oauth_state_cookie"],
               [9, "project_oauth_callback_claim"],
               [10, "instance_events"],
+              [11, "drop_auth_instance"],
             ]);
             expect(
               yield* sql`SELECT locale FROM "user" WHERE id = 'u'`,
@@ -458,13 +459,13 @@ describe.skipIf(!hasTestDatabase)(
             DROP COLUMN state_cookie_hash,
             DROP COLUMN callback_claimed
           `;
-          yield* sql`DROP TABLE auth_instance`;
-          yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id IN (8, 9, 10)`;
+          yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id IN (8, 9, 10, 11)`;
 
           expect(yield* migrate).toEqual([
             [8, "project_oauth_state_cookie"],
             [9, "project_oauth_callback_claim"],
             [10, "instance_events"],
+            [11, "drop_auth_instance"],
           ]);
           expect(
             yield* sql`SELECT state_cookie_hash, callback_claimed FROM project_oauth_flow`,
@@ -481,7 +482,7 @@ describe.skipIf(!hasTestDatabase)(
           });
           expect(
             results.map((rows) => rows.length).sort((a, b) => a - b),
-          ).toEqual([0, 10]);
+          ).toEqual([0, 11]);
         }),
       ),
     );
@@ -501,6 +502,7 @@ describe.skipIf(!hasTestDatabase)(
             [8, "project_oauth_state_cookie"],
             [9, "project_oauth_callback_claim"],
             [10, "instance_events"],
+            [11, "drop_auth_instance"],
           ]);
         }),
       ),

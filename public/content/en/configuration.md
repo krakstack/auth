@@ -24,7 +24,7 @@ The official production workflow supplies official-instance values. The publishe
 
 ## Core runtime values
 
-When upgrading, keep the previous `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` available to migration 10. It records the existing audit and activity partition in the database. Fresh installations can omit it.
+Audit events use the verified session’s active organization when available. Instance administrators can search all audit events, including those without an organization. No default organization ID is required.
 
 | Variable                       | Requirement                                                                 |
 | ------------------------------ | --------------------------------------------------------------------------- |

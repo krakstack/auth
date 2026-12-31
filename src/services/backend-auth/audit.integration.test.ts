@@ -1,4 +1,4 @@
-import { hasTestDatabase, testOrigin, testEventOrganizationId } from "@/lib/test-config";
+import { hasTestDatabase, testOrigin } from "@/lib/test-config";
 import * as BunHttpPlatform from "@effect/platform-bun/BunHttpPlatform";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect, it } from "@effect/vitest";
@@ -144,9 +144,7 @@ describe.skipIf(!hasTestDatabase)(
         WHERE event_name IN ('domain.created', 'domain.deleted') AND payload_json::text LIKE ${`%${domain.id}%`}`;
             expect(rows).toHaveLength(2);
             for (const row of rows) {
-              expect(row.organizationId).toBe(
-                testEventOrganizationId,
-              );
+              expect(row.organizationId).toBeNull();
               expect(row.payload).toContain(key.id);
               expect(row.payload).toContain("api_key");
               expect(row.payload).not.toContain(key.key);

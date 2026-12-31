@@ -49,7 +49,7 @@ Alchemy prompts for a password and creates the administrator and credential in o
 
 **Upgrading:** Existing deployments must copy their current session signing secret to `APP_SECRET` unchanged to preserve sessions and encrypted SSO credentials. If the previous `APP_SECRET` was different, analytics identifiers will change.
 
-When upgrading an existing database, supply the previous `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` when running migration 10. It saves the audit and activity partition in the database so subsequent starts can omit the variable.
+Instance administrators can search audit events across all organizations, including events without an organization. Migration 11 drops `auth_instance` and leaves historical events unchanged.
 
 [Alchemy](alchemy.run.ts) runs Auth from source at [localhost:3001](http://localhost:3001), generates a stable `APP_SECRET`, and starts PostgreSQL 18 on `127.0.0.1:15434`. Use `PORT=3101 bun run dev` if port 3001 is occupied. Point consuming applications at the same Auth origin.
 

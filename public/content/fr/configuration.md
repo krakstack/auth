@@ -24,7 +24,7 @@ Le workflow officiel fournit les valeurs de l'instance officielle. L'image publi
 
 ## Valeurs principales d'exécution
 
-Lors d’une mise à niveau, conservez la valeur précédente de `VITE_KRAKSTACK_AUTH_ORGANIZATION_ID` pour la migration 10. Celle-ci enregistre dans la base la partition existante des journaux d’audit et d’activité. Les nouvelles installations peuvent omettre cette variable.
+Les événements d’audit utilisent l’organisation active de la session vérifiée lorsqu’elle existe. Les administrateurs de l’instance peuvent consulter tous les événements d’audit, y compris ceux sans organisation. Aucun identifiant d’organisation par défaut n’est requis.
 
 | Variable                       | Exigence                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------- |

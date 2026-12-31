@@ -10,7 +10,7 @@ export const providers = () =>
 export interface BackendOptions {
   readonly image: string | Docker.Image | Docker.RemoteImage;
   readonly port?: number;
-  /** @deprecated Only used by migration 10 to preserve an existing event history. */
+  /** @deprecated Ignored. Instance audit logs no longer require a default organization. */
   readonly adminOrganizationId?: string;
 }
 
@@ -56,8 +56,6 @@ export const Backend = Effect.fn("AuthAlchemy.Backend")(function* (
       // Keep the resource ID stable for existing encrypted SSO settings.
       APP_SECRET: yield* Alchemy.makeRandom(`${id}SessionSecret`),
       AUTH_ADMIN_KEY: adminKey,
-      VITE_KRAKSTACK_AUTH_ORGANIZATION_ID:
-        options.adminOrganizationId ?? "local",
       VITE_SITE_URL: url,
       AUTH_WORKFLOW_RUNNER: "single",
       OTEL_SERVICE_NAME: "krakstack-auth-local",

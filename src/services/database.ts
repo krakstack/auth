@@ -1,6 +1,5 @@
 import {
   Config,
-  Context,
   Effect,
   Layer,
   ManagedRuntime,
@@ -10,7 +9,7 @@ import {
   String,
 } from "effect";
 import { PgClient } from "@effect/sql-pg";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { effectPostgresDialect } from "@/lib/kysely-postgres";
 import { migrate } from "@/db/migrate";
 import { nodeEnvironment } from "@/lib/server-config";
@@ -32,20 +31,8 @@ const naming = {
   transformJson: false,
 };
 
-export class InstanceEvents extends Context.Service<InstanceEvents, string>()("Auth/InstanceEvents") {}
 const databaseRuntime = ManagedRuntime.make(
-  Layer.effect(InstanceEvents, Effect.gen(function* () {
-    yield* migrate;
-    const sql = yield* SqlClient.SqlClient;
-    const row = yield* SqlSchema.findOne({
-      Request: Schema.Void,
-      Result: Schema.Struct({ eventOrganizationId: Schema.NonEmptyString }).annotate({
-        identifier: "InstanceEvents",
-      }),
-      execute: () => sql`SELECT event_organization_id FROM auth_instance WHERE singleton`,
-    })(undefined);
-    return row.eventOrganizationId;
-  })).pipe(
+  Layer.effectDiscard(migrate).pipe(
     Layer.provideMerge(
       PgClient.layerConfig({
         url: Config.Redacted(
@@ -74,14 +61,6 @@ export const databaseDialect = effectPostgresDialect(databaseRuntime);
 // Only the database runtime owns the pool and runs migrations.
 export const sqlLayer = Layer.effectContext(
   Effect.suspend(() => databaseRuntime.contextEffect),
-);
-
-// All administrators share one history, independent of their active organization.
-export const eventOrganizationId = Effect.serviceOption(InstanceEvents).pipe(
-  Effect.flatMap(Option.match({
-    onSome: Effect.succeed,
-    onNone: () => InstanceEvents.pipe(Effect.provide(sqlLayer)),
-  })),
 );
 
 const pgLayer = (url: Redacted.Redacted) =>

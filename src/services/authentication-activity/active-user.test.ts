@@ -2,7 +2,6 @@ import { describe, expect, it } from "@effect/vitest";
 import { Events } from "@krak-stack/registry/events";
 import { EventsPersistenceError } from "@krak-stack/registry/events/schema";
 import { Effect, Exit, Layer } from "effect";
-import { InstanceEvents } from "@/services/database";
 import { TestClock } from "effect/testing";
 import { makeTrackActiveUser } from "./active-user";
 
@@ -10,7 +9,6 @@ const session = {
   user: { id: "user-a" },
   session: { userId: "user-a", expiresAt: new Date("2100-01-01T00:00:00Z") },
 };
-const config = Layer.succeed(InstanceEvents, "activity-cache-test");
 
 describe("Active user cache", () => {
   it.effect(
@@ -36,18 +34,14 @@ describe("Active user cache", () => {
         expect(writes).toBe(3);
       }).pipe(
         Effect.provide(
-          config.pipe(
-            Layer.provideMerge(
-              Layer.mock(Events, {
-                track: () =>
-                  Effect.gen(function* () {
-                    writes++;
-                    yield* Effect.yieldNow;
-                    return { eventId: "test", inserted: true };
-                  }),
+          Layer.mock(Events, {
+            track: () =>
+              Effect.gen(function* () {
+                writes++;
+                yield* Effect.yieldNow;
+                return { eventId: "test", inserted: true };
               }),
-            ),
-          ),
+          }),
         ),
       );
     },
@@ -64,17 +58,13 @@ describe("Active user cache", () => {
       expect(writes).toBe(2);
     }).pipe(
       Effect.provide(
-        config.pipe(
-          Layer.provideMerge(
-            Layer.mock(Events, {
-              track: () =>
-                Effect.sync(() => {
-                  writes++;
-                  return { eventId: "test", inserted: true };
-                }),
+        Layer.mock(Events, {
+          track: () =>
+            Effect.sync(() => {
+              writes++;
+              return { eventId: "test", inserted: true };
             }),
-          ),
-        ),
+        }),
       ),
     );
   });
@@ -91,21 +81,17 @@ describe("Active user cache", () => {
       expect(writes).toBe(2);
     }).pipe(
       Effect.provide(
-        config.pipe(
-          Layer.provideMerge(
-            Layer.mock(Events, {
-              track: () =>
-                Effect.gen(function* () {
-                  writes++;
-                  if (writes === 1)
-                    return yield* new EventsPersistenceError({
-                      operation: "persist",
-                    });
-                  return { eventId: "test", inserted: true };
-                }),
+        Layer.mock(Events, {
+          track: () =>
+            Effect.gen(function* () {
+              writes++;
+              if (writes === 1)
+                return yield* new EventsPersistenceError({
+                  operation: "persist",
+                });
+              return { eventId: "test", inserted: true };
             }),
-          ),
-        ),
+        }),
       ),
     );
   });
@@ -120,17 +106,13 @@ describe("Active user cache", () => {
       expect(writes).toBe(3);
     }).pipe(
       Effect.provide(
-        config.pipe(
-          Layer.provideMerge(
-            Layer.mock(Events, {
-              track: () =>
-                Effect.sync(() => {
-                  writes++;
-                  return { eventId: "test", inserted: true };
-                }),
+        Layer.mock(Events, {
+          track: () =>
+            Effect.sync(() => {
+              writes++;
+              return { eventId: "test", inserted: true };
             }),
-          ),
-        ),
+        }),
       ),
     );
   });

@@ -10,7 +10,7 @@ import { SqlClient } from "effect/sql";
 import { KrakstackAuthApi } from "@/api";
 import { createAuth } from "@/services/auth/config";
 import { adminAuthMiddlewareLayer } from "@/services/auth/middleware.server";
-import { InstanceEvents, sqlTestLayer } from "@/services/database";
+import { sqlTestLayer } from "@/services/database";
 import { auditHandler } from "./api.builder";
 import { testEventsLayer } from "./test-layer";
 
@@ -20,7 +20,7 @@ describe.skipIf(!hasTestDatabase)(
   "audit read HTTP authorization",
   () => {
     it.effect(
-      "denies anonymous, nonadmin and impersonated readers and pins verified admins to the configured tenant",
+      "denies anonymous, nonadmin and impersonated readers and lists all instance audits for admins",
       () =>
         Effect.gen(function* () {
           const sql = yield* SqlClient.SqlClient;
@@ -28,28 +28,14 @@ describe.skipIf(!hasTestDatabase)(
           const id = crypto.randomUUID();
           const tenant = `audit-global-${id}`;
           const otherTenant = `audit-other-${id}`;
-          const base = new URL(
-            testOrigin,
-          ).origin;
+          const base = new URL(testOrigin).origin;
           const auth = createAuth({ allowedHosts: [new URL(base).host] });
           const context = yield* Effect.promise(() => auth.$context);
-          const queriedTenants: Array<string> = [];
-          const observedEvents = Layer.succeed(Events, {
-            ...events,
-            list: (input) => {
-              queriedTenants.push(input.organizationId);
-              expect(input.category).toBe("audit");
-              return events.list(input);
-            },
-          });
-          const configuredTenant = Layer.succeed(InstanceEvents, tenant);
           const web = HttpRouter.toWebHandler(
             HttpApiBuilder.layer(AuditOnlyApi).pipe(
               Layer.provide(auditHandler),
               Layer.provide(adminAuthMiddlewareLayer),
-              HttpRouter.provideRequest(
-                Layer.merge(observedEvents, configuredTenant),
-              ),
+              HttpRouter.provideRequest(Layer.succeed(Events, events)),
               Layer.provide(BunHttpPlatform.layer),
               Layer.provide(Etag.layer),
               Layer.provide(BunServices.layer),
@@ -138,6 +124,11 @@ describe.skipIf(!hasTestDatabase)(
                 target: { id, name: id, type: "audit_test" },
               })
               .pipe(Effect.annotateLogs({ "organization.id": otherTenant }));
+            yield* events.track({
+              name: "audit.no_organization",
+              category: "audit",
+              target: { id, name: id, type: "audit_test" },
+            });
             expect(
               (yield* events.list({
                 category: "audit",
@@ -147,14 +138,15 @@ describe.skipIf(!hasTestDatabase)(
             ).toEqual(["audit.global_test"]);
             const response = yield* Effect.promise(() => adminRead());
             expect(response.status).toBe(200);
-            expect(queriedTenants).toEqual([tenant]);
             const body = yield* Schema.decodeUnknownEffect(
               Schema.Struct({
                 data: Schema.Array(Schema.Struct({ eventName: Schema.String })),
               }),
             )(yield* Effect.promise(() => response.json()));
-            expect(body.data.map((row) => row.eventName)).toEqual([
+            expect(body.data.map((row) => row.eventName).sort()).toEqual([
               "audit.global_test",
+              "audit.no_organization",
+              "audit.other_tenant_test",
             ]);
             const filtered = yield* Effect.promise(() =>
               adminRead("audit.other_tenant_test"),
@@ -166,9 +158,10 @@ describe.skipIf(!hasTestDatabase)(
                 meta: Schema.Struct({ total: Schema.Finite }),
               }),
             )(yield* Effect.promise(() => filtered.json()));
-            expect(filteredBody.data).toEqual([]);
-            expect(filteredBody.meta.total).toBe(0);
-            expect(queriedTenants).toEqual([tenant, tenant]);
+            expect(filteredBody.data).toEqual([
+              { eventName: "audit.other_tenant_test" },
+            ]);
+            expect(filteredBody.meta.total).toBe(1);
           }).pipe(
             Effect.ensuring(
               Effect.gen(function* () {

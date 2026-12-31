@@ -4,7 +4,6 @@ import { Headers, HttpServerRequest } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 
 import { BetterAuthRequest } from "@/services/auth/better-auth-request";
-import { eventOrganizationId } from "@/services/database";
 import { globalAdminRoles, hasAnyRole } from "@krak-stack/auth/roles";
 import {
   apiKeyAllowedOrigins,
@@ -105,9 +104,6 @@ export const adminAuthMiddlewareLayer = Layer.succeed(
         return yield* new HttpApiError.Forbidden({});
       }
 
-      const organizationId = yield* eventOrganizationId.pipe(
-        Effect.mapError(internalServerError),
-      );
       return yield* effect.pipe(
         Effect.annotateLogs({
           "app.actor.type": "user",
@@ -115,7 +111,9 @@ export const adminAuthMiddlewareLayer = Layer.succeed(
           "user.id": session.user.id,
           "user.full_name": session.user.name,
           "user.email": session.user.email,
-          "organization.id": organizationId,
+          ...(session.session.activeOrganizationId
+            ? { "organization.id": session.session.activeOrganizationId }
+            : {}),
           "app.auth.method": "session",
           "app.auth.credential.id": session.session.id,
         }),
@@ -167,16 +165,12 @@ export const serviceApiKeyMiddlewareLayer = Layer.succeed(
         });
       }
 
-      const organizationId = yield* eventOrganizationId.pipe(
-        Effect.mapError(internalServerError),
-      );
       return yield* effect.pipe(
         Effect.annotateLogs({
           "app.actor.type": "api_key",
           "app.actor.id": result.key.id,
           "app.auth.method": "api_key",
           "app.auth.credential.id": result.key.id,
-          "organization.id": organizationId,
         }),
       );
     }),

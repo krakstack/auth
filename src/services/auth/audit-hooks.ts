@@ -7,7 +7,6 @@ import {
 import { tryGetCurrentAuthEndpointContext } from "@better-auth/core/context";
 import { Events } from "@krak-stack/registry/events";
 import { Effect, Option, References, Schema } from "effect";
-import { eventOrganizationId } from "@/services/database";
 import { nativeAuditDiagnostic, nativeAuditOperation } from "./audit-policy";
 import { trackActiveUser } from "@/services/authentication-activity/active-user";
 import { AuthenticationActivitySession } from "@/services/authentication-activity/schema";
@@ -17,7 +16,7 @@ const AuditState = Schema.Struct({
   operation: Schema.String,
   actorType: Schema.Literals(["user", "system"]),
   actorId: Schema.String,
-  organizationId: Schema.String,
+  activeOrganizationId: Schema.optional(Schema.NullOr(Schema.NonEmptyString)),
   priorSessionId: Schema.optional(Schema.String),
   sessionUserId: Schema.optional(Schema.String),
   twoFactorEnabled: Schema.optional(Schema.Boolean),
@@ -77,7 +76,7 @@ type NativeAuditOutcome = {
 type NativeAuditAnnotations = {
   "app.actor.type": string;
   "app.actor.id": string;
-  "organization.id": string;
+  "organization.id"?: string;
   "user.id"?: string;
 };
 
@@ -113,9 +112,9 @@ export const makeNativeAudit = (
         ? (session.session.impersonatedBy ?? session.user.id)
         : "better-auth",
       priorSessionId: session?.session.id,
+      activeOrganizationId: session?.session.activeOrganizationId,
       sessionUserId: session?.user.id,
       twoFactorEnabled: session?.user.twoFactorEnabled,
-      organizationId: await Effect.runPromise(eventOrganizationId),
     };
     // Attribution only. Audit availability must not gate the security action.
     return { context: { context: { krakstackAudit: state } } };
@@ -287,8 +286,11 @@ export const makeNativeAudit = (
     const annotations: NativeAuditAnnotations = {
       "app.actor.type": actorType,
       "app.actor.id": actorId,
-      "organization.id": state.organizationId,
     };
+    const organizationId = activeSession
+      ? activeSession.session.activeOrganizationId
+      : state.activeOrganizationId;
+    if (organizationId) annotations["organization.id"] = organizationId;
     if (actorType === "user") annotations["user.id"] = actorId;
     await run(
       Effect.gen(function* () {
