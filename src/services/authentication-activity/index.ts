@@ -1,5 +1,4 @@
 import { DateTime, Effect, Schema } from "effect";
-import { eventOrganizationId } from "@/services/database";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { DailyActiveUsersByDay } from "@krak-stack/auth/admin";
 import { activeUserEvent } from "./schema";
@@ -8,7 +7,6 @@ export const authenticationActivitySummary = Effect.fn(
   "AuthenticationActivity.summary",
 )(function* ({ projectId, days = 14 }: { projectId?: string; days?: number }) {
   const sql = yield* SqlClient.SqlClient;
-  const organizationId = yield* eventOrganizationId;
   const now = yield* DateTime.now;
   const today = DateTime.toDateUtc(now);
   today.setUTCHours(0, 0, 0, 0);
@@ -22,7 +20,7 @@ export const authenticationActivitySummary = Effect.fn(
           count(DISTINCT e.user_id)::int AS count
           FROM events e
           WHERE e.source = 'server' AND e.event_name = ${activeUserEvent}
-            AND e.organization_id = ${organizationId} AND e.user_id IS NOT NULL
+            AND e.user_id IS NOT NULL
             AND e.occurred_at >= ${start.getTime()} AND e.occurred_at <= ${DateTime.toEpochMillis(now)}
             ${
               projectId

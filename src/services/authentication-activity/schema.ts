@@ -9,6 +9,7 @@ export const AuthenticationActivitySession = Schema.Struct({
   }),
   session: Schema.Struct({
     userId: Schema.NonEmptyString,
+    activeOrganizationId: Schema.optional(Schema.NullOr(Schema.NonEmptyString)),
     expiresAt: Schema.Date,
     impersonatedBy: Schema.optional(Schema.NullOr(Schema.String)),
     impersonatedByOrganizationId: Schema.optional(Schema.NullOr(Schema.String)),

@@ -5,7 +5,7 @@ import { Events } from "@krak-stack/registry/events";
 import { Clock, DateTime, Effect, References } from "effect";
 import { SqlClient } from "effect/sql";
 import { testEventsLayer } from "@/services/audit/test-layer";
-import { InstanceEvents, sqlTestLayer } from "@/services/database";
+import { sqlTestLayer } from "@/services/database";
 import { authenticationActivitySummary } from ".";
 import { trackActiveUser } from "./active-user";
 
@@ -13,9 +13,11 @@ describe.skipIf(!hasTestDatabase)(
   "Authentication activity",
   () => {
     it.effect(
-      "deduplicates daily checks, isolates projects, and retains earlier UTC days",
+      "counts distinct users across organizations and unscoped sessions per project and UTC day",
       () => {
         const organizationId = `activity-${crypto.randomUUID()}`;
+        const userA = `${organizationId}-a`;
+        const userB = `${organizationId}-b`;
         return Effect.gen(function* () {
           const sql = yield* SqlClient.SqlClient;
           const events = yield* Events;
@@ -23,9 +25,10 @@ describe.skipIf(!hasTestDatabase)(
           let time = today;
           const clock = yield* Clock.Clock;
           const session = {
-            user: { id: "user-a" },
+            user: { id: userA },
             session: {
-              userId: "user-a",
+              userId: userA,
+              activeOrganizationId: organizationId,
               expiresAt: new Date(today + 86400000),
             },
           };
@@ -35,15 +38,33 @@ describe.skipIf(!hasTestDatabase)(
             yield* trackActiveUser(session, "project-b");
             yield* trackActiveUser(
               {
-                user: { id: "user-b" },
-                session: { ...session.session, userId: "user-b" },
+                ...session,
+                session: {
+                  ...session.session,
+                  activeOrganizationId: `${organizationId}-other`,
+                },
+              },
+              "project-a",
+            );
+            yield* trackActiveUser(
+              {
+                user: { id: userB },
+                session: {
+                  ...session.session,
+                  userId: userB,
+                  activeOrganizationId: null,
+                },
               },
               "project-a",
             );
             yield* trackActiveUser(session, null);
             const stored =
-              yield* sql`SELECT event_id FROM events WHERE organization_id = ${organizationId}`;
-            expect(stored).toHaveLength(4);
+              yield* sql`SELECT organization_id FROM events WHERE user_id IN (${userA}, ${userB})`;
+            expect(stored).toHaveLength(5);
+            expect(stored).toContainEqual({
+              organizationId: `${organizationId}-other`,
+            });
+            expect(stored).toContainEqual({ organizationId: null });
             // Audit records must not affect active-user counts.
             yield* events
               .track({
@@ -108,7 +129,7 @@ describe.skipIf(!hasTestDatabase)(
             expect(history.dailyActiveUsersByDay[0]?.count).toBe(0);
           }).pipe(
             Effect.ensuring(
-              sql`DELETE FROM events WHERE organization_id = ${organizationId}`.pipe(
+              sql`DELETE FROM events WHERE organization_id = ${organizationId} OR user_id IN (${userA}, ${userB})`.pipe(
                 Effect.orDie,
               ),
             ),
@@ -124,10 +145,7 @@ describe.skipIf(!hasTestDatabase)(
           );
         }).pipe(
           Effect.provide(
-            testEventsLayer.pipe(
-              Layer.provideMerge(sqlTestLayer),
-              Layer.provideMerge(Layer.succeed(InstanceEvents, organizationId)),
-            ),
+            testEventsLayer.pipe(Layer.provideMerge(sqlTestLayer)),
           ),
         );
       },
@@ -142,7 +160,11 @@ describe.skipIf(!hasTestDatabase)(
           const now = DateTime.toEpochMillis(yield* DateTime.now);
           const session = {
             user: { id: "user" },
-            session: { userId: "user", expiresAt: new Date(now + 86400000) },
+            session: {
+              userId: "user",
+              activeOrganizationId: organizationId,
+              expiresAt: new Date(now + 86400000),
+            },
           };
           yield* Effect.gen(function* () {
             yield* trackActiveUser(
@@ -189,10 +211,7 @@ describe.skipIf(!hasTestDatabase)(
           );
         }).pipe(
           Effect.provide(
-            testEventsLayer.pipe(
-              Layer.provideMerge(sqlTestLayer),
-              Layer.provideMerge(Layer.succeed(InstanceEvents, organizationId)),
-            ),
+            testEventsLayer.pipe(Layer.provideMerge(sqlTestLayer)),
           ),
         );
       },

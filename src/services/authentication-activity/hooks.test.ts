@@ -73,10 +73,12 @@ describe.skipIf(!hasTestDatabase)(
               expect(session.status).toBe(200);
             }
             const records =
-              yield* sql`SELECT event_name, payload_json::text AS payload FROM events WHERE user_id = ${userId}`;
-            expect(
-              records.filter((row) => row.eventName === "auth.user_active"),
-            ).toHaveLength(1);
+              yield* sql`SELECT event_name, organization_id, payload_json::text AS payload FROM events WHERE user_id = ${userId}`;
+            const activity = records.filter((row) => row.eventName === "auth.user_active");
+            expect(activity).toHaveLength(1);
+            const [personal] =
+              yield* sql`SELECT id FROM organization WHERE user_id = ${userId}`;
+            expect(activity[0]?.organizationId).toBe(personal?.id);
             expect(
               records.filter((row) => row.eventName === "auth.user.registered"),
             ).toHaveLength(1);

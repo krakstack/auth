@@ -9,10 +9,9 @@ import {
   References,
 } from "effect";
 import { AuthenticationActivitySession, activeUserEvent } from "./schema";
-import { eventOrganizationId } from "@/services/database";
 
 class ActiveUserKey extends Data.Class<{
-  organizationId: string;
+  organizationId: string | null;
   userId: string;
   projectId: string | null;
   day: string;
@@ -26,7 +25,7 @@ const persistActiveUser = Effect.fn("AuthenticationActivity.persistActiveUser")(
     const eventId = yield* digest.digestHex(
       Digest.sha256,
       new TextEncoder().encode(
-        `${encodeURIComponent(organizationId)}:${day}:${encodeURIComponent(userId)}:${encodeURIComponent(projectId ?? "")}`,
+        `${encodeURIComponent(organizationId ?? "")}:${day}:${encodeURIComponent(userId)}:${encodeURIComponent(projectId ?? "")}`,
       ),
     );
     const events = yield* Events;
@@ -35,7 +34,7 @@ const persistActiveUser = Effect.fn("AuthenticationActivity.persistActiveUser")(
         eventId: `auth-user-active:${eventId}`,
         name: activeUserEvent,
         category: "analytics",
-        identity: { userId, organizationId },
+        identity: organizationId === null ? { userId } : { userId, organizationId },
         properties: { projectId },
       })
       .pipe(Effect.provideService(References.CurrentLogAnnotations, {}));
@@ -64,11 +63,10 @@ export const makeTrackActiveUser = Effect.fnUntraced(function* (
       session.expiresAt.getTime() <= DateTime.toEpochMillis(now)
     )
       return;
-    const organizationId = yield* eventOrganizationId;
     yield* Cache.get(
       cache,
       new ActiveUserKey({
-        organizationId,
+        organizationId: session.activeOrganizationId ?? null,
         userId: user.id,
         projectId,
         day: DateTime.formatIsoDateUtc(now),
